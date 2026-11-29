@@ -128,13 +128,24 @@ export async function createOnlineRoom(settings: Partial<Settings>): Promise<str
 export async function connectOnline(code: string): Promise<GameConn> {
   const me = await ensureUser()
   const client = supabase()
+  // Private views can arrive from an action's response or from Realtime; keep the newest.
+  const privListeners = new Set<(p: PrivateView) => void>()
+  const pushPriv = (p: PrivateView | undefined) => p && privListeners.forEach((l) => l(p))
   return {
     me,
     offset: () => serverOffset,
     subscribe: (cb) => {
       let snap: Snapshot = { pub: null, priv: null }
       let pubVersion = -1
+      let privVersion = -1
       const emit = () => cb({ ...snap })
+      const setPriv = (priv: PrivateView) => {
+        if ((priv.version ?? 0) < privVersion) return
+        privVersion = priv.version ?? 0
+        snap = { ...snap, priv }
+        emit()
+      }
+      privListeners.add(setPriv)
       const setPub = (pub: PublicView) => {
         if (pub.version < pubVersion) return
         pubVersion = pub.version
@@ -147,10 +158,7 @@ export async function connectOnline(code: string): Promise<GameConn> {
           client.from("room_private").select("data").eq("code", code).eq("player_id", me).maybeSingle(),
         ])
         if (room) setPub(room.public as PublicView)
-        if (priv) {
-          snap = { ...snap, priv: priv.data as PrivateView }
-          emit()
-        }
+        if (priv) setPriv(priv.data as PrivateView)
       }
       const channel = client
         .channel(`room-${code}-${me}`)
@@ -163,8 +171,7 @@ export async function connectOnline(code: string): Promise<GameConn> {
           (p) => {
             const row = p.new as any
             if (row?.player_id !== me) return
-            snap = { ...snap, priv: row.data }
-            emit()
+            setPriv(row.data)
           }
         )
         .subscribe((status) => {
@@ -173,14 +180,16 @@ export async function connectOnline(code: string): Promise<GameConn> {
       // Re-sync when the phone wakes up or the tab comes back.
       const onVisible = () => document.visibilityState === "visible" && load()
       document.addEventListener("visibilitychange", onVisible)
-      callGame({ code, ping: true }).catch(() => {})
+      callGame({ code, ping: true }).then((d) => pushPriv(d?.priv)).catch(() => {})
       return () => {
+        privListeners.delete(setPriv)
         document.removeEventListener("visibilitychange", onVisible)
         client.removeChannel(channel)
       }
     },
     send: async (action) => {
-      await callGame({ code, action })
+      const data = await callGame({ code, action })
+      pushPriv(data?.priv)
     },
   }
 }

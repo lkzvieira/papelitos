@@ -49,15 +49,18 @@ export function useSend(conn: GameConn | null) {
     const t = setTimeout(() => setError(null), 3500)
     return () => clearTimeout(t)
   }, [error])
-  const send = async (action: Parameters<GameConn["send"]>[0]) => {
-    if (!conn) return
-    setBusy(true)
+  /** Sends an action; resolves to false (and shows a toast) if it was refused. */
+  const send = async (action: Parameters<GameConn["send"]>[0], opts: { quiet?: boolean } = {}) => {
+    if (!conn) return false
+    if (!opts.quiet) setBusy(true)
     try {
       await conn.send(action)
+      return true
     } catch (e) {
       setError(errorCode(e))
+      return false
     } finally {
-      setBusy(false)
+      if (!opts.quiet) setBusy(false)
     }
   }
   return { send, error, busy }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { LIMITS, type Lang, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { useEffect, useRef, useState } from "react"
+import { applyHand, LIMITS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
@@ -272,30 +272,7 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
         </div>
       )
     }
-    const hand = priv?.hand ?? []
-    const current = hand[0]
-    const parked = hand[1]
-    return (
-      <div className="stack center play">
-        <Timer ms={msLeft} total={t.durationMs} />
-        <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
-        <div className="paper-card clay" key={current?.id}>{current?.text ?? "…"}</div>
-        {parked && (
-          <button className="parked clay" disabled={busy} onClick={() => send({ type: "swap" })}>
-            {L.swapTo} <b>{parked.text}</b>
-          </button>
-        )}
-        <div className="row actions">
-          <button className="btn clay" disabled={busy || !!parked || pub.bowlCount === 0} onClick={() => send({ type: "skip" })}>
-            {L.skip}
-          </button>
-          <button className="btn clay primary giant" disabled={busy || !current} onClick={() => send({ type: "correct" })}>
-            {L.gotIt}
-          </button>
-        </div>
-        <p className="muted">{t.guessedCount} {L.correctCount} · {pub.bowlCount} {L.inBowl}</p>
-      </div>
-    )
+    return <ActiveHand key={t.startedAt ?? 0} pub={pub} priv={priv} send={send} msLeft={msLeft} />
   }
 
   // review
@@ -340,6 +317,62 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
       <p className="big-hint">{L.yourPoints(pub.playerScores[meId] ?? 0)}</p>
       <Scoreboard pub={pub} compact />
       {isHost && <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>}
+    </div>
+  )
+}
+
+/**
+ * The active player's card. The phone knows the whole draw order for the turn, so
+ * each tap updates the card immediately; the taps are sent to the server in order
+ * in the background, and the server stays the referee.
+ */
+function ActiveHand({ pub, priv, send, msLeft }: { pub: PublicView; priv: PrivateView | null; send: Send; msLeft: number }) {
+  const L = useT()
+  const round = useRounds()[pub.rounds[pub.roundIndex]]
+  const t = pub.turn!
+  const [log, setLog] = useState<HandAction[]>([])
+  const chain = useRef<Promise<unknown>>(Promise.resolve())
+  const serverActions = useRef(0)
+  serverActions.current = priv?.actions ?? 0
+
+  const base: LocalHand = { hand: priv?.hand ?? [], upcoming: priv?.upcoming ?? [], guessed: 0 }
+  // Replay the taps the server hasn't applied yet on top of its latest view.
+  let shown = base
+  for (const a of log.slice(priv?.actions ?? 0)) shown = applyHand(shown, a) ?? shown
+  const guessed = Math.max(t.guessedCount, log.filter((a) => a === "correct").length)
+
+  const tap = (a: HandAction) => {
+    if (!priv || !applyHand(shown, a)) return
+    navigator.vibrate?.(15)
+    setLog((l) => [...l, a])
+    chain.current = chain.current.then(async () => {
+      const ok = await send({ type: a }, { quiet: true })
+      // Refused (e.g. time ran out): drop the taps the server didn't take.
+      if (!ok) setLog((l) => l.slice(0, serverActions.current))
+    })
+  }
+
+  const current = shown.hand[0]
+  const parked = shown.hand[1]
+  return (
+    <div className="stack center play">
+      <Timer ms={msLeft} total={t.durationMs} />
+      <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
+      <div className="paper-card clay" key={current?.id}>{current?.text ?? "…"}</div>
+      {parked && (
+        <button className="parked clay" onClick={() => tap("swap")}>
+          {L.swapTo} <b>{parked.text}</b>
+        </button>
+      )}
+      <div className="row actions">
+        <button className="btn clay" disabled={!!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
+          {L.skip}
+        </button>
+        <button className="btn clay primary giant" disabled={!current} onClick={() => tap("correct")}>
+          {L.gotIt}
+        </button>
+      </div>
+      <p className="muted">{guessed} {L.correctCount} · {shown.upcoming.length} {L.inBowl}</p>
     </div>
   )
 }

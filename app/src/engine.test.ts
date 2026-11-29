@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   apply,
+  applyHand,
+  type LocalHand,
   createRoom,
   GameError,
   privateView,
@@ -239,6 +241,50 @@ describe("views", () => {
     expect(g.s.turn!.team).toBe(team)
     g.act(TV, { type: "hostPassTurn" })
     expect(g.s.turn!.team).not.toBe(team)
+  })
+})
+
+describe("instant next card (optimistic play)", () => {
+  it("the phone's local replay always matches the server", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const g = setup(4)
+      const p = g.s.turn!.playerId
+      g.act(p, { type: "startTurn" })
+      const pv = privateView(g.s, p)
+      let local: LocalHand = { hand: pv.hand, upcoming: pv.upcoming, guessed: 0 }
+      const rnd = seeded(seed)
+      let count = 0
+      for (let i = 0; i < 30 && g.s.phase === "turnActive"; i++) {
+        const opts: ("correct" | "skip" | "swap")[] = ["correct", "correct", "skip", "swap"]
+        const a = opts[Math.floor(rnd() * opts.length)]
+        const next = applyHand(local, a)
+        let serverOk = true
+        try {
+          g.act(p, { type: a })
+        } catch {
+          serverOk = false
+        }
+        expect(serverOk).toBe(next !== null)
+        if (!next) continue
+        local = next
+        count++
+        if (g.s.phase !== "turnActive") break
+        const sv = privateView(g.s, p)
+        expect(local.hand.map((c) => c.id)).toEqual(sv.hand.map((c) => c.id))
+        expect(local.upcoming.map((c) => c.id)).toEqual(sv.upcoming.map((c) => c.id))
+        expect(sv.actions).toBe(count)
+      }
+    }
+  })
+
+  it("only the active player gets the upcoming queue", () => {
+    const g = setup()
+    const p = g.s.turn!.playerId
+    g.act(p, { type: "startTurn" })
+    expect(privateView(g.s, p).upcoming.length).toBe(7)
+    const other = P.find((x) => x !== p)!
+    expect(privateView(g.s, other).upcoming).toEqual([])
+    expect(JSON.stringify(publicView(g.s))).not.toContain(privateView(g.s, p).upcoming[0].text)
   })
 })
 

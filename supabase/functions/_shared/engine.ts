@@ -67,6 +67,8 @@ export interface Turn {
   remainingMs: number
   /** True when this turn continues a previous turn into a new round. */
   carriedOver: boolean
+  /** Number of correct/skip/swap actions applied in this turn (lets the phone replay pending taps). */
+  actions: number
 }
 
 export interface TurnLog {
@@ -155,7 +157,7 @@ function clamp(n: number, min: number, max: number) {
 export function normalizeWord(text: string): string {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim()
@@ -181,11 +183,13 @@ function requireActive(s: State, actor: string) {
   if (!s.turn || s.turn.playerId !== actor) fail("not_your_turn")
 }
 
-function draw(s: State, rng: () => number): string | null {
-  if (s.bowl.length === 0) return null
-  const i = Math.floor(rng() * s.bowl.length)
-  const [id] = s.bowl.splice(i, 1)
-  return id
+/**
+ * Takes the next card from the front of the bowl. The bowl is shuffled when the
+ * turn starts, so the draw order is fixed for the turn: the active phone gets it
+ * in advance and can show the next card instantly.
+ */
+function draw(s: State): string | null {
+  return s.bowl.shift() ?? null
 }
 
 /** Picks the next player of `team` and advances that team's rotation pointer. */
@@ -210,6 +214,7 @@ function newTurn(player: Player, durationMs: number, carriedOver = false): Turn 
     endReason: null,
     remainingMs: 0,
     carriedOver,
+    actions: 0,
   }
 }
 
@@ -396,7 +401,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const t = s.turn!
       t.startedAt = now
       t.endsAt = now + t.durationMs
-      const first = draw(s, rng)
+      s.bowl = shuffle(s.bowl, rng)
+      const first = draw(s)
       if (first) t.hand = [first]
       s.phase = "turnActive"
       break
@@ -413,9 +419,10 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const current = t.hand.shift()
       if (!current) fail("no_card")
       t.guessed.push(current!)
+      t.actions = (t.actions ?? 0) + 1
       // A parked card (if any) becomes the current one and the skip is available again.
       if (t.hand.length === 0) {
-        const next = draw(s, rng)
+        const next = draw(s)
         if (next) t.hand.push(next)
       }
       if (t.hand.length === 0) endTurn(s, "bowlEmpty", now, rng)
@@ -426,10 +433,15 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
+        endTurn(s, "time", now, rng)
+        break
+      }
       if (t.hand.length !== 1) fail("skip_used")
-      const next = draw(s, rng)
+      const next = draw(s)
       if (!next) fail("bowl_empty")
       t.hand = [next!, t.hand[0]]
+      t.actions = (t.actions ?? 0) + 1
       break
     }
 
@@ -439,6 +451,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const t = s.turn!
       if (t.hand.length !== 2) fail("nothing_to_swap")
       t.hand = [t.hand[1], t.hand[0]]
+      t.actions = (t.actions ?? 0) + 1
       break
     }
 
@@ -572,8 +585,13 @@ export interface PublicView {
 
 export interface PrivateView {
   playerId: string
+  version: number
   myCards: string[]
   hand: { id: string; text: string }[]
+  /** Active player only: the rest of the bowl in draw order, so the next card shows instantly. */
+  upcoming: { id: string; text: string }[]
+  /** Active player only: how many correct/skip/swap actions the server has applied this turn. */
+  actions: number
 }
 
 export function publicView(s: State): PublicView {
@@ -619,9 +637,41 @@ export function publicView(s: State): PublicView {
 export function privateView(s: State, playerId: string): PrivateView {
   const text = (id: string) => s.cards.find((c) => c.id === id)?.text ?? ""
   const mine = s.turn && s.turn.playerId === playerId && s.phase === "turnActive"
+  const card = (id: string) => ({ id, text: text(id) })
   return {
     playerId,
+    version: s.version,
     myCards: s.cards.filter((c) => c.authorId === playerId).map((c) => c.text),
-    hand: mine ? s.turn!.hand.map((id) => ({ id, text: text(id) })) : [],
+    hand: mine ? s.turn!.hand.map(card) : [],
+    upcoming: mine ? s.bowl.map(card) : [],
+    actions: mine ? (s.turn!.actions ?? 0) : 0,
   }
+}
+
+// ---------- optimistic play on the active phone ----------
+
+export type HandAction = "correct" | "skip" | "swap"
+
+export interface LocalHand {
+  hand: { id: string; text: string }[]
+  upcoming: { id: string; text: string }[]
+  guessed: number
+}
+
+/** Mirrors the server's correct/skip/swap rules so the phone can update before the server answers. */
+export function applyHand(h: LocalHand, a: HandAction): LocalHand | null {
+  const hand = h.hand.slice()
+  const upcoming = h.upcoming.slice()
+  if (a === "correct") {
+    if (!hand.length) return null
+    hand.shift()
+    if (!hand.length && upcoming.length) hand.push(upcoming.shift()!)
+    return { hand, upcoming, guessed: h.guessed + 1 }
+  }
+  if (a === "skip") {
+    if (hand.length !== 1 || !upcoming.length) return null
+    return { hand: [upcoming.shift()!, hand[0]], upcoming, guessed: h.guessed }
+  }
+  if (hand.length !== 2) return null
+  return { hand: [hand[1], hand[0]], upcoming, guessed: h.guessed }
 }

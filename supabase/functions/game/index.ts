@@ -53,15 +53,16 @@ async function create(userId: string, settings: unknown) {
   throw new GameError("no_code_available")
 }
 
+/** Applies the action and returns the caller's private view, so their phone doesn't wait for Realtime. */
 async function act(userId: string, code: string, action: Action | null) {
   for (let attempt = 0; attempt < 6; attempt++) {
     const { data, error } = await admin.from("room_state").select("state, version").eq("code", code).maybeSingle()
     if (error) throw error
     if (!data) throw new GameError("room_not_found")
     const prev = data.state as State
-    if (!action) return // ping: just checks the room exists
+    if (!action) return privateView(prev, userId) // ping: checks the room exists
     const next = apply(prev, userId, action, ctx())
-    if (next.version === prev.version) return
+    if (next.version === prev.version) return privateView(prev, userId)
     const { data: ok, error: e2 } = await admin.rpc("commit_room", {
       p_code: code,
       p_old_version: data.version,
@@ -70,7 +71,7 @@ async function act(userId: string, code: string, action: Action | null) {
       p_privates: privates(prev, next),
     })
     if (e2) throw e2
-    if (ok) return
+    if (ok) return privateView(next, userId)
     // Someone else committed first: reload and try again.
   }
   throw new GameError("busy")
@@ -89,8 +90,8 @@ Deno.serve(async (req) => {
 
     const code = String(body.code ?? "").toUpperCase()
     if (!/^[A-Z]{4}$/.test(code)) return json({ error: "room_not_found" }, 400)
-    await act(userId, code, body.ping ? null : (body.action as Action))
-    return json({ ok: true })
+    const priv = await act(userId, code, body.ping ? null : (body.action as Action))
+    return json({ ok: true, priv })
   } catch (e) {
     if (e instanceof GameError) return json({ error: e.code }, 400)
     console.error(e)
