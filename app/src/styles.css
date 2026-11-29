@@ -205,3 +205,8 @@ a.btn { text-decoration: none; text-align: center; }
 .how-round-rule { font-size: 14px; line-height: 1.35; margin-top: 2px; }
 .how-note { margin: 0; font-size: 15px; line-height: 1.4; }
 @media (max-width: 420px) { .how-rounds { grid-template-columns: minmax(0, 1fr); } }
+
+/* Keep-awake status on the TV */
+.awake-chip { font: inherit; font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 3px solid var(--ink);
+  background: rgba(255,248,231,.75); color: var(--ink); }
+.awake-chip.off { background: var(--primary); cursor: pointer; animation: shake 1.2s ease-in-out infinite; }
