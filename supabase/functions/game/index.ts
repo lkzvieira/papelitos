@@ -1,0 +1,99 @@
+// Papelitos game server. Every action goes through here: the function loads the
+// room, applies the action with the shared engine, and commits atomically.
+import { createClient } from "npm:@supabase/supabase-js@2"
+import {
+  apply,
+  createRoom,
+  GameError,
+  generateRoomCode,
+  privateView,
+  publicView,
+  type Action,
+  type Ctx,
+  type State,
+} from "../_shared/engine.ts"
+
+const URL = Deno.env.get("SUPABASE_URL")!
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY")!
+const admin = createClient(URL, SERVICE_KEY, { auth: { persistSession: false } })
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+}
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify({ ...(body as object), serverNow: Date.now() }), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  })
+
+const ctx = (): Ctx => ({ now: Date.now(), rng: Math.random, newId: () => crypto.randomUUID() })
+
+function privates(prev: State | null, next: State) {
+  return next.players
+    .map((p) => ({ player_id: p.id, data: privateView(next, p.id) }))
+    .filter((row) => !prev || JSON.stringify(privateView(prev, row.player_id)) !== JSON.stringify(row.data))
+}
+
+async function create(userId: string, settings: unknown) {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = generateRoomCode(Math.random)
+    const state = createRoom(code, userId, (settings ?? {}) as Partial<State["settings"]>, ctx())
+    const { error } = await admin.from("rooms").insert({ code, public: publicView(state), version: state.version })
+    if (error) {
+      if (error.code === "23505") continue // code taken, try another
+      throw error
+    }
+    const { error: e2 } = await admin.from("room_state").insert({ code, state, version: state.version })
+    if (e2) throw e2
+    return code
+  }
+  throw new GameError("no_code_available")
+}
+
+async function act(userId: string, code: string, action: Action | null) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data, error } = await admin.from("room_state").select("state, version").eq("code", code).maybeSingle()
+    if (error) throw error
+    if (!data) throw new GameError("room_not_found")
+    const prev = data.state as State
+    if (!action) return // ping: just checks the room exists
+    const next = apply(prev, userId, action, ctx())
+    if (next.version === prev.version) return
+    const { data: ok, error: e2 } = await admin.rpc("commit_room", {
+      p_code: code,
+      p_old_version: data.version,
+      p_state: next,
+      p_public: publicView(next),
+      p_privates: privates(prev, next),
+    })
+    if (e2) throw e2
+    if (ok) return
+    // Someone else committed first: reload and try again.
+  }
+  throw new GameError("busy")
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
+  try {
+    const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "")
+    const { data: auth, error: authError } = await admin.auth.getUser(jwt)
+    if (authError || !auth.user) return json({ error: "auth_failed" }, 401)
+    const userId = auth.user.id
+
+    const body = await req.json()
+    if (body.create) return json({ code: await create(userId, body.create.settings) })
+
+    const code = String(body.code ?? "").toUpperCase()
+    if (!/^[A-Z]{4}$/.test(code)) return json({ error: "room_not_found" }, 400)
+    await act(userId, code, body.ping ? null : (body.action as Action))
+    return json({ ok: true })
+  } catch (e) {
+    if (e instanceof GameError) return json({ error: e.code }, 400)
+    console.error(e)
+    return json({ error: "server_error" }, 500)
+  }
+})

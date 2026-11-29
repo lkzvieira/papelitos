@@ -1,0 +1,167 @@
+// Placeholder "clay" avatars drawn in SVG. They get replaced in the visual overhaul.
+const INK = "#2b1d3a"
+
+function Face({ y = 58, x = 50 }: { y?: number; x?: number }) {
+  return (
+    <g>
+      <circle cx={x - 10} cy={y} r="4.5" fill={INK} />
+      <circle cx={x + 10} cy={y} r="4.5" fill={INK} />
+      <circle cx={x - 8.5} cy={y - 1.5} r="1.4" fill="#fff" />
+      <circle cx={x + 11.5} cy={y - 1.5} r="1.4" fill="#fff" />
+      <path d={`M${x - 8} ${y + 9} Q${x} ${y + 16} ${x + 8} ${y + 9}`} stroke={INK} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <ellipse cx={x - 18} cy={y + 8} rx="4" ry="2.5" fill="#ff8fa3" opacity=".7" />
+      <ellipse cx={x + 18} cy={y + 8} rx="4" ry="2.5" fill="#ff8fa3" opacity=".7" />
+    </g>
+  )
+}
+
+const shine = (cx: number, cy: number, rx = 9, ry = 6) => (
+  <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#fff" opacity=".45" transform={`rotate(-30 ${cx} ${cy})`} />
+)
+
+export const AVATARS: Record<string, { label: string; draw: () => React.ReactNode }> = {
+  coxinha: {
+    label: "Coxinha",
+    draw: () => (
+      <>
+        <path d="M50 10 C62 28 86 52 82 72 C79 88 21 88 18 72 C14 52 38 28 50 10Z" fill="#e8913a" stroke={INK} strokeWidth="5" />
+        {shine(38, 40)}
+        <Face y={62} />
+      </>
+    ),
+  },
+  paoDeQueijo: {
+    label: "Pão de queijo",
+    draw: () => (
+      <>
+        <ellipse cx="50" cy="56" rx="38" ry="32" fill="#f6c453" stroke={INK} strokeWidth="5" />
+        <circle cx="30" cy="40" r="3" fill="#d99a2b" />
+        <circle cx="70" cy="44" r="3" fill="#d99a2b" />
+        <circle cx="62" cy="30" r="2.5" fill="#d99a2b" />
+        {shine(36, 36)}
+        <Face y={58} />
+      </>
+    ),
+  },
+  brigadeiro: {
+    label: "Brigadeiro",
+    draw: () => (
+      <>
+        <path d="M18 70 L26 92 L74 92 L82 70Z" fill="#e46aa0" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="50" cy="52" r="32" fill="#5a3324" stroke={INK} strokeWidth="5" />
+        {[[34, 30], [58, 26], [70, 42], [40, 44], [28, 56], [62, 60]].map(([x, y], i) => (
+          <rect key={i} x={x} y={y} width="6" height="3" rx="1.5" fill={["#ffd23f", "#7bdff2", "#ff6b6b"][i % 3]} transform={`rotate(${i * 40} ${x} ${y})`} />
+        ))}
+        <Face y={58} />
+      </>
+    ),
+  },
+  abacaxi: {
+    label: "Abacaxi",
+    draw: () => (
+      <>
+        <path d="M50 26 L38 4 L48 14 L50 2 L54 14 L64 4Z" fill="#4caf50" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+        <ellipse cx="50" cy="60" rx="30" ry="34" fill="#ffc93c" stroke={INK} strokeWidth="5" />
+        <path d="M28 46 L72 80 M24 64 L56 90 M44 30 L76 56 M72 44 L32 82 M58 30 L24 60 M76 64 L50 90" stroke="#d99a2b" strokeWidth="2.5" opacity=".6" />
+        {shine(38, 42)}
+        <Face y={60} />
+      </>
+    ),
+  },
+  caju: {
+    label: "Caju",
+    draw: () => (
+      <>
+        <path d="M24 30 C24 12 76 12 76 30 L70 70 C66 80 34 80 30 70Z" fill="#ff5a5f" stroke={INK} strokeWidth="5" />
+        <path d="M34 78 C26 94 52 98 54 86 C56 80 46 78 42 80" fill="#9c6b3c" stroke={INK} strokeWidth="5" />
+        {shine(38, 30)}
+        <Face y={46} />
+      </>
+    ),
+  },
+  chinelo: {
+    label: "Chinelo",
+    draw: () => (
+      <>
+        <rect x="26" y="6" width="48" height="88" rx="24" fill="#3a86ff" stroke={INK} strokeWidth="5" />
+        <path d="M32 46 L50 30 L68 46" stroke="#ffd23f" strokeWidth="7" fill="none" strokeLinecap="round" />
+        <rect x="30" y="80" width="40" height="5" rx="2.5" fill="#ffd23f" />
+        {shine(38, 22, 6, 9)}
+        <Face y={62} />
+      </>
+    ),
+  },
+  coco: {
+    label: "Coco",
+    draw: () => (
+      <>
+        <circle cx="50" cy="56" r="36" fill="#6fcf6f" stroke={INK} strokeWidth="5" />
+        <path d="M62 6 L58 34" stroke="#ff6bb5" strokeWidth="6" strokeLinecap="round" />
+        <path d="M62 6 L74 4" stroke="#ff6bb5" strokeWidth="6" strokeLinecap="round" />
+        <ellipse cx="56" cy="26" rx="10" ry="4" fill="#fff6d6" stroke={INK} strokeWidth="3" />
+        {shine(34, 42)}
+        <Face y={62} />
+      </>
+    ),
+  },
+  picole: {
+    label: "Picolé",
+    draw: () => (
+      <>
+        <rect x="44" y="70" width="12" height="26" rx="5" fill="#e0b07a" stroke={INK} strokeWidth="4" />
+        <rect x="22" y="6" width="56" height="70" rx="26" fill="#b388ff" stroke={INK} strokeWidth="5" />
+        <path d="M22 30 Q50 40 78 30" stroke="#fff" strokeWidth="6" fill="none" opacity=".5" />
+        {shine(34, 22)}
+        <Face y={50} />
+      </>
+    ),
+  },
+}
+
+export const AVATAR_KEYS = Object.keys(AVATARS)
+
+export function Avatar({ id, size = 56, bounce = false }: { id: string; size?: number; bounce?: boolean }) {
+  const a = AVATARS[id] ?? AVATARS.coxinha
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      className={bounce ? "avatar bounce" : "avatar"}
+      role="img"
+      aria-label={a.label}
+    >
+      {a.draw()}
+    </svg>
+  )
+}
+
+export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "happy" | "wow" | "sleepy" }) {
+  return (
+    <svg viewBox="0 0 160 110" width={size} height={(size * 110) / 160} role="img" aria-label="Tigela" className="bowl">
+      <rect x="52" y="10" width="28" height="24" rx="5" fill="#fff8e7" stroke={INK} strokeWidth="4" transform="rotate(-14 66 22)" />
+      <rect x="82" y="6" width="28" height="24" rx="5" fill="#fff8e7" stroke={INK} strokeWidth="4" transform="rotate(12 96 18)" />
+      <path d="M8 36 H152 Q146 104 80 104 Q14 104 8 36Z" fill="#4cc9f0" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <path d="M8 36 H152" stroke={INK} strokeWidth="6" />
+      <ellipse cx="38" cy="58" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 38 58)" />
+      {mood === "sleepy" ? (
+        <>
+          <path d="M56 64 q8 6 16 0 M88 64 q8 6 16 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M72 84 q8 -4 16 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="64" cy="64" r="6" fill={INK} />
+          <circle cx="96" cy="64" r="6" fill={INK} />
+          <circle cx="66" cy="62" r="2" fill="#fff" />
+          <circle cx="98" cy="62" r="2" fill="#fff" />
+          {mood === "wow" ? (
+            <ellipse cx="80" cy="84" rx="8" ry="9" fill={INK} />
+          ) : (
+            <path d="M68 80 Q80 92 92 80" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+          )}
+        </>
+      )}
+    </svg>
+  )
+}

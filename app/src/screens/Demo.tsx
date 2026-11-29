@@ -1,0 +1,80 @@
+import { useMemo, useState, useSyncExternalStore } from "react"
+import { LocalHub } from "../net/client"
+import { Avatar, AVATAR_KEYS } from "../ui/avatars"
+import { PhoneScreen } from "./Phone"
+import { TvScreen } from "./Tv"
+
+const SAMPLE = [
+  "Pelé", "Titanic", "Pão de queijo", "Carnaval", "Harry Potter", "Big Ben", "Xuxa", "Bossa nova",
+  "Caipirinha", "Torre Eiffel", "Michael Jackson", "Fusca", "Galinha pintadinha", "Avatar", "Saudade",
+  "Rei Leão", "Ivete Sangalo", "Chuveiro", "Pastel de feira", "Tubarão", "Copa do Mundo", "Jacaré",
+  "Anitta", "Novela", "Ronaldinho", "Feijoada", "Cristo Redentor", "Bob Esponja", "Ovo de Páscoa", "Samba",
+]
+const NAMES = ["Ana", "Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo"]
+
+export function Demo() {
+  const hub = useMemo(() => {
+    const h = new LocalHub({})
+    NAMES.slice(0, 4).forEach((n, i) => h.dispatch(`p${i}`, { type: "join", name: n, avatar: AVATAR_KEYS[i] }))
+    return h
+  }, [])
+  const version = useSyncExternalStore(
+    (cb) => hub.conn("tv").subscribe(cb),
+    () => hub.state.version
+  )
+  const [view, setView] = useState<string>("tv")
+  const conns = useMemo(() => new Map<string, ReturnType<LocalHub["conn"]>>(), [])
+  const connFor = (id: string) => {
+    if (!conns.has(id)) conns.set(id, hub.conn(id))
+    return conns.get(id)!
+  }
+  const s = hub.state
+  void version
+
+  const fillCards = () => {
+    const pool = [...SAMPLE].sort(() => Math.random() - 0.5)
+    for (const p of s.players) {
+      const has = s.cards.some((c) => c.authorId === p.id)
+      if (!has) hub.dispatch(p.id, { type: "submitCards", texts: pool.splice(0, s.settings.cardsPerPlayer) })
+    }
+  }
+  const addPlayer = () => {
+    const i = s.players.length
+    if (i >= NAMES.length) return
+    hub.dispatch(`p${i}`, { type: "join", name: NAMES[i], avatar: AVATAR_KEYS[i % AVATAR_KEYS.length] })
+  }
+  const activeId = s.turn?.playerId
+
+  return (
+    <div className="demo">
+      <div className="demo-bar">
+        <span className="muted">Demo · ver como:</span>
+        <button className={`chip ${view === "tv" ? "on" : ""}`} onClick={() => setView("tv")}>📺 TV</button>
+        {s.players.map((p) => (
+          <button key={p.id} className={`chip ${view === p.id ? "on" : ""}`} onClick={() => setView(p.id)}>
+            <Avatar id={p.avatar} size={22} /> {p.name}
+            {p.id === activeId ? " 🎯" : ""}
+          </button>
+        ))}
+        {s.phase === "lobby" && s.players.length < NAMES.length && (
+          <button className="chip" onClick={addPlayer}>+ jogador</button>
+        )}
+        {s.phase === "writing" && <button className="chip" onClick={fillCards}>Preencher papelitos de todos</button>}
+        <a className="chip" href="#/">Sair</a>
+      </div>
+      <div className={`demo-stage ${view === "tv" ? "show-tv" : "show-phone"}`}>
+        <div className="demo-tv">
+          <TvScreen conn={connFor("tv")} joinUrl="" />
+        </div>
+        <div className="demo-phone">
+          <div className="device">
+            {(() => {
+              const id = view === "tv" ? activeId ?? s.hostId ?? "p0" : view
+              return <PhoneScreen key={id} conn={connFor(id)} />
+            })()}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
