@@ -69,6 +69,8 @@ export interface Turn {
   carriedOver: boolean
   /** Number of correct/skip/swap actions applied in this turn (lets the phone replay pending taps). */
   actions: number
+  /** Every card shown on the phone during this turn. */
+  shown?: string[]
 }
 
 export interface TurnLog {
@@ -97,7 +99,12 @@ export interface State {
   nextIndexByTeam: [number, number]
   log: TurnLog[]
   game: number
+  /** Cards everyone saw in the previous turn: kept away from the top of the bowl for the next player. */
+  recent?: string[]
 }
+
+/** How many cards at the top of the bowl must be ones nobody saw in the previous turn. */
+export const FRESH_ON_TOP = 3
 
 export type Action =
   | { type: "join"; name: string; avatar: string }
@@ -140,6 +147,11 @@ const fail = (code: string): never => {
 }
 
 // ---------- helpers ----------
+
+/** Cryptographic randomness (Web Crypto, available in Deno and browsers) for shuffling the bowl. */
+export function secureRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
+}
 
 function shuffle<T>(arr: T[], rng: () => number): T[] {
   const a = arr.slice()
@@ -189,7 +201,27 @@ function requireActive(s: State, actor: string) {
  * in advance and can show the next card instantly.
  */
 function draw(s: State): string | null {
-  return s.bowl.shift() ?? null
+  const id = s.bowl.shift() ?? null
+  if (id && s.turn) (s.turn.shown ??= []).push(id)
+  return id
+}
+
+/**
+ * Shuffles the bowl for a new turn like a real bowl, except that the cards seen in
+ * the previous turn can't come out first: they go to random spots below the first
+ * few fresh cards, so the next player doesn't inherit the last player's clues.
+ */
+function shuffleForTurn(s: State, rng: () => number) {
+  const recent = new Set(s.recent ?? [])
+  const fresh = shuffle(s.bowl.filter((id) => !recent.has(id)), rng)
+  const seen = shuffle(s.bowl.filter((id) => recent.has(id)), rng)
+  const protectedTop = Math.min(FRESH_ON_TOP, fresh.length)
+  const out = fresh.slice()
+  for (const id of seen) {
+    const pos = protectedTop + Math.floor(rng() * (out.length - protectedTop + 1))
+    out.splice(pos, 0, id)
+  }
+  s.bowl = out
 }
 
 /** Picks the next player of `team` and advances that team's rotation pointer. */
@@ -401,7 +433,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const t = s.turn!
       t.startedAt = now
       t.endsAt = now + t.durationMs
-      s.bowl = shuffle(s.bowl, rng)
+      shuffleForTurn(s, rng)
       const first = draw(s)
       if (first) t.hand = [first]
       s.phase = "turnActive"
@@ -483,6 +515,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.playerScores[t.playerId] = (s.playerScores[t.playerId] ?? 0) + ok.length
       s.log.push({ playerId: t.playerId, team: t.team, round: s.rounds[s.roundIndex], cardIds: ok })
 
+      // Everything shown this turn counts as "seen" for the next player's draw.
+      s.recent = t.shown ?? t.guessed.concat(t.hand)
       const roundDone = s.bowl.length === 0
       if (roundDone) {
         if (s.roundIndex >= s.rounds.length - 1) {

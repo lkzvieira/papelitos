@@ -8,6 +8,7 @@ import {
   generateRoomCode,
   privateView,
   publicView,
+  secureRandom,
   type Action,
   type Ctx,
   type State,
@@ -29,7 +30,7 @@ const json = (body: unknown, status = 200) =>
     headers: { ...cors, "Content-Type": "application/json" },
   })
 
-const ctx = (): Ctx => ({ now: Date.now(), rng: Math.random, newId: () => crypto.randomUUID() })
+const ctx = (): Ctx => ({ now: Date.now(), rng: secureRandom, newId: () => crypto.randomUUID() })
 
 function privates(prev: State | null, next: State) {
   return next.players

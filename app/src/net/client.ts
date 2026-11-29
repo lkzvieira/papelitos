@@ -5,6 +5,7 @@ import {
   GameError,
   privateView,
   publicView,
+  secureRandom,
   type Action,
   type Ctx,
   type PrivateView,
@@ -46,7 +47,7 @@ export class LocalHub {
     this.state = createRoom("DEMO", "tv", settings, this.ctx())
   }
   private ctx(): Ctx {
-    return { now: Date.now(), rng: Math.random, newId: uuid }
+    return { now: Date.now(), rng: secureRandom, newId: uuid }
   }
   dispatch(actor: string, action: Action) {
     try {

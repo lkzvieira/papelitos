@@ -288,4 +288,47 @@ describe("instant next card (optimistic play)", () => {
   })
 })
 
+describe("bowl randomness", () => {
+  it("the next player never starts with a card seen in the previous turn (when there are others)", () => {
+    let checked = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const g = setup(4)
+      g.ctx.rng = seeded(seed * 7919)
+      for (let turn = 0; turn < 6 && g.s.phase !== "ended"; turn++) {
+        const p = g.s.turn!.playerId
+        const bowlBefore = new Set(g.s.bowl)
+        g.act(p, { type: "startTurn" })
+        const first = privateView(g.s, p).hand[0]?.id
+        const recent = g.s.recent ?? []
+        const freshAvailable = [...bowlBefore].some((id) => !recent.includes(id))
+        if (first && freshAvailable) {
+          expect(recent).not.toContain(first)
+          checked++
+        }
+        // guess one, skip one, then let the time run out: the skipped/held cards go back
+        g.act(p, { type: "correct" })
+        if (privateView(g.s, p).upcoming.length) g.act(p, { type: "skip" })
+        g.ctx.now += 61_000
+        g.act(p, { type: "timeUp" })
+        g.act(p, { type: "confirmReview" })
+      }
+    }
+    expect(checked).toBeGreaterThan(200)
+  })
+
+  it("still deals every card and keeps the order unpredictable", () => {
+    const firsts = new Set<string>()
+    for (let seed = 1; seed <= 30; seed++) {
+      const g = setup(4)
+      g.ctx.rng = seeded(seed * 104729)
+      const p = g.s.turn!.playerId
+      g.act(p, { type: "startTurn" })
+      const pv = privateView(g.s, p)
+      expect(pv.hand.length + pv.upcoming.length).toBe(16)
+      firsts.add(pv.hand[0].text)
+    }
+    expect(firsts.size).toBeGreaterThan(8)
+  })
+})
+
 export type { State }
