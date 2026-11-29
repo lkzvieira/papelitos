@@ -175,3 +175,11 @@ a.btn { text-decoration: none; text-align: center; }
   .demo-tv .tv-main { padding: 8px; }
   .join-box { flex-direction: column; }
 }
+
+/* Language picker */
+.lang-picker { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.lang-btn { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,248,231,.55); font: inherit; font-size: 17px; font-weight: 600;
+  padding: 8px 14px; border-width: 3px; border-radius: 999px; cursor: pointer; color: var(--ink); box-shadow: 0 4px 0 var(--ink); }
+.lang-btn.on { background: var(--primary); }
+.lang-btn:disabled { opacity: .6; }
+.flag { border-radius: 4px; border: 2px solid var(--ink); display: block; }

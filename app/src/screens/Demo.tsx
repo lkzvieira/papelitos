@@ -1,4 +1,6 @@
 import { useMemo, useState, useSyncExternalStore } from "react"
+import type { Lang } from "../../../supabase/functions/_shared/engine"
+import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
 import { Avatar, AVATAR_KEYS } from "../ui/avatars"
 import { PhoneScreen } from "./Phone"
@@ -10,11 +12,18 @@ const SAMPLE = [
   "Rei Leão", "Ivete Sangalo", "Chuveiro", "Pastel de feira", "Tubarão", "Copa do Mundo", "Jacaré",
   "Anitta", "Novela", "Ronaldinho", "Feijoada", "Cristo Redentor", "Bob Esponja", "Ovo de Páscoa", "Samba",
 ]
+const SAMPLE_EN = [
+  "Beyoncé", "Titanic", "Fish and chips", "Big Ben", "Harry Potter", "Elvis", "Mr Bean", "Pizza",
+  "The Beatles", "Eiffel Tower", "Michael Jackson", "Double-decker bus", "Shrek", "Avatar", "Queen",
+  "The Lion King", "Taylor Swift", "Shower", "Sunday roast", "Jaws", "World Cup", "Crocodile",
+  "Spider-Man", "Netflix", "David Beckham", "Tea", "Stonehenge", "SpongeBob", "Easter egg", "Karaoke",
+]
 const NAMES = ["Ana", "Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo"]
 
-export function Demo() {
+export function Demo({ lang }: { lang: Lang }) {
+  const L = dict(lang)
   const hub = useMemo(() => {
-    const h = new LocalHub({})
+    const h = new LocalHub({ lang })
     NAMES.slice(0, 4).forEach((n, i) => h.dispatch(`p${i}`, { type: "join", name: n, avatar: AVATAR_KEYS[i] }))
     return h
   }, [])
@@ -32,7 +41,7 @@ export function Demo() {
   void version
 
   const fillCards = () => {
-    const pool = [...SAMPLE].sort(() => Math.random() - 0.5)
+    const pool = [...(s.settings.lang === "en" ? SAMPLE_EN : SAMPLE)].sort(() => Math.random() - 0.5)
     for (const p of s.players) {
       const has = s.cards.some((c) => c.authorId === p.id)
       if (!has) hub.dispatch(p.id, { type: "submitCards", texts: pool.splice(0, s.settings.cardsPerPlayer) })
@@ -48,7 +57,7 @@ export function Demo() {
   return (
     <div className="demo">
       <div className="demo-bar">
-        <span className="muted">Demo · ver como:</span>
+        <span className="muted">{L.demoSeeAs}</span>
         <button className={`chip ${view === "tv" ? "on" : ""}`} onClick={() => setView("tv")}>📺 TV</button>
         {s.players.map((p) => (
           <button key={p.id} className={`chip ${view === p.id ? "on" : ""}`} onClick={() => setView(p.id)}>
@@ -57,10 +66,10 @@ export function Demo() {
           </button>
         ))}
         {s.phase === "lobby" && s.players.length < NAMES.length && (
-          <button className="chip" onClick={addPlayer}>+ jogador</button>
+          <button className="chip" onClick={addPlayer}>{L.addPlayer}</button>
         )}
-        {s.phase === "writing" && <button className="chip" onClick={fillCards}>Preencher papelitos de todos</button>}
-        <a className="chip" href="#/">Sair</a>
+        {s.phase === "writing" && <button className="chip" onClick={fillCards}>{L.fillCards}</button>}
+        <a className="chip" href="#/">{L.exit}</a>
       </div>
       <div className={`demo-stage ${view === "tv" ? "show-tv" : "show-phone"}`}>
         <div className="demo-tv">

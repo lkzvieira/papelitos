@@ -2,45 +2,36 @@ import { useEffect, useRef, useState } from "react"
 import type { PublicView, RoundKey, Team } from "../../../supabase/functions/_shared/engine"
 import type { GameConn, Snapshot } from "../net/client"
 import { ClientError } from "../net/client"
+import { errorMessage, ROUND_TEXT, TEAM_NAMES, useLang } from "../i18n"
 
-export const ROUNDS: Record<RoundKey, { name: string; rule: string; color: string; icon: string }> = {
-  descrever: { name: "Descrever", rule: "Fale à vontade, mas não diga a palavra.", color: "#7f77dd", icon: "💬" },
-  umaPalavra: { name: "Uma palavra", rule: "Só uma palavra como dica.", color: "#378add", icon: "☝️" },
-  mimica: { name: "Mímica", rule: "Só gestos. Nada de som.", color: "#ef9f27", icon: "🙌" },
-  barulho: {
-    name: "Barulho",
-    rule: "Só sons! Sem palavras e sem mímica. Cantarolar vale, cantar a letra não.",
-    color: "#d4537e",
-    icon: "🔊",
-  },
+const ROUND_STYLE: Record<RoundKey, { color: string; icon: string }> = {
+  descrever: { color: "#7f77dd", icon: "💬" },
+  umaPalavra: { color: "#378add", icon: "☝️" },
+  mimica: { color: "#ef9f27", icon: "🙌" },
+  barulho: { color: "#d4537e", icon: "🔊" },
 }
 
-export const TEAMS: Record<Team, { name: string; color: string; dark: string }> = {
-  0: { name: "Time Vermelho", color: "#ff5a5f", dark: "#5c1013" },
-  1: { name: "Time Verde", color: "#2ec4a0", dark: "#063b2e" },
+/** Round names and rules in the room's language, plus their colour and icon. */
+export function useRounds() {
+  const lang = useLang()
+  const out = {} as Record<RoundKey, { name: string; rule: string; color: string; icon: string }>
+  for (const k of Object.keys(ROUND_STYLE) as RoundKey[]) out[k] = { ...ROUND_STYLE[k], ...ROUND_TEXT[lang][k] }
+  return out
 }
 
-const ERRORS: Record<string, string> = {
-  not_host: "Só o host pode fazer isso.",
-  not_enough_players: "Precisa de pelo menos 4 jogadores.",
-  name_taken: "Esse nome já está na sala.",
-  name_required: "Escolha um nome.",
-  game_started: "A partida já começou.",
-  room_full: "A sala está cheia.",
-  cards_incomplete: "Preencha todos os papelitos.",
-  waiting_for_cards: "Ainda tem gente escrevendo.",
-  teams_too_small: "Cada time precisa de pelo menos 2 pessoas.",
-  skip_used: "Você já está segurando um papelito pulado.",
-  bowl_empty: "Não tem mais papelito na tigela pra pular.",
-  not_your_turn: "Não é a sua vez.",
-  room_not_found: "Sala não encontrada. Confira o código.",
-  network: "Sem conexão. Tente de novo.",
-  auth_failed: "Não deu pra conectar. Tente de novo.",
+const TEAM_STYLE: Record<Team, { color: string; dark: string }> = {
+  0: { color: "#ff5a5f", dark: "#5c1013" },
+  1: { color: "#2ec4a0", dark: "#063b2e" },
 }
 
-export function errorText(e: unknown) {
-  if (e instanceof ClientError) return ERRORS[e.code] ?? `Ops (${e.code})`
-  return "Algo deu errado."
+export function useTeams(): Record<Team, { name: string; color: string; dark: string }> {
+  const names = TEAM_NAMES[useLang()]
+  return { 0: { ...TEAM_STYLE[0], name: names[0] }, 1: { ...TEAM_STYLE[1], name: names[1] } }
+}
+
+/** Error code to show in a toast; the toast translates it. */
+export function errorCode(e: unknown) {
+  return e instanceof ClientError ? e.code : "unknown"
 }
 
 export function useRoom(conn: GameConn | null): Snapshot {
@@ -64,7 +55,7 @@ export function useSend(conn: GameConn | null) {
     try {
       await conn.send(action)
     } catch (e) {
-      setError(errorText(e))
+      setError(errorCode(e))
     } finally {
       setBusy(false)
     }
@@ -149,11 +140,14 @@ export function Timer({ ms, total, big = false }: { ms: number; total: number; b
   )
 }
 
+/** Shows an error code from useSend, translated to the current language. */
 export function Toast({ text }: { text: string | null }) {
-  return text ? <div className="toast">{text}</div> : null
+  const lang = useLang()
+  return text ? <div className="toast">{errorMessage(lang, text)}</div> : null
 }
 
 export function Scoreboard({ pub, compact = false }: { pub: PublicView; compact?: boolean }) {
+  const TEAMS = useTeams()
   return (
     <div className={`scoreboard ${compact ? "compact" : ""}`}>
       {([0, 1] as Team[]).map((t) => (

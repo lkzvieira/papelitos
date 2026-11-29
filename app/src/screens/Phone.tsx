@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react"
-import { LIMITS, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { LIMITS, type Lang, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
 import {
   playerName,
-  ROUNDS,
   Scoreboard,
-  TEAMS,
   Timer,
   Toast,
   useBellOnTimeUp,
   useRoom,
+  useRounds,
   useSend,
+  useTeams,
   useTimeLeft,
   useTimeUpReporter,
 } from "../ui/common"
@@ -37,7 +38,7 @@ function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: {
   )
 }
 
-export function PhoneScreen({ conn }: { conn: GameConn }) {
+export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fallbackLang?: Lang }) {
   const { pub, priv } = useRoom(conn)
   const { send, error, busy } = useSend(conn)
   const msLeft = useTimeLeft(pub, conn)
@@ -45,10 +46,22 @@ export function PhoneScreen({ conn }: { conn: GameConn }) {
   useTimeUpReporter(pub, conn, msLeft, myTurn)
   useBellOnTimeUp(myTurn ? pub : null)
 
-  if (!pub) return <div className="phone center"><Bowl mood="sleepy" size={120} /><p>Conectando…</p></div>
+  if (!pub) return <div className="phone center"><Bowl mood="sleepy" size={120} /><p>{dict(fallbackLang).connecting}</p></div>
 
-  const me = pub.players.find((p) => p.id === conn.me)
-  const isHost = pub.hostId === conn.me
+  return (
+    <LangContext.Provider value={pub.settings.lang}>
+      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} />
+    </LangContext.Provider>
+  )
+}
+
+function PhoneBody({ pub, priv, meId, send, busy, msLeft, error }: {
+  pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; error: string | null
+}) {
+  const L = useT()
+  const TEAMS = useTeams()
+  const me = pub.players.find((p) => p.id === meId)
+  const isHost = pub.hostId === meId
   const color = me?.team != null ? TEAMS[me.team].color : "#5b4bc4"
 
   let body: React.ReactNode
@@ -72,7 +85,7 @@ export function PhoneScreen({ conn }: { conn: GameConn }) {
           <b>Papelitos</b>
         )}
         <span className="spacer" />
-        <span className="muted">Sala {pub.code}</span>
+        <span className="muted">{L.room} {pub.code}</span>
       </header>
       <main className="phone-main">{body}</main>
       <Toast text={error} />
@@ -81,10 +94,11 @@ export function PhoneScreen({ conn }: { conn: GameConn }) {
 }
 
 function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean }) {
+  const L = useT()
   const [name, setName] = useState(() => localStorage.getItem("papelitos.name") ?? "")
   const taken = new Set(pub.players.map((p) => p.avatar))
   const [avatar, setAvatar] = useState(() => AVATAR_KEYS.find((k) => !taken.has(k)) ?? AVATAR_KEYS[0])
-  if (pub.phase !== "lobby") return <p className="big-hint">Essa partida já começou. Espere a próxima!</p>
+  if (pub.phase !== "lobby") return <p className="big-hint">{L.gameStarted}</p>
   return (
     <form
       className="stack"
@@ -94,8 +108,8 @@ function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean 
         send({ type: "join", name, avatar })
       }}
     >
-      <h1 className="title small">Quem é você?</h1>
-      <input className="input clay" placeholder="Seu nome" value={name} maxLength={LIMITS.nameMax} onChange={(e) => setName(e.target.value)} autoFocus />
+      <h1 className="title small">{L.whoAreYou}</h1>
+      <input className="input clay" placeholder={L.yourName} value={name} maxLength={LIMITS.nameMax} onChange={(e) => setName(e.target.value)} autoFocus />
       <div className="avatar-grid">
         {AVATAR_KEYS.map((k) => (
           <button type="button" key={k} className={`avatar-pick ${k === avatar ? "on" : ""}`} onClick={() => setAvatar(k)} aria-label={AVATARS[k].label}>
@@ -103,26 +117,28 @@ function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean 
           </button>
         ))}
       </div>
-      <button className="btn clay primary huge" disabled={busy || !name.trim()}>Entrar</button>
+      <button className="btn clay primary huge" disabled={busy || !name.trim()}>{L.enter}</button>
     </form>
   )
 }
 
 function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean }) {
+  const L = useT()
   const enough = pub.players.length >= LIMITS.minPlayers
   return (
     <div className="stack center">
       <Bowl size={140} />
-      <h1 className="title small">Você está dentro!</h1>
-      <p className="muted">{pub.players.length} na sala. Olhe pra TV.</p>
+      <h1 className="title small">{L.youreIn}</h1>
+      <p className="muted">{L.inRoomLook(pub.players.length)}</p>
       {isHost && (
         <>
-          <Stepper label="Papelitos por pessoa" value={pub.settings.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
+          <LangPicker value={pub.settings.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
+          <Stepper label={L.cardsPerPlayer} value={pub.settings.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
             onChange={(v) => send({ type: "updateSettings", settings: { cardsPerPlayer: v } })} />
-          <Stepper label="Segundos por turno" value={pub.settings.secondsPerTurn} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max}
+          <Stepper label={L.secondsPerTurn} value={pub.settings.secondsPerTurn} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max}
             onChange={(v) => send({ type: "updateSettings", settings: { secondsPerTurn: v } })} />
           <button className="btn clay primary huge" disabled={busy || !enough} onClick={() => send({ type: "startWriting" })}>
-            {enough ? "Todo mundo entrou, começar" : `Faltam ${LIMITS.minPlayers - pub.players.length} jogadores`}
+            {enough ? L.everyoneIn : L.missingPlayers(LIMITS.minPlayers - pub.players.length)}
           </button>
         </>
       )}
@@ -133,6 +149,7 @@ function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: bool
 function WritePhone({ pub, priv, send, busy, meId, isHost }: {
   pub: PublicView; priv: PrivateView | null; send: Send; busy: boolean; meId: string; isHost: boolean
 }) {
+  const L = useT()
   const n = pub.settings.cardsPerPlayer
   const submitted = pub.submitted.includes(meId)
   const [editing, setEditing] = useState(!submitted)
@@ -146,12 +163,12 @@ function WritePhone({ pub, priv, send, busy, meId, isHost }: {
     return (
       <div className="stack center">
         <Bowl size={140} mood="wow" />
-        <h1 className="title small">Papelitos na tigela!</h1>
-        <p className="muted">{pub.submitted.length}/{pub.players.length} prontos</p>
-        <button className="btn clay" onClick={() => setEditing(true)}>Editar os meus</button>
+        <h1 className="title small">{L.inBowlTitle}</h1>
+        <p className="muted">{L.ready(pub.submitted.length, pub.players.length)}</p>
+        <button className="btn clay" onClick={() => setEditing(true)}>{L.editMine}</button>
         {isHost && (
           <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
-            {done ? "Sortear os times" : "Esperando todo mundo…"}
+            {done ? L.drawTeams : L.waitingAll}
           </button>
         )}
       </div>
@@ -166,33 +183,35 @@ function WritePhone({ pub, priv, send, busy, meId, isHost }: {
         setEditing(false)
       }}
     >
-      <h1 className="title small">Escreva {n} papelito{n > 1 ? "s" : ""}</h1>
-      <p className="muted">Pessoas, filmes, coisas, frases… Ninguém vai ver até a hora do jogo.</p>
+      <h1 className="title small">{L.writeN(n)}</h1>
+      <p className="muted">{L.writeHint}</p>
       {texts.map((t, i) => (
-        <input key={i} className="input clay paper" placeholder={`Papelito ${i + 1}`} value={t} maxLength={LIMITS.cardMax}
+        <input key={i} className="input clay paper" placeholder={L.paperN(i + 1)} value={t} maxLength={LIMITS.cardMax}
           onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))} />
       ))}
-      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim())}>Jogar na tigela</button>
+      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim())}>{L.toBowl}</button>
     </form>
   )
 }
 
 function TeamsPhone({ pub, isHost, send, busy, meTeam }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean; meTeam: 0 | 1 | null }) {
+  const L = useT()
+  const TEAMS = useTeams()
   const team = meTeam != null ? TEAMS[meTeam] : null
   return (
     <div className="stack center">
       {team && (
         <div className="team-banner clay" style={{ background: team.color, color: team.dark }}>
-          Você é do <b>{team.name}</b>
+          {L.youAreIn} <b>{team.name}</b>
         </div>
       )}
       <p className="muted">
-        Com você: {pub.players.filter((p) => p.team === meTeam).map((p) => p.name).join(", ")}
+        {L.withYou} {pub.players.filter((p) => p.team === meTeam).map((p) => p.name).join(", ")}
       </p>
       {isHost && (
         <>
-          <button className="btn clay" disabled={busy} onClick={() => send({ type: "shuffleTeams" })}>Sortear de novo</button>
-          <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "startGame" })}>Bora jogar!</button>
+          <button className="btn clay" disabled={busy} onClick={() => send({ type: "shuffleTeams" })}>{L.reshuffle}</button>
+          <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "startGame" })}>{L.letsPlay}</button>
         </>
       )}
     </div>
@@ -202,8 +221,9 @@ function TeamsPhone({ pub, isHost, send, busy, meTeam }: { pub: PublicView; isHo
 function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
   pub: PublicView; priv: PrivateView | null; meId: string; isHost: boolean; send: Send; busy: boolean; msLeft: number
 }) {
+  const L = useT()
+  const round = useRounds()[pub.rounds[pub.roundIndex]]
   const t = pub.turn!
-  const round = ROUNDS[pub.rounds[pub.roundIndex]]
   const mine = t.playerId === meId
   const me = pub.players.find((p) => p.id === meId)!
   const guessing = !mine && me.team === t.team
@@ -218,21 +238,21 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
         </div>
         {mine ? (
           <>
-            <h1 className="title small">{t.carriedOver ? `Continua com você! ${Math.round(t.durationMs / 1000)}s` : "Sua vez!"}</h1>
-            <p className="muted">Quando estiver pronto, aperte começar. O tempo corre na hora.</p>
-            <button className="btn clay primary giant" disabled={busy} onClick={() => send({ type: "startTurn" })}>Começar</button>
-            <ConfirmButton label="Pular minha vez" confirmLabel="Toque de novo pra pular" disabled={busy} onConfirm={() => send({ type: "skipMyTurn" })} />
+            <h1 className="title small">{t.carriedOver ? L.stillYou(Math.round(t.durationMs / 1000)) : L.yourTurn}</h1>
+            <p className="muted">{L.readyHint}</p>
+            <button className="btn clay primary giant" disabled={busy} onClick={() => send({ type: "startTurn" })}>{L.start}</button>
+            <ConfirmButton label={L.skipMyTurn} confirmLabel={L.tapAgainSkip} disabled={busy} onConfirm={() => send({ type: "skipMyTurn" })} />
           </>
         ) : (
           <>
-            <h1 className="title small">Vez de {activeName}</h1>
-            <p className="big-hint">{guessing ? "Seu time vai adivinhar. Atenção!" : "O outro time joga agora. Fica de olho."}</p>
+            <h1 className="title small">{L.turnOfName(activeName)}</h1>
+            <p className="big-hint">{guessing ? L.yourTeamGuesses : L.otherTeamPlays}</p>
           </>
         )}
         {isHost && !mine && (
           <div className="row host-row">
-            <button className="btn small" onClick={() => send({ type: "hostSkipPlayer" })}>Pular jogador</button>
-            <button className="btn small" onClick={() => send({ type: "hostPassTurn" })}>Passar a vez</button>
+            <button className="btn small" onClick={() => send({ type: "hostSkipPlayer" })}>{L.skipPlayer}</button>
+            <button className="btn small" onClick={() => send({ type: "hostPassTurn" })}>{L.passTurnShort}</button>
           </div>
         )}
         <Scoreboard pub={pub} compact />
@@ -245,8 +265,8 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
       return (
         <div className="stack center">
           <Timer ms={msLeft} total={t.durationMs} big />
-          <h1 className="title small">{guessing ? "Adivinha!" : "Relaxa, é a vez do outro time"}</h1>
-          <p className="muted">{activeName} está jogando · {round.name}</p>
+          <h1 className="title small">{guessing ? L.guess : L.relax}</h1>
+          <p className="muted">{L.isPlaying(activeName)} · {round.name}</p>
         </div>
       )
     }
@@ -260,18 +280,18 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
         <div className="paper-card clay" key={current?.id}>{current?.text ?? "…"}</div>
         {parked && (
           <button className="parked clay" disabled={busy} onClick={() => send({ type: "swap" })}>
-            Trocar pro pulado: <b>{parked.text}</b>
+            {L.swapTo} <b>{parked.text}</b>
           </button>
         )}
         <div className="row actions">
           <button className="btn clay" disabled={busy || !!parked || pub.bowlCount === 0} onClick={() => send({ type: "skip" })}>
-            Pular
+            {L.skip}
           </button>
           <button className="btn clay primary giant" disabled={busy || !current} onClick={() => send({ type: "correct" })}>
-            Acertou!
+            {L.gotIt}
           </button>
         </div>
-        <p className="muted">{t.guessedCount} acertos · {pub.bowlCount} na tigela</p>
+        <p className="muted">{t.guessedCount} {L.correctCount} · {pub.bowlCount} {L.inBowl}</p>
       </div>
     )
   }
@@ -282,41 +302,42 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
     return (
       <div className="stack center">
         <Bowl size={120} />
-        <h1 className="title small">{activeName} está conferindo</h1>
-        <p className="muted">{words.filter((w) => w.ok).length} acertos nesse turno</p>
-        {isHost && <button className="btn small" onClick={() => send({ type: "confirmReview" })}>Confirmar pelo host</button>}
+        <h1 className="title small">{L.checkingShort(activeName)}</h1>
+        <p className="muted">{L.hitsThisTurn(words.filter((w) => w.ok).length)}</p>
+        {isHost && <button className="btn small" onClick={() => send({ type: "confirmReview" })}>{L.hostConfirm}</button>}
       </div>
     )
   }
   return (
     <div className="stack">
-      <h1 className="title small">{t.endReason === "time" ? "Acabou o tempo!" : "A tigela esvaziou!"}</h1>
-      <p className="muted">Desmarque o que não valeu.</p>
-      {words.length === 0 && <p className="big-hint">Nenhum acerto dessa vez.</p>}
+      <h1 className="title small">{t.endReason === "time" ? L.timeUp : L.bowlEmpty}</h1>
+      <p className="muted">{L.uncheck}</p>
+      {words.length === 0 && <p className="big-hint">{L.noHits}</p>}
       {words.map((w) => (
         <button key={w.id} className={`review-item clay ${w.ok ? "ok" : "off"}`} onClick={() => send({ type: "toggleReview", cardId: w.id })}>
           <span className="check">{w.ok ? "✓" : "✕"}</span> {w.text}
         </button>
       ))}
       {t.endReason === "bowlEmpty" && t.remainingMs >= LIMITS.minCarryOverMs && (
-        <p className="muted">Se estiver tudo certo, você começa o próximo round com {Math.round(t.remainingMs / 1000)}s.</p>
+        <p className="muted">{L.nextRoundWith(Math.round(t.remainingMs / 1000))}</p>
       )}
-      <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "confirmReview" })}>Confirmar</button>
+      <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "confirmReview" })}>{L.confirm}</button>
     </div>
   )
 }
 
 function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string; isHost: boolean; send: Send }) {
+  const L = useT()
   const me = pub.players.find((p) => p.id === meId)!
   const [a, b] = pub.scores
   const won = a !== b && me.team === (a > b ? 0 : 1)
   return (
     <div className="stack center">
       <Bowl size={140} mood="wow" />
-      <h1 className="title small">{a === b ? "Empate!" : won ? "Vocês venceram!" : "Não foi dessa vez"}</h1>
-      <p className="big-hint">Você fez {pub.playerScores[meId] ?? 0} pontos.</p>
+      <h1 className="title small">{a === b ? L.tieShort : won ? L.youWon : L.youLost}</h1>
+      <p className="big-hint">{L.yourPoints(pub.playerScores[meId] ?? 0)}</p>
       <Scoreboard pub={pub} compact />
-      {isHost && <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>Jogar de novo</button>}
+      {isHost && <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>}
     </div>
   )
 }
