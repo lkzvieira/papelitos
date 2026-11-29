@@ -3,6 +3,7 @@ import { LIMITS, type Lang, type PrivateView, type PublicView } from "../../../s
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
+import { HowToPlayButton } from "../ui/HowToPlay"
 import {
   playerName,
   Scoreboard,
@@ -86,6 +87,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, error }: {
         )}
         <span className="spacer" />
         <span className="muted">{L.room} {pub.code}</span>
+        <HowToPlayButton variant="icon" />
       </header>
       <main className="phone-main">{body}</main>
       <Toast text={error} />

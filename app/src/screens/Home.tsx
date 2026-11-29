@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, LIMITS, type Lang } from "../../../supabase/functions
 import { LangPicker, useT } from "../i18n"
 import { createOnlineRoom, onlineAvailable } from "../net/client"
 import { Bowl } from "../ui/avatars"
+import { HowToPlayButton } from "../ui/HowToPlay"
 import { errorCode, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
 
@@ -53,6 +54,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           ) : (
             <p className="note clay">{L.onlineMissing}</p>
           )}
+          <HowToPlayButton />
           <a className="btn small" href="#/demo">{L.tryDemo}</a>
         </div>
       )}

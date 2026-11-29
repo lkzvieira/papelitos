@@ -4,6 +4,7 @@ import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
+import { HowToPlayButton } from "../ui/HowToPlay"
 import {
   playerName,
   Scoreboard,
@@ -78,6 +79,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error }: {
             Round {pub.roundIndex + 1}/{pub.rounds.length} · {round.name}
           </div>
         )}
+        <HowToPlayButton />
         {(inGame || pub.phase === "ended") && <Scoreboard pub={pub} compact />}
       </header>
       <main className="tv-main">
