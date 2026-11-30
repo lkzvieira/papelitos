@@ -208,6 +208,10 @@ describe("rounds", () => {
     expect([...new Set(seen)]).toEqual(["descrever", "mimica", "umaPalavra", "barulho"])
     expect(g.s.scores[0] + g.s.scores[1]).toBe(32)
     expect(publicView(g.s).allWords!.length).toBe(8)
+    // Every turn emptied the bowl (8 cards), so all of them tie for the hottest turn.
+    const hot = publicView(g.s).hotTurns!
+    expect(hot.every((h) => h.points === 8)).toBe(true)
+    expect(hot.map((h) => h.round)).toEqual(["descrever", "mimica", "umaPalavra", "barulho"])
   })
 
   it("play again keeps players and asks for new cards", () => {

@@ -297,21 +297,27 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   const winner: Team | null = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
   const best = Math.max(0, ...Object.values(pub.playerScores))
   const mvps = pub.players.filter((p) => best > 0 && pub.playerScores[p.id] === best)
+  const ROUNDS = useRounds()
+  const hot = pub.hotTurns ?? []
+  const hotPlayers = pub.players.filter((p) => hot.some((h) => h.playerId === p.id))
   return (
     <div className="center stack">
-      <Bowl size={180} mood="wow" />
+      <Bowl size={140} mood="wow" />
       <h1 className="title">
         {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
       </h1>
-      {mvps.length > 0 && (
-        <div className="up-next">
-          {mvps.map((p) => <Avatar key={p.id} id={p.avatar} size={80} bounce />)}
-          <div>
-            <div className="muted">{L.mvp}</div>
-            <div className="player-big">{mvps.map((p) => p.name).join(L.and)} · {best} {L.points}</div>
-          </div>
-        </div>
-      )}
+      <div className="awards">
+        {mvps.length > 0 && (
+          <Award label={`🏆 ${L.mvp}`} players={mvps} detail={`${best} ${L.points}`} />
+        )}
+        {hot.length > 0 && (
+          <Award
+            label={L.hotTurn}
+            players={hotPlayers}
+            detail={hot.length === 1 ? L.hotTurnDetail(hot[0].points, ROUNDS[hot[0].round].name) : L.hotTurnTimes(hot[0].points, hot.length)}
+          />
+        )}
+      </div>
       <div className="words">
         {(pub.allWords ?? []).map((w, i) => <span key={i} className="word clay">{w.text}</span>)}
       </div>
@@ -325,6 +331,20 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
         </div>
       )}
       <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
+    </div>
+  )
+}
+
+function Award({ label, players, detail }: { label: string; players: PublicView["players"]; detail: string }) {
+  const L = useT()
+  return (
+    <div className="award clay">
+      <div className="award-avatars">{players.map((p) => <Avatar key={p.id} id={p.avatar} size={72} bounce />)}</div>
+      <div>
+        <div className="award-label">{label}</div>
+        <div className="award-name">{players.map((p) => p.name).join(L.and)}</div>
+        <div className="award-detail">{detail}</div>
+      </div>
     </div>
   )
 }

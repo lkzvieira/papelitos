@@ -880,6 +880,8 @@ export interface PublicView {
   }
   /** All words, revealed at the end of the game. */
   allWords: { text: string; authorId: string }[] | null
+  /** End of game: the turn(s) with the most points ("Turno mais quente"). Ties are all listed. */
+  hotTurns: { playerId: string; points: number; round: RoundKey }[] | null
   game: number
   tiebreak: null | {
     attempt: number
@@ -949,6 +951,7 @@ export function publicView(s: State): PublicView {
           : null,
     },
     allWords: s.phase === "ended" ? s.cards.map((c) => ({ text: c.text, authorId: c.authorId })) : null,
+    hotTurns: s.phase === "ended" ? hotTurns(s) : null,
     game: s.game,
     tiebreak: s.tiebreak
       ? {
@@ -966,6 +969,14 @@ export function publicView(s: State): PublicView {
     tiebreakWinner: s.tiebreakWinner ?? null,
     tiebreakHistory: s.tiebreakHistory ?? [],
   }
+}
+
+function hotTurns(s: State): { playerId: string; points: number; round: RoundKey }[] {
+  const best = Math.max(0, ...s.log.map((l) => l.cardIds.length))
+  if (best === 0) return []
+  return s.log
+    .filter((l) => l.cardIds.length === best)
+    .map((l) => ({ playerId: l.playerId, points: best, round: l.round }))
 }
 
 export function privateView(s: State, playerId: string): PrivateView {
