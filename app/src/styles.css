@@ -210,3 +210,10 @@ a.btn { text-decoration: none; text-align: center; }
 .awake-chip { font: inherit; font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 3px solid var(--ink);
   background: rgba(255,248,231,.75); color: var(--ink); }
 .awake-chip.off { background: var(--primary); cursor: pointer; animation: shake 1.2s ease-in-out infinite; }
+
+/* Tie-break */
+.tb-how { max-width: 760px; font-size: clamp(16px, 1.8vw, 22px); }
+.tb-role { font-size: 20px; padding: 4px 0; }
+.tb-history { display: flex; flex-direction: column; gap: 6px; align-items: center; color: var(--paper); }
+.tb-writer-note { background: rgba(255,248,231,.9); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 14px; }
+.tb-writer-note.stop { background: #ff8fa3; }

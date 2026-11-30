@@ -6,6 +6,7 @@ import {
   privateView,
   publicView,
   secureRandom,
+  newTiebreak,
   type Action,
   type Ctx,
   type PrivateView,
@@ -56,6 +57,17 @@ export class LocalHub {
       if (e instanceof GameError) throw new ClientError(e.code)
       throw e
     }
+    this.listeners.forEach((l) => l())
+  }
+  /** Demo only: jump straight to a tie-break. */
+  forceTie() {
+    const s = structuredClone(this.state)
+    s.scores = [7, 7]
+    s.turn = null
+    s.phase = "tiebreak"
+    s.tiebreak = newTiebreak(1, secureRandom)
+    s.version += 1
+    this.state = s
     this.listeners.forEach((l) => l())
   }
   conn(actor: string): GameConn {

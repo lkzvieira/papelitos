@@ -69,6 +69,7 @@ export function Demo({ lang }: { lang: Lang }) {
           <button className="chip" onClick={addPlayer}>{L.addPlayer}</button>
         )}
         {s.phase === "writing" && <button className="chip" onClick={fillCards}>{L.fillCards}</button>}
+        {["turnReady", "ended"].includes(s.phase) && <button className="chip" onClick={() => hub.forceTie()}>{L.forceTie}</button>}
         <a className="chip" href="#/">{L.exit}</a>
       </div>
       <div className={`demo-stage ${view === "tv" ? "show-tv" : "show-phone"}`}>

@@ -5,6 +5,7 @@ import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
 import { useKeepAwake } from "../ui/keepAwake"
 import { HowToPlayButton } from "../ui/HowToPlay"
+import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import {
   playerName,
   Scoreboard,
@@ -28,27 +29,29 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
   useTimeUpReporter(pub, conn, msLeft, true)
   useBellOnTimeUp(pub)
   const awake = useKeepAwake()
+  const tbTime = useTiebreakTime(pub, conn)
+  useTiebreakTimeUp(conn, tbTime, true)
 
   if (!pub) return <div className="tv center"><Bowl mood="sleepy" /><p>{dict(fallbackLang).connecting}</p></div>
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} />
+      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} />
     </LangContext.Provider>
   )
 }
 
 type Send = ReturnType<typeof useSend>["send"]
 
-function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake }: {
+function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
   pub: PublicView; send: Send; busy: boolean; msLeft: number; joinUrl: string; error: string | null
-  awake: ReturnType<typeof useKeepAwake>
+  awake: ReturnType<typeof useKeepAwake>; tbTime: ReturnType<typeof useTiebreakTime>
 }) {
   const L = useT()
   const ROUNDS = useRounds()
   const round = ROUNDS[pub.rounds[pub.roundIndex]]
   const inGame = ["turnReady", "turnActive", "review"].includes(pub.phase)
-  const bg = inGame ? round.color : "#5b4bc4"
+  const bg = inGame ? round.color : pub.phase === "tiebreak" ? "#e8505b" : "#5b4bc4"
   return (
     <div className="tv" style={{ ["--round" as any]: bg }}>
       <header className="tv-top">
@@ -66,7 +69,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake }: {
         ) : (
           <button className="awake-chip off" onClick={awake.retry}>💤 {L.tapKeepAwake}</button>
         )}
-        {(inGame || pub.phase === "ended") && <Scoreboard pub={pub} compact />}
+        {(inGame || pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
       </header>
       <main className="tv-main">
         {pub.phase === "lobby" && <Lobby pub={pub} joinUrl={joinUrl} send={send} busy={busy} />}
@@ -75,6 +78,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake }: {
         {pub.phase === "turnReady" && <TurnReady pub={pub} send={send} />}
         {pub.phase === "turnActive" && <TurnActive pub={pub} msLeft={msLeft} />}
         {pub.phase === "review" && <Review pub={pub} send={send} />}
+        {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
         {pub.phase === "ended" && <Ended pub={pub} send={send} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
@@ -288,13 +292,15 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   const L = useT()
   const TEAMS = useTeams()
   const [a, b] = pub.scores
-  const winner: Team | null = a === b ? null : a > b ? 0 : 1
+  const winner: Team | null = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
   const best = Math.max(0, ...Object.values(pub.playerScores))
   const mvps = pub.players.filter((p) => best > 0 && pub.playerScores[p.id] === best)
   return (
     <div className="center stack">
       <Bowl size={180} mood="wow" />
-      <h1 className="title">{winner === null ? L.tie : L.won(TEAMS[winner].name)}</h1>
+      <h1 className="title">
+        {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
+      </h1>
       {mvps.length > 0 && (
         <div className="up-next">
           {mvps.map((p) => <Avatar key={p.id} id={p.avatar} size={80} bounce />)}
@@ -307,6 +313,15 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
       <div className="words">
         {(pub.allWords ?? []).map((w, i) => <span key={i} className="word clay">{w.text}</span>)}
       </div>
+      {pub.tiebreakHistory.length > 0 && (
+        <div className="words">
+          {pub.tiebreakHistory.flatMap((h) => h.runs).map((r, i) => (
+            <span key={`tb${i}`} className="word clay" style={{ background: TEAMS[r.team].color, color: TEAMS[r.team].dark }}>
+              {r.text} · {r.failed ? L.tbTimeOut : L.seconds(r.elapsedMs)}
+            </span>
+          ))}
+        </div>
+      )}
       <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
     </div>
   )

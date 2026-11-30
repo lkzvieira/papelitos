@@ -12,6 +12,7 @@ export type Phase =
   | "turnReady"
   | "turnActive"
   | "review"
+  | "tiebreak"
   | "ended"
 
 export type Team = 0 | 1
@@ -101,6 +102,51 @@ export interface State {
   game: number
   /** Cards everyone saw in the previous turn: kept away from the top of the bowl for the next player. */
   recent?: string[]
+  /** Tie-break in progress (phase "tiebreak"). */
+  tiebreak?: Tiebreak | null
+  /** Team that won the tie-break, when the game ended in a tie. */
+  tiebreakWinner?: Team | null
+  /** Finished tie-break attempts, revealed to everyone. */
+  tiebreakHistory?: TiebreakResult[]
+}
+
+// ---------- tie-break ----------
+// Each team picks a mimer and a writer. Each writer secretly writes one papelito;
+// the two are shuffled and dealt to the two mimers (nobody knows who gets which).
+// Teams play one after the other; the fastest team to guess its word wins.
+
+export const TIEBREAK_MS = 60_000
+/** How long after "Got it!" the mimer can still undo an accidental tap. */
+export const TIEBREAK_UNDO_MS = 10_000
+
+export interface TiebreakRun {
+  startedAt: number | null
+  endsAt: number | null
+  stoppedAt: number | null
+  elapsedMs: number | null
+  failed: boolean
+}
+
+export interface Tiebreak {
+  attempt: number
+  stage: "pick" | "write" | "play"
+  mimer: [string | null, string | null]
+  writer: [string | null, string | null]
+  /** written[t] = papelito written by team t's writer. */
+  written: [string | null, string | null]
+  /** assign[t] = which team's papelito team t's mimer acts out. */
+  assign: [Team, Team] | null
+  /** Which team plays first. */
+  order: [Team, Team]
+  /** 0 or 1: index into order of the team playing; 2: both have played. */
+  current: 0 | 1 | 2
+  runs: [TiebreakRun, TiebreakRun]
+}
+
+export interface TiebreakResult {
+  attempt: number
+  runs: { team: Team; text: string; elapsedMs: number; failed: boolean }[]
+  winner: Team | null
 }
 
 /** How many cards at the top of the bowl must be ones nobody saw in the previous turn. */
@@ -126,6 +172,14 @@ export type Action =
   | { type: "hostSkipPlayer" }
   | { type: "hostPassTurn" }
   | { type: "playAgain" }
+  | { type: "tbClaim"; role: "mimer" | "writer" | null }
+  | { type: "tbRandomRoles" }
+  | { type: "tbWrite"; text: string }
+  | { type: "tbStart" }
+  | { type: "tbGot" }
+  | { type: "tbUndo" }
+  | { type: "tbTimeUp" }
+  | { type: "tbResult" }
   | { type: "kick"; playerId: string }
 
 export interface Ctx {
@@ -275,6 +329,47 @@ function endTurn(s: State, reason: "time" | "bowlEmpty", now: number, rng: () =>
   t.remainingMs = reason === "bowlEmpty" && t.endsAt ? Math.max(0, t.endsAt - now) : 0
   t.review = Object.fromEntries(t.guessed.map((id) => [id, true]))
   s.phase = "review"
+}
+
+const emptyRun = (): TiebreakRun => ({ startedAt: null, endsAt: null, stoppedAt: null, elapsedMs: null, failed: false })
+
+export function newTiebreak(attempt: number, rng: () => number): Tiebreak {
+  const first: Team = rng() < 0.5 ? 0 : 1
+  return {
+    attempt,
+    stage: "pick",
+    mimer: [null, null],
+    writer: [null, null],
+    written: [null, null],
+    assign: null,
+    order: [first, first === 0 ? 1 : 0],
+    current: 0,
+    runs: [emptyRun(), emptyRun()],
+  }
+}
+
+function teamOf(s: State, actor: string): Team {
+  const p = s.players.find((x) => x.id === actor)
+  if (!p || p.team === null) fail("not_a_player")
+  return p!.team as Team
+}
+
+function tbRolesComplete(tb: Tiebreak) {
+  return tb.mimer.every(Boolean) && tb.writer.every(Boolean)
+}
+
+function tbDeal(s: State, tb: Tiebreak, rng: () => number) {
+  // With only 2 people a team has no one left to guess if it gets its own writer's
+  // word, so small teams always swap words; otherwise it's a coin flip.
+  const small = teamMembers(s, 0).length < 3 || teamMembers(s, 1).length < 3
+  const swap = small || rng() < 0.5
+  tb.assign = swap ? [1, 0] : [0, 1]
+  tb.stage = "play"
+  tb.current = 0
+}
+
+function tbCurrentTeam(tb: Tiebreak): Team | null {
+  return tb.current === 2 ? null : tb.order[tb.current]
 }
 
 // ---------- public API ----------
@@ -521,7 +616,12 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (roundDone) {
         if (s.roundIndex >= s.rounds.length - 1) {
           s.turn = null
-          s.phase = "ended"
+          if (s.scores[0] === s.scores[1]) {
+            s.phase = "tiebreak"
+            s.tiebreak = newTiebreak(1, rng)
+          } else {
+            s.phase = "ended"
+          }
           break
         }
         s.roundIndex += 1
@@ -570,7 +670,150 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.playerScores = {}
       s.log = []
       s.game += 1
+      s.tiebreak = null
+      s.tiebreakWinner = null
+      s.tiebreakHistory = []
+      s.recent = []
       s.phase = "writing"
+      break
+    }
+
+    case "tbClaim": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      if (tb.stage !== "pick") fail("wrong_phase")
+      const team = teamOf(s, actor)
+      if (tb.mimer[team] === actor) tb.mimer[team] = null
+      if (tb.writer[team] === actor) tb.writer[team] = null
+      if (action.role) {
+        const slot = action.role === "mimer" ? tb.mimer : tb.writer
+        if (slot[team] && slot[team] !== actor) fail("role_taken")
+        slot[team] = actor
+      }
+      if (tbRolesComplete(tb)) tb.stage = "write"
+      break
+    }
+
+    case "tbRandomRoles": {
+      requireHost(s, actor)
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      if (tb.stage !== "pick") fail("wrong_phase")
+      for (const team of [0, 1] as Team[]) {
+        const free = shuffle(
+          teamMembers(s, team).map((p) => p.id).filter((id) => id !== tb.mimer[team] && id !== tb.writer[team]),
+          rng
+        )
+        if (!tb.mimer[team]) tb.mimer[team] = free.shift() ?? null
+        if (!tb.writer[team]) tb.writer[team] = free.shift() ?? null
+      }
+      if (!tbRolesComplete(tb)) fail("teams_too_small")
+      tb.stage = "write"
+      break
+    }
+
+    case "tbWrite": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      if (tb.stage !== "write") fail("wrong_phase")
+      const team = teamOf(s, actor)
+      if (tb.writer[team] !== actor) fail("not_writer")
+      const text = String(action.text ?? "").trim().slice(0, LIMITS.cardMax)
+      if (!text) fail("cards_incomplete")
+      tb.written[team] = text
+      if (tb.written.every(Boolean)) tbDeal(s, tb, rng)
+      break
+    }
+
+    case "tbStart": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      const team = tbCurrentTeam(tb)
+      if (tb.stage !== "play" || team === null) fail("wrong_phase")
+      if (tb.mimer[team!] !== actor) fail("not_your_turn")
+      const run = tb.runs[team!]
+      if (run.startedAt !== null) fail("wrong_phase")
+      run.startedAt = now
+      run.endsAt = now + TIEBREAK_MS
+      break
+    }
+
+    case "tbGot":
+    case "tbTimeUp": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      const team = tbCurrentTeam(tb)
+      if (tb.stage !== "play" || team === null) {
+        if (action.type === "tbTimeUp") break // idempotent
+        fail("wrong_phase")
+      }
+      const run = tb.runs[team!]
+      if (run.startedAt === null || run.endsAt === null) {
+        if (action.type === "tbTimeUp") break
+        fail("wrong_phase")
+      }
+      if (action.type === "tbGot") {
+        if (tb.mimer[team!] !== actor) fail("not_your_turn")
+        if (now > run.endsAt! + LIMITS.timeUpToleranceMs) {
+          run.failed = true
+          run.elapsedMs = TIEBREAK_MS
+        } else {
+          run.elapsedMs = Math.min(TIEBREAK_MS, now - run.startedAt!)
+        }
+      } else {
+        if (now < run.endsAt! - LIMITS.timeUpToleranceMs) fail("too_early")
+        run.failed = true
+        run.elapsedMs = TIEBREAK_MS
+      }
+      run.stoppedAt = now
+      tb.current = (tb.current + 1) as 1 | 2
+      break
+    }
+
+    case "tbUndo": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      if (tb.stage !== "play" || tb.current === 0) fail("wrong_phase")
+      const prevIdx = (tb.current - 1) as 0 | 1
+      const team = tb.order[prevIdx]
+      const run = tb.runs[team]
+      if (tb.mimer[team] !== actor) fail("not_your_turn")
+      if (run.failed || run.stoppedAt === null || now - run.stoppedAt > TIEBREAK_UNDO_MS) fail("too_late")
+      // The next team must not have started yet.
+      if (tb.current === 1 && tb.runs[tb.order[1]].startedAt !== null) fail("too_late")
+      run.stoppedAt = null
+      run.elapsedMs = null
+      tb.current = prevIdx
+      break
+    }
+
+    case "tbResult": {
+      requirePhase(s, "tiebreak")
+      const tb = s.tiebreak!
+      if (tb.stage !== "play" || tb.current !== 2) fail("wrong_phase")
+      if (!isHost(s, actor) && !s.players.some((p) => p.id === actor)) fail("not_a_player")
+      const [a, b] = [tb.runs[0], tb.runs[1]]
+      let winner: Team | null = null
+      if (!(a.failed && b.failed) && a.elapsedMs !== b.elapsedMs) {
+        winner = (a.elapsedMs ?? TIEBREAK_MS) < (b.elapsedMs ?? TIEBREAK_MS) ? 0 : 1
+      }
+      s.tiebreakHistory = (s.tiebreakHistory ?? []).concat({
+        attempt: tb.attempt,
+        winner,
+        runs: tb.order.map((team) => ({
+          team,
+          text: tb.written[tb.assign![team]] ?? "",
+          elapsedMs: tb.runs[team].elapsedMs ?? TIEBREAK_MS,
+          failed: tb.runs[team].failed,
+        })),
+      })
+      if (winner === null) {
+        s.tiebreak = newTiebreak(tb.attempt + 1, rng)
+      } else {
+        s.tiebreakWinner = winner
+        s.tiebreak = null
+        s.phase = "ended"
+      }
       break
     }
 
@@ -615,6 +858,19 @@ export interface PublicView {
   /** All words, revealed at the end of the game. */
   allWords: { text: string; authorId: string }[] | null
   game: number
+  tiebreak: null | {
+    attempt: number
+    stage: Tiebreak["stage"]
+    mimer: Tiebreak["mimer"]
+    writer: Tiebreak["writer"]
+    written: [boolean, boolean]
+    order: Tiebreak["order"]
+    current: Tiebreak["current"]
+    runs: Tiebreak["runs"]
+    durationMs: number
+  }
+  tiebreakWinner: Team | null
+  tiebreakHistory: TiebreakResult[]
 }
 
 export interface PrivateView {
@@ -626,6 +882,12 @@ export interface PrivateView {
   upcoming: { id: string; text: string }[]
   /** Active player only: how many correct/skip/swap actions the server has applied this turn. */
   actions: number
+  /** Tie-break: the word this player is acting out right now (mimer only, once started). */
+  tbWord: string | null
+  /** Tie-break: what this player wrote (writer only). */
+  tbWritten: string | null
+  /** Tie-break: true when the word being acted out right now is the one this player wrote. */
+  tbDontGuess: boolean
 }
 
 export function publicView(s: State): PublicView {
@@ -665,6 +927,21 @@ export function publicView(s: State): PublicView {
     },
     allWords: s.phase === "ended" ? s.cards.map((c) => ({ text: c.text, authorId: c.authorId })) : null,
     game: s.game,
+    tiebreak: s.tiebreak
+      ? {
+          attempt: s.tiebreak.attempt,
+          stage: s.tiebreak.stage,
+          mimer: s.tiebreak.mimer,
+          writer: s.tiebreak.writer,
+          written: [!!s.tiebreak.written[0], !!s.tiebreak.written[1]],
+          order: s.tiebreak.order,
+          current: s.tiebreak.current,
+          runs: s.tiebreak.runs,
+          durationMs: TIEBREAK_MS,
+        }
+      : null,
+    tiebreakWinner: s.tiebreakWinner ?? null,
+    tiebreakHistory: s.tiebreakHistory ?? [],
   }
 }
 
@@ -679,7 +956,26 @@ export function privateView(s: State, playerId: string): PrivateView {
     hand: mine ? s.turn!.hand.map(card) : [],
     upcoming: mine ? s.bowl.map(card) : [],
     actions: mine ? (s.turn!.actions ?? 0) : 0,
+    ...tiebreakPrivate(s, playerId),
   }
+}
+
+function tiebreakPrivate(s: State, playerId: string) {
+  const tb = s.phase === "tiebreak" ? s.tiebreak : null
+  if (!tb) return { tbWord: null, tbWritten: null, tbDontGuess: false }
+  const myTeam = s.players.find((p) => p.id === playerId)?.team ?? null
+  const writerTeam = tb.writer[0] === playerId ? 0 : tb.writer[1] === playerId ? 1 : null
+  const team = tbCurrentTeam(tb)
+  let tbWord: string | null = null
+  let tbDontGuess = false
+  if (tb.stage === "play" && team !== null && tb.assign) {
+    const run = tb.runs[team]
+    const live = run.startedAt !== null && run.stoppedAt === null
+    if (live && tb.mimer[team] === playerId) tbWord = tb.written[tb.assign[team]]
+    // A writer whose own word is being acted out by their own team must stay quiet.
+    if (live && writerTeam !== null && myTeam === team && tb.assign[team] === writerTeam) tbDontGuess = true
+  }
+  return { tbWord, tbWritten: writerTeam !== null ? tb.written[writerTeam] : null, tbDontGuess }
 }
 
 // ---------- optimistic play on the active phone ----------

@@ -18,6 +18,7 @@ import {
   useTimeUpReporter,
 } from "../ui/common"
 import { Stepper } from "./Tv"
+import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -46,18 +47,23 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
   const myTurn = pub?.turn?.playerId === conn.me
   useTimeUpReporter(pub, conn, msLeft, myTurn)
   useBellOnTimeUp(myTurn ? pub : null)
+  const tbTime = useTiebreakTime(pub, conn)
+  const tb = pub?.phase === "tiebreak" ? pub.tiebreak : null
+  const tbMimerNow = !!tb && tb.current < 2 && tb.mimer[tb.order[tb.current as 0 | 1]] === conn.me
+  useTiebreakTimeUp(conn, tbTime, tbMimerNow)
 
   if (!pub) return <div className="phone center"><Bowl mood="sleepy" size={120} /><p>{dict(fallbackLang).connecting}</p></div>
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} />
+      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} />
     </LangContext.Provider>
   )
 }
 
-function PhoneBody({ pub, priv, meId, send, busy, msLeft, error }: {
+function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime }: {
   pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; error: string | null
+  tbTime: ReturnType<typeof useTiebreakTime>
 }) {
   const L = useT()
   const TEAMS = useTeams()
@@ -71,6 +77,8 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, error }: {
   else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
+  else if (pub.phase === "tiebreak")
+    body = <PhoneTiebreak pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} time={tbTime} />
   else body = <PlayPhone pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} msLeft={msLeft} />
 
   return (
@@ -309,11 +317,12 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   const L = useT()
   const me = pub.players.find((p) => p.id === meId)!
   const [a, b] = pub.scores
-  const won = a !== b && me.team === (a > b ? 0 : 1)
+  const winner = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
+  const won = winner !== null && me.team === winner
   return (
     <div className="stack center">
       <Bowl size={140} mood="wow" />
-      <h1 className="title small">{a === b ? L.tieShort : won ? L.youWon : L.youLost}</h1>
+      <h1 className="title small">{winner === null ? L.tieShort : won ? L.youWon : L.youLost}</h1>
       <p className="big-hint">{L.yourPoints(pub.playerScores[meId] ?? 0)}</p>
       <Scoreboard pub={pub} compact />
       {isHost && <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>}

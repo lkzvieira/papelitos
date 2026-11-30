@@ -10,6 +10,7 @@ import {
   type Action,
   type Ctx,
   type State,
+  type Team,
 } from "../../supabase/functions/_shared/engine"
 
 function seeded(seed = 42) {
@@ -328,6 +329,111 @@ describe("bowl randomness", () => {
       firsts.add(pv.hand[0].text)
     }
     expect(firsts.size).toBeGreaterThan(8)
+  })
+})
+
+describe("tie-break", () => {
+  function tiedGame(players: string[]) {
+    const ctx = makeCtx()
+    let s = createRoom("ABCD", TV, { cardsPerPlayer: 1 }, ctx)
+    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    for (const p of players) act(p, { type: "join", name: p, avatar: "coco" })
+    act(TV, { type: "startWriting" })
+    players.forEach((p, i) => act(p, { type: "submitCards", texts: [`w${i}`] }))
+    act(TV, { type: "startTeams" })
+    act(TV, { type: "startGame" })
+    while (s.phase !== "tiebreak" && s.phase !== "ended") {
+      const p = s.turn!.playerId
+      act(p, { type: "startTurn" })
+      while (s.phase === "turnActive") act(p, { type: "correct" })
+      if (s.roundIndex === s.rounds.length - 1 && s.bowl.length === 0) {
+        // Last confirm of the game: make it a tie.
+        const gained = s.turn!.guessed.length
+        s.scores = s.turn!.team === 0 ? [10 - gained, 10] : [10, 10 - gained]
+      }
+      act(p, { type: "confirmReview" })
+    }
+    const team = (t: Team) => s.players.filter((p) => p.team === t).map((p) => p.id)
+    return { ctx, act, get s() { return s }, team }
+  }
+
+  it("a tie at the end starts the tie-break instead of ending", () => {
+    const g = tiedGame(P)
+    expect(g.s.phase).toBe("tiebreak")
+    expect(publicView(g.s).tiebreak!.stage).toBe("pick")
+  })
+
+  it("full flow: roles, writing, dealing, timing and the faster team wins", () => {
+    const g = tiedGame(["a", "b", "c", "d", "e", "f"])
+    const t0 = g.team(0)
+    g.act(t0[0], { type: "tbClaim", role: "mimer" })
+    expect(err(() => g.act(t0[1], { type: "tbClaim", role: "mimer" }))).toBe("role_taken")
+    g.act(t0[1], { type: "tbClaim", role: "writer" })
+    g.act(TV, { type: "tbRandomRoles" })
+    const tb = () => g.s.tiebreak!
+    expect(tb().stage).toBe("write")
+    g.act(tb().writer[0]!, { type: "tbWrite", text: "Pelé" })
+    g.act(tb().writer[1]!, { type: "tbWrite", text: "Titanic" })
+    expect(tb().stage).toBe("play")
+    // nobody sees a word before the run starts, and the public view never has the words
+    for (const p of g.s.players) expect(privateView(g.s, p.id).tbWord).toBeNull()
+    expect(JSON.stringify(publicView(g.s))).not.toMatch(/Pelé|Titanic/)
+
+    const first = tb().order[0]
+    const second = tb().order[1]
+    const m1 = tb().mimer[first]!
+    g.act(m1, { type: "tbStart" })
+    const word1 = privateView(g.s, m1).tbWord
+    expect(word1).toBe(tb().written[tb().assign![first]])
+    // the writer of that word, if on the same team, is told not to guess
+    const w = tb().writer[tb().assign![first]]!
+    expect(privateView(g.s, w).tbDontGuess).toBe(tb().assign![first] === first)
+    g.ctx.now += 20_000
+    g.act(m1, { type: "tbGot" })
+    // accidental tap: undo, then the real one
+    g.act(m1, { type: "tbUndo" })
+    g.ctx.now += 5_000
+    g.act(m1, { type: "tbGot" })
+    expect(tb().runs[first].elapsedMs).toBe(25_000)
+
+    const m2 = tb().mimer[second]!
+    g.act(m2, { type: "tbStart" })
+    expect(err(() => g.act(m1, { type: "tbUndo" }))).toBe("too_late")
+    g.ctx.now += 30_000
+    g.act(m2, { type: "tbGot" })
+    g.act(TV, { type: "tbResult" })
+    expect(g.s.phase).toBe("ended")
+    expect(publicView(g.s).tiebreakWinner).toBe(first)
+    expect(publicView(g.s).tiebreakHistory[0].runs.map((r) => r.text).sort()).toEqual(["Pelé", "Titanic"])
+  })
+
+  it("teams of 2 always get the other team's word", () => {
+    for (let i = 0; i < 10; i++) {
+      const g = tiedGame(P)
+      g.act(TV, { type: "tbRandomRoles" })
+      g.act(g.s.tiebreak!.writer[0]!, { type: "tbWrite", text: "x" })
+      g.act(g.s.tiebreak!.writer[1]!, { type: "tbWrite", text: "y" })
+      expect(g.s.tiebreak!.assign).toEqual([1, 0])
+    }
+  })
+
+  it("if both teams run out of time, a new attempt starts with new roles", () => {
+    const g = tiedGame(P)
+    g.act(TV, { type: "tbRandomRoles" })
+    g.act(g.s.tiebreak!.writer[0]!, { type: "tbWrite", text: "x" })
+    g.act(g.s.tiebreak!.writer[1]!, { type: "tbWrite", text: "y" })
+    for (const i of [0, 1]) {
+      const team = g.s.tiebreak!.order[i]
+      g.act(g.s.tiebreak!.mimer[team]!, { type: "tbStart" })
+      expect(err(() => g.act(TV, { type: "tbTimeUp" }))).toBe("too_early")
+      g.ctx.now += 61_000
+      g.act(TV, { type: "tbTimeUp" })
+    }
+    g.act(TV, { type: "tbResult" })
+    expect(g.s.phase).toBe("tiebreak")
+    expect(g.s.tiebreak!.attempt).toBe(2)
+    expect(g.s.tiebreak!.stage).toBe("pick")
+    expect(g.s.tiebreakHistory!.length).toBe(1)
   })
 })
 
