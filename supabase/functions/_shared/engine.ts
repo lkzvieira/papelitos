@@ -3,7 +3,7 @@
 // No imports so it works unchanged in Deno (Supabase Edge Functions) and Vite.
 
 export type RoundKey = "descrever" | "umaPalavra" | "mimica" | "barulho"
-export const DEFAULT_ROUNDS: RoundKey[] = ["descrever", "umaPalavra", "mimica", "barulho"]
+export const DEFAULT_ROUNDS: RoundKey[] = ["descrever", "mimica", "umaPalavra", "barulho"]
 
 export type Phase =
   | "lobby"

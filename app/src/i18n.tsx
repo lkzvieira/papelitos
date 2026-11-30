@@ -4,7 +4,7 @@ import type { Lang, RoundKey } from "../../supabase/functions/_shared/engine"
 const pt = {
   connecting: "Conectando…",
   room: "Sala",
-  tagline: "Descrever, uma palavra, mímica e barulho.",
+  tagline: "Descrever, mímica, uma palavra e barulho.",
   language: "Idioma",
   // home
   codePlaceholder: "CÓDIGO",
@@ -136,7 +136,7 @@ type Dict = typeof pt
 const en: Dict = {
   connecting: "Connecting…",
   room: "Room",
-  tagline: "Describe, one word, charades and noises.",
+  tagline: "Describe, charades, one word and noises.",
   language: "Language",
   codePlaceholder: "CODE",
   joinRoom: "Join room",

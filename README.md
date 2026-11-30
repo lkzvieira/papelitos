@@ -2,7 +2,7 @@
 
 Jogo de papelitos (fishbowl) presencial no estilo Jackbox: a TV mostra o jogo e
 cada pessoa joga pelo navegador do celular. Quatro rounds com os mesmos papelitos:
-Descrever, Uma palavra, Mímica e Barulho.
+Descrever, Mímica, Uma palavra e Barulho.
 
 ## Estrutura
 

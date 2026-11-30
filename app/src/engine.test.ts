@@ -202,7 +202,7 @@ describe("rounds", () => {
       g.act(p, { type: "confirmReview" })
     }
     expect(g.s.phase).toBe("ended")
-    expect(new Set(seen)).toEqual(new Set(["descrever", "umaPalavra", "mimica", "barulho"]))
+    expect([...new Set(seen)]).toEqual(["descrever", "mimica", "umaPalavra", "barulho"])
     expect(g.s.scores[0] + g.s.scores[1]).toBe(32)
     expect(publicView(g.s).allWords!.length).toBe(8)
   })

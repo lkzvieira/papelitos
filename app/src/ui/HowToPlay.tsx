@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import type { RoundKey } from "../../../supabase/functions/_shared/engine"
+import { DEFAULT_ROUNDS } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import { Bowl } from "./avatars"
 import { useRounds } from "./common"
 
-const ORDER: RoundKey[] = ["descrever", "umaPalavra", "mimica", "barulho"]
+const ORDER = DEFAULT_ROUNDS
 
 /** "How to play" button that opens a short tutorial. */
 export function HowToPlayButton({ variant = "small" }: { variant?: "small" | "icon" }) {
