@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { DEFAULT_ROUNDS } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
@@ -23,8 +23,16 @@ export function HowToPlayButton({ variant = "small" }: { variant?: "small" | "ic
   )
 }
 
-function HowToPlay({ onClose }: { onClose: () => void }) {
+function HowToPlay({ onClose: done }: { onClose: () => void }) {
   const L = useT()
+  const [closing, setClosing] = useState(false)
+  const onClose = useCallback(() => setClosing(true), [])
+  // Fallback in case the animation doesn't run (e.g. reduced motion).
+  useEffect(() => {
+    if (!closing) return
+    const t = setTimeout(done, 400)
+    return () => clearTimeout(t)
+  }, [closing, done])
   const ROUNDS = useRounds()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
@@ -32,8 +40,8 @@ function HowToPlay({ onClose }: { onClose: () => void }) {
     return () => removeEventListener("keydown", onKey)
   }, [onClose])
   return (
-    <div className="modal-back" onClick={onClose}>
-      <div className="modal clay" role="dialog" aria-modal="true" aria-label={L.howTo} onClick={(e) => e.stopPropagation()}>
+    <div className={`modal-back ${closing ? "closing" : ""}`} onClick={onClose}>
+      <div className="modal clay" onAnimationEnd={(e) => { if (closing && e.target === e.currentTarget) done() }} role="dialog" aria-modal="true" aria-label={L.howTo} onClick={(e) => e.stopPropagation()}>
         <button className="modal-x" aria-label={L.close} onClick={onClose}>✕</button>
         <div className="modal-head">
           <Bowl size={90} />
