@@ -332,3 +332,12 @@ a.btn { text-decoration: none; text-align: center; }
   .home .stepper-pair .stepper-row { font-size: 1.35em; gap: .35em; }
   .home .stepper-pair .btn.round { width: 1.7em; height: 1.7em; font-size: .8em; }
 }
+
+/* Language picker: small, bottom-right corner */
+.home, .tv, .phone { position: relative; }
+.lang-picker { position: absolute; right: 12px; bottom: 12px; z-index: 5; gap: 6px; }
+.lang-btn, .tv .lang-btn, .home .lang-btn { font-size: 13px; padding: 4px 9px; gap: 5px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); }
+.lang-btn .flag, .tv .lang-btn .flag, .home .lang-btn .flag { width: 20px; height: auto; border-width: 1.5px; border-radius: 3px; }
+.tv .lang-picker { right: .8em; bottom: .6em; }
+.tv .lang-btn { font-size: .6em; padding: .25em .6em; }
+.tv .lang-btn .flag { width: 1.4em; }

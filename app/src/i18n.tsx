@@ -466,9 +466,10 @@ export function LangPicker({ value, onChange, disabled }: { value: Lang; onChang
           className={`lang-btn clay ${value === l ? "on" : ""}`}
           disabled={disabled}
           onClick={() => onChange(l)}
+          title={l === "pt" ? "Português" : "English"}
         >
           <Flag lang={l} />
-          <span>{l === "pt" ? "Português" : "English"}</span>
+          <span>{l === "pt" ? "PT" : "EN"}</span>
         </button>
       ))}
     </div>
