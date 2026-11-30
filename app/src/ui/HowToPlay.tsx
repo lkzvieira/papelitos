@@ -39,6 +39,7 @@ function HowToPlay({ onClose }: { onClose: () => void }) {
           <Bowl size={90} />
           <h2>{L.howTo}</h2>
         </div>
+        <div className="how-body">
         <ol className="how-steps">
           {L.howSteps.map(([title, text], i) => (
             <li key={i}>
@@ -50,6 +51,7 @@ function HowToPlay({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ol>
+        <div className="how-side">
         <h3>{L.roundsTitle}</h3>
         <div className="how-rounds">
           {ORDER.map((k, i) => (
@@ -62,6 +64,8 @@ function HowToPlay({ onClose }: { onClose: () => void }) {
         <p className="how-note">{L.roundsHint}</p>
         <p className="how-note"><b>{L.winRule}</b></p>
         <button className="btn clay primary huge" onClick={onClose}>{L.gotItClose}</button>
+        </div>
+        </div>
       </div>
     </div>
   )

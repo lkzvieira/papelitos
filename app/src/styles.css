@@ -341,3 +341,28 @@ a.btn { text-decoration: none; text-align: center; }
 .tv .lang-picker { right: .8em; bottom: .6em; }
 .tv .lang-btn { font-size: .6em; padding: .25em .6em; }
 .tv .lang-btn .flag { width: 1.4em; }
+
+/* How to play: on wide screens a big floating card, two columns, no scrolling */
+.how-body, .how-side { display: flex; flex-direction: column; gap: 16px; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .modal-back { align-items: center; padding: 5vh 4vw; }
+  .modal { max-width: min(88vw, 1600px); width: 88vw; max-height: 90vh; overflow-y: auto; margin: 0;
+    font-size: clamp(12px, 2.15vh, 28px); padding: 1.3em 1.6em 1.5em; gap: .9em; }
+  .modal-head .bowl { width: 3.6em; height: auto; }
+  .modal h2 { font-size: 2em; }
+  .modal h3 { font-size: 1.25em; margin: 0; }
+  .modal-x { font-size: 1.4em; top: .5em; right: .7em; }
+  .how-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 2.2em; align-items: start; }
+  .how-side { gap: .8em; }
+  .how-steps { gap: .8em; }
+  .how-steps li { gap: .8em; }
+  .how-steps b { font-size: 1.1em; }
+  .how-steps p { font-size: 1em; margin-top: .15em; }
+  .how-num { width: 1.9em; height: 1.9em; }
+  .how-rounds { gap: .6em; }
+  .how-round { padding: .6em .8em; }
+  .how-round-name { font-size: 1.1em; }
+  .how-round-rule { font-size: .92em; }
+  .how-note { font-size: 1em; }
+  .modal .btn.huge { font-size: 1.3em; padding: .6em 1.2em; }
+}
