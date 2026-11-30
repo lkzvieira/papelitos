@@ -74,12 +74,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 }
 
 function Login({ onDone }: { onDone: () => void }) {
-  const [mode, setMode] = useState<"in" | "up">("in")
   const [email, setEmail] = useState("")
   const [pass, setPass] = useState("")
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  // Sign-in only: new accounts can't be created here (the database refuses them too).
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
@@ -88,34 +88,19 @@ function Login({ onDone }: { onDone: () => void }) {
     // A game session on this browser is anonymous; replace it with the admin login.
     const { data: cur } = await sb.auth.getSession()
     if (cur.session?.user?.is_anonymous) await sb.auth.signOut()
-    if (mode === "in") {
-      const { error } = await sb.auth.signInWithPassword({ email, password: pass })
-      setBusy(false)
-      if (error) return setMsg(error.message.includes("confirm") ? "Confirme o email antes de entrar (veja sua caixa de entrada)." : "Email ou senha errados.")
-      onDone()
-    } else {
-      if (pass.length < 8) {
-        setBusy(false)
-        return setMsg("A senha precisa ter pelo menos 8 caracteres.")
-      }
-      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { emailRedirectTo: `${location.origin}${location.pathname}` } })
-      setBusy(false)
-      if (error) return setMsg(error.message)
-      if (data.session) onDone()
-      else setMsg("Conta criada. Confirme pelo link que chegou no seu email e depois entre aqui.")
-    }
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass })
+    setBusy(false)
+    if (error) return setMsg(error.message.toLowerCase().includes("confirm") ? "Confirme o email antes de entrar." : "Email ou senha errados.")
+    onDone()
   }
 
   return (
     <form className="admin-card clay stack" onSubmit={submit}>
-      <h2>{mode === "in" ? "Entrar" : "Criar conta de admin"}</h2>
+      <h2>Entrar</h2>
       <input className="input clay" type="email" required placeholder="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input className="input clay" type="password" required placeholder="senha" autoComplete={mode === "in" ? "current-password" : "new-password"} value={pass} onChange={(e) => setPass(e.target.value)} />
-      <button className="btn clay primary" disabled={busy}>{mode === "in" ? "Entrar" : "Criar conta"}</button>
+      <input className="input clay" type="password" required placeholder="senha" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+      <button className="btn clay primary" disabled={busy}>Entrar</button>
       {msg && <p className="admin-msg">{msg}</p>}
-      <button type="button" className="btn small" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null) }}>
-        {mode === "in" ? "Primeira vez? Criar conta" : "Já tenho conta"}
-      </button>
     </form>
   )
 }
