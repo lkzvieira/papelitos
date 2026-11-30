@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { applyHand, LIMITS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { applyHand, firstLetter, LIMITS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
@@ -17,7 +17,7 @@ import {
   useTimeLeft,
   useTimeUpReporter,
 } from "../ui/common"
-import { Stepper } from "./Tv"
+import { LetterBanner, Stepper } from "./Tv"
 import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 
 type Send = ReturnType<typeof useSend>["send"]
@@ -143,6 +143,9 @@ function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: bool
       {isHost && (
         <>
           <LangPicker value={pub.settings.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
+          {pub.settings.mode === "letter" && pub.settings.letter && (
+            <LetterBanner letter={pub.settings.letter} busy={busy} onReroll={() => send({ type: "updateSettings", settings: { letter: "?" } })} />
+          )}
           <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={pub.settings.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
             onChange={(v) => send({ type: "updateSettings", settings: { cardsPerPlayer: v } })} />
@@ -163,6 +166,7 @@ function WritePhone({ pub, priv, send, busy, meId, isHost }: {
 }) {
   const L = useT()
   const n = pub.settings.cardsPerPlayer
+  const letter = pub.settings.mode === "letter" ? pub.settings.letter : null
   const submitted = pub.submitted.includes(meId)
   const [editing, setEditing] = useState(!submitted)
   const [texts, setTexts] = useState<string[]>(() => Array.from({ length: n }, (_, i) => priv?.myCards[i] ?? ""))
@@ -196,12 +200,18 @@ function WritePhone({ pub, priv, send, busy, meId, isHost }: {
       }}
     >
       <h1 className="title small">{L.writeN(n)}</h1>
-      <p className="muted">{L.writeHint}</p>
-      {texts.map((t, i) => (
-        <input key={i} className="input clay paper" placeholder={L.paperN(i + 1)} value={t} maxLength={LIMITS.cardMax}
-          onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))} />
-      ))}
-      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim())}>{L.toBowl}</button>
+      {letter ? <LetterBanner letter={letter} /> : <p className="muted">{L.writeHint}</p>}
+      {texts.map((t, i) => {
+        const bad = !!letter && !!t.trim() && firstLetter(t) !== letter
+        return (
+          <div key={i} className="paper-wrap">
+            <input className={`input clay paper ${bad ? "bad" : ""}`} placeholder={letter ? `${letter}…` : L.paperN(i + 1)} value={t} maxLength={LIMITS.cardMax}
+              onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))} />
+            {bad && <span className="bad-hint">{L.wrongLetterHint(letter!)}</span>}
+          </div>
+        )
+      })}
+      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))}>{L.toBowl}</button>
     </form>
   )
 }

@@ -4,6 +4,8 @@ import {
   applyHand,
   type LocalHand,
   createRoom,
+  firstLetter,
+  RANDOM_LETTERS,
   GameError,
   privateView,
   publicView,
@@ -60,7 +62,7 @@ describe("lobby", () => {
     let s = createRoom("ABCD", TV, {}, ctx)
     s = apply(s, "ana", { type: "join", name: "Ana", avatar: "x" }, ctx)
     expect(s.hostId).toBe("ana")
-    expect(s.settings).toEqual({ cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt" })
+    expect(s.settings).toMatchObject({ cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt" })
     expect(err(() => apply(s, "ana", { type: "startWriting" }, ctx))).toBe("not_enough_players")
     expect(err(() => apply(s, "bia", { type: "join", name: "ana", avatar: "x" }, ctx))).toBe("name_taken")
     expect(err(() => apply(s, "bia", { type: "updateSettings", settings: { cardsPerPlayer: 3 } }, ctx))).toBe(
@@ -438,3 +440,42 @@ describe("tie-break", () => {
 })
 
 export type { State }
+
+describe("letter mode", () => {
+  function room(settings: Record<string, unknown>) {
+    const ctx = makeCtx()
+    let s = createRoom("ABCD", TV, settings, ctx)
+    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    for (const p of P) act(p, { type: "join", name: p, avatar: "coxinha" })
+    return { get s() { return s }, act }
+  }
+
+  it("keeps a chosen letter and draws one for '?'", () => {
+    expect(room({ mode: "letter", letter: "m" }).s.settings.letter).toBe("M")
+    const l = room({ mode: "letter", letter: "?" }).s.settings.letter!
+    expect(RANDOM_LETTERS).toContain(l)
+    expect(room({}).s.settings).toMatchObject({ mode: "classic", letter: null })
+  })
+
+  it("only accepts papelitos that start with the letter (accents and case ignored)", () => {
+    const r = room({ mode: "letter", letter: "E", cardsPerPlayer: 2 })
+    r.act(TV, { type: "startWriting" })
+    expect(err(() => r.act(P[0], { type: "submitCards", texts: ["Elefante", "Avião"] }))).toBe("wrong_letter")
+    r.act(P[0], { type: "submitCards", texts: ["élvis", "\"Ébano\""] })
+    expect(r.s.cards.length).toBe(2)
+  })
+
+  it("host can draw another letter in the lobby, and classic mode ignores letters", () => {
+    const r = room({ mode: "letter", letter: "Z" })
+    r.act(TV, { type: "updateSettings", settings: { letter: "?" } })
+    expect(RANDOM_LETTERS).toContain(r.s.settings.letter!)
+    r.act(TV, { type: "updateSettings", settings: { mode: "classic" } })
+    expect(r.s.settings.letter).toBeNull()
+  })
+
+  it("firstLetter handles cedilla and leading symbols", () => {
+    expect(firstLetter("Çaçula")).toBe("C")
+    expect(firstLetter("  ¿Ñandu")).toBe("N")
+    expect(firstLetter("123")).toBe("")
+  })
+})

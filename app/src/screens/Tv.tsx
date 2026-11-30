@@ -131,6 +131,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
         <h1 className="title">Papelitos</h1>
         {pub.players.length === 0 ? <p className="big-hint">{L.waitingPeople}</p> : <PlayerCloud pub={pub} />}
         <LangPicker value={s.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
+        {s.mode === "letter" && s.letter && <LetterBanner letter={s.letter} onReroll={() => send({ type: "updateSettings", settings: { letter: "?" } })} busy={busy} />}
         <div className="settings-row">
           <Stepper label={L.cardsPerPlayer} value={s.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
             onChange={(v) => send({ type: "updateSettings", settings: { cardsPerPlayer: v } })} />
@@ -168,6 +169,7 @@ function Writing({ pub, send, busy }: { pub: PublicView; send: Send; busy: boole
     <div className="center stack">
       <Bowl size={200} mood={done ? "wow" : "happy"} />
       <h1 className="title">{L.writeYours}</h1>
+      {pub.settings.mode === "letter" && pub.settings.letter && <LetterBanner letter={pub.settings.letter} />}
       <p className="big-hint">{L.perPersonReady(pub.settings.cardsPerPlayer, pub.submitted.length, pub.players.length)}</p>
       <PlayerCloud pub={pub} dim={(id) => !pub.submitted.includes(id)} />
       <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
@@ -323,6 +325,18 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
         </div>
       )}
       <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
+    </div>
+  )
+}
+
+/** Big "every papelito starts with M" banner for letter mode. */
+export function LetterBanner({ letter, onReroll, busy }: { letter: string; onReroll?: () => void; busy?: boolean }) {
+  const L = useT()
+  return (
+    <div className="letter-banner clay">
+      <span className="letter-big">{letter}</span>
+      <span className="letter-text">{L.letterRule(letter)}</span>
+      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{L.newLetter}</button>}
     </div>
   )
 }

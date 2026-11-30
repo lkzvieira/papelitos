@@ -1,5 +1,5 @@
 import { useMemo, useState, useSyncExternalStore } from "react"
-import type { Lang } from "../../../supabase/functions/_shared/engine"
+import { firstLetter, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
 import { Avatar, AVATAR_KEYS } from "../ui/avatars"
@@ -42,6 +42,12 @@ export function Demo({ lang }: { lang: Lang }) {
 
   const fillCards = () => {
     const pool = [...(s.settings.lang === "en" ? SAMPLE_EN : SAMPLE)].sort(() => Math.random() - 0.5)
+    if (s.settings.mode === "letter" && s.settings.letter) {
+      const l = s.settings.letter
+      const own = pool.filter((w) => firstLetter(w) === l)
+      const made = Array.from({ length: 40 }, (_, i) => `${l}${"aeiou"[i % 5]}papelito ${i + 1}`)
+      pool.splice(0, pool.length, ...own, ...made)
+    }
     for (const p of s.players) {
       const has = s.cards.some((c) => c.authorId === p.id)
       if (!has) hub.dispatch(p.id, { type: "submitCards", texts: pool.splice(0, s.settings.cardsPerPlayer) })
@@ -67,6 +73,12 @@ export function Demo({ lang }: { lang: Lang }) {
         ))}
         {s.phase === "lobby" && s.players.length < NAMES.length && (
           <button className="chip" onClick={addPlayer}>{L.addPlayer}</button>
+        )}
+        {s.phase === "lobby" && (
+          <button className={`chip ${s.settings.mode === "letter" ? "on" : ""}`}
+            onClick={() => hub.dispatch("tv", { type: "updateSettings", settings: s.settings.mode === "letter" ? { mode: "classic" } : { mode: "letter", letter: "?" } })}>
+            {L.demoLetterMode}
+          </button>
         )}
         {s.phase === "writing" && <button className="chip" onClick={fillCards}>{L.fillCards}</button>}
         {["turnReady", "ended"].includes(s.phase) && <button className="chip" onClick={() => hub.forceTie()}>{L.forceTie}</button>}

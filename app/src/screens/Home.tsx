@@ -1,6 +1,6 @@
 import { primeKeepAwake } from "../ui/keepAwake"
 import { useState } from "react"
-import { DEFAULT_SETTINGS, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
+import { DEFAULT_SETTINGS, LIMITS, type Lang, type Mode } from "../../../supabase/functions/_shared/engine"
 import { LangPicker, useT } from "../i18n"
 import { createOnlineRoom, onlineAvailable } from "../net/client"
 import { Bowl } from "../ui/avatars"
@@ -10,7 +10,10 @@ import { Stepper } from "./Tv"
 
 export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const L = useT()
-  const [mode, setMode] = useState<"menu" | "create">("menu")
+  const [mode, setMode] = useState<"menu" | "create" | "modes" | "letter">("menu")
+  const [gameMode, setGameMode] = useState<Mode>("classic")
+  // null = draw at random when the room is created
+  const [letter, setLetter] = useState<string | null>(null)
   const [code, setCode] = useState("")
   const [cards, setCards] = useState(DEFAULT_SETTINGS.cardsPerPlayer)
   const [secs, setSecs] = useState(DEFAULT_SETTINGS.secondsPerTurn)
@@ -21,7 +24,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
     primeKeepAwake() // this click is the gesture TV browsers need to keep the screen on
     setBusy(true)
     try {
-      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang })
+      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang, mode: gameMode, letter: gameMode === "letter" ? letter ?? "?" : null })
       location.hash = `#/tv/${c}`
     } catch (e) {
       setError(errorCode(e))
@@ -53,25 +56,59 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
                   onChange={(e) => setCode(e.target.value.replace(/[^a-z]/gi, "").toUpperCase())} />
                 <button className="btn clay primary huge" disabled={code.length !== 4}>{L.joinRoom}</button>
               </form>
-              <button className="btn clay" onClick={() => setMode("create")}>{L.createTv}</button>
+              <button className="btn clay" onClick={() => { setGameMode("classic"); setMode("create") }}>{L.createTv}</button>
+              <button className="btn clay" onClick={() => setMode("modes")}>{L.modesBtn}</button>
             </>
           ) : (
             <p className="note clay">{L.onlineMissing}</p>
           )}
-          <HowToPlayButton />
-          <a className="btn small" href="#/demo">{L.tryDemo}</a>
+          <div className="home-row">
+            <HowToPlayButton />
+            <a className="btn small" href="#/demo">{L.tryDemoShort}</a>
+          </div>
         </div>
       )}
 
       {mode === "create" && (
         <div className="stack home-box">
           <p className="muted">{L.tvExplain}</p>
+          {gameMode === "letter" && (
+            <button className="mode-chip" onClick={() => setMode("letter")}>{L.modeChip(letter)}</button>
+          )}
           <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={cards} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max} onChange={setCards} />
           <Stepper label={L.secondsPerTurn} value={secs} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max} onChange={setSecs} />
           </div>
           <button className="btn clay primary huge" disabled={busy} onClick={create}>{L.createRoom}</button>
+          <button className="btn small" onClick={() => setMode(gameMode === "letter" ? "letter" : "menu")}>{L.back}</button>
+        </div>
+      )}
+
+      {mode === "modes" && (
+        <div className="stack home-box">
+          <h2 className="home-h2">{L.modesTitle}</h2>
+          <button className="mode-card clay" onClick={() => { setGameMode("classic"); setMode("create") }}>
+            <span className="mode-icon">📝</span>
+            <span><b>{L.modeClassic}</b><span className="mode-desc">{L.modeClassicDesc}</span></span>
+          </button>
+          <button className="mode-card clay" onClick={() => { setGameMode("letter"); setMode("letter") }}>
+            <span className="mode-icon">🔤</span>
+            <span><b>{L.modeLetter}</b><span className="mode-desc">{L.modeLetterDesc}</span></span>
+          </button>
           <button className="btn small" onClick={() => setMode("menu")}>{L.back}</button>
+        </div>
+      )}
+
+      {mode === "letter" && (
+        <div className="stack home-box">
+          <h2 className="home-h2">{L.pickLetter}</h2>
+          <div className="letter-grid">
+            {"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => (
+              <button key={l} className={`letter-btn ${letter === l ? "on" : ""}`} onClick={() => { setLetter(l); setMode("create") }}>{l}</button>
+            ))}
+          </div>
+          <button className="btn clay primary" onClick={() => { setLetter(null); setMode("create") }}>{L.randomLetter}</button>
+          <button className="btn small" onClick={() => setMode("modes")}>{L.back}</button>
         </div>
       )}
       <Toast text={error} />

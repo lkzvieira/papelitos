@@ -18,13 +18,27 @@ export type Phase =
 export type Team = 0 | 1
 export type Lang = "pt" | "en"
 
+export type Mode = "classic" | "letter"
+
 export interface Settings {
   cardsPerPlayer: number
   secondsPerTurn: number
   lang: Lang
+  /** "letter": every papelito must start with `letter`. */
+  mode: Mode
+  /** A–Z, or null. Send "?" to have the server draw one at random. */
+  letter: string | null
 }
 
-export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt" }
+export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null }
+/** Letters the random draw uses: common starting letters in pt and en (no K, Q, W, X, Y, Z). */
+export const RANDOM_LETTERS = "ABCDEFGHIJLMNOPRSTUV"
+
+/** First letter of a papelito, uppercased and without accent ("Ébano" → "E"). Skips quotes/symbols. */
+export function firstLetter(text: string): string {
+  const m = text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().match(/[A-Z]/)
+  return m ? m[0] : ""
+}
 export const LIMITS = {
   cardsPerPlayer: { min: 1, max: 10 },
   secondsPerTurn: { min: 20, max: 180 },
@@ -386,7 +400,7 @@ export function createRoom(
     createdAt: ctx.now,
     tvId,
     hostId: null,
-    settings: sanitizeSettings({ ...DEFAULT_SETTINGS, ...settings }),
+    settings: sanitizeSettings({ ...DEFAULT_SETTINGS, ...settings }, ctx.rng),
     phase: "lobby",
     players: [],
     cards: [],
@@ -402,11 +416,19 @@ export function createRoom(
   }
 }
 
-function sanitizeSettings(x: Settings): Settings {
+function sanitizeSettings(x: Settings, rng: () => number): Settings {
+  const mode: Mode = x.mode === "letter" ? "letter" : "classic"
+  let letter: string | null = null
+  if (mode === "letter") {
+    const l = String(x.letter ?? "?").toUpperCase()
+    letter = /^[A-Z]$/.test(l) ? l : RANDOM_LETTERS[Math.floor(rng() * RANDOM_LETTERS.length)]
+  }
   return {
     cardsPerPlayer: clamp(x.cardsPerPlayer, LIMITS.cardsPerPlayer.min, LIMITS.cardsPerPlayer.max),
     secondsPerTurn: clamp(x.secondsPerTurn, LIMITS.secondsPerTurn.min, LIMITS.secondsPerTurn.max),
     lang: x.lang === "en" ? "en" : "pt",
+    mode,
+    letter,
   }
 }
 
@@ -454,7 +476,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
     case "updateSettings": {
       requireHost(s, actor)
       requirePhase(s, "lobby")
-      s.settings = sanitizeSettings({ ...s.settings, ...action.settings })
+      s.settings = sanitizeSettings({ ...s.settings, ...action.settings }, rng)
       break
     }
 
@@ -471,6 +493,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (!s.players.some((p) => p.id === actor)) fail("not_a_player")
       const texts = (action.texts ?? []).map((t) => String(t).trim().slice(0, LIMITS.cardMax))
       if (texts.length !== s.settings.cardsPerPlayer || texts.some((t) => !t)) fail("cards_incomplete")
+      if (s.settings.mode === "letter" && s.settings.letter && texts.some((t) => firstLetter(t) !== s.settings.letter)) fail("wrong_letter")
       s.cards = s.cards.filter((c) => c.authorId !== actor)
       for (const text of texts) s.cards.push({ id: ctx.newId(), text, authorId: actor })
       break
