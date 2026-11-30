@@ -271,7 +271,8 @@ a.btn { text-decoration: none; text-align: center; }
 /* Keep-awake status on the TV */
 .awake-chip { font: inherit; font-size: .75em; font-weight: 600; padding: .35em .8em; border-radius: 999px; border: 3px solid var(--ink);
   background: rgba(255,248,231,.75); color: var(--ink); }
-.awake-chip.off { background: var(--primary); cursor: pointer; animation: shake 1.2s ease-in-out infinite; }
+.awake-chip.off { background: var(--primary); cursor: pointer; font-size: .9em; padding: .5em 1.1em; box-shadow: 0 4px 0 var(--ink); }
+.awake-chip.off:focus-visible, .awake-chip.off:hover { outline: 4px solid var(--paper); outline-offset: 3px; }
 
 /* Tie-break */
 .tb-how { max-width: 34em; font-size: 1.05em !important; }

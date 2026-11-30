@@ -67,7 +67,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
         {awake.status === "on" ? (
           <span className="awake-chip" title={L.screenOnHint}>🔆 {L.screenOn}</span>
         ) : (
-          <button className="awake-chip off" onClick={awake.retry}>💤 {L.tapKeepAwake}</button>
+          <button className="awake-chip off" autoFocus onClick={awake.retry}>💤 {L.tapKeepAwake}</button>
         )}
         {(inGame || pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
       </header>

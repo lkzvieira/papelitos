@@ -1,3 +1,4 @@
+import { primeKeepAwake } from "../ui/keepAwake"
 import { useState } from "react"
 import { DEFAULT_SETTINGS, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { LangPicker, useT } from "../i18n"
@@ -17,6 +18,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
   const [error, setError] = useState<string | null>(null)
 
   const create = async () => {
+    primeKeepAwake() // this click is the gesture TV browsers need to keep the screen on
     setBusy(true)
     try {
       const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang })
