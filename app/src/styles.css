@@ -411,3 +411,31 @@ a.btn { text-decoration: none; text-align: center; }
 .phone .letter-banner { flex-wrap: wrap; }
 .phone .letter-text { flex: 1; min-width: 0; }
 .phone .letter-banner .btn.small { flex-basis: 100%; }
+
+/* ======================= Admin ======================= */
+.admin { min-height: 100vh; background: var(--bg); color: var(--ink); font-size: 16px; }
+.admin-top { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--ink); color: var(--paper); flex-wrap: wrap; }
+.admin-top b { font-size: 18px; }
+.admin-email { opacity: .8; font-size: 14px; }
+.admin-main { max-width: 440px; margin: 0 auto; padding: 28px 16px; display: flex; flex-direction: column; gap: 18px; }
+.admin-main.wide { max-width: 1280px; }
+.admin-card { background: var(--paper); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.admin-card h2 { margin: 0; font-size: 22px; }
+.admin-msg { background: #ffd6dc; border: 2px solid #c2183a; border-radius: 12px; padding: 8px 12px; margin: 0; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.admin-stat { background: var(--paper); padding: 10px 14px; display: flex; flex-direction: column; }
+.admin-stat-num { font-size: 32px; font-weight: 700; line-height: 1.1; }
+.admin-cols { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .admin-cols { grid-template-columns: 1fr; } }
+.admin-filters { display: flex; gap: 10px; flex-wrap: wrap; }
+.admin-filters .input { flex: 1; min-width: 180px; font-size: 17px; padding: 10px 14px; }
+.admin-select { font: inherit; padding: 8px 10px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; }
+.admin-sub, .admin-empty { margin: 0; opacity: .8; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { text-align: left; font-size: 13px; text-transform: uppercase; opacity: .7; padding: 6px 8px; border-bottom: 2px solid var(--ink); }
+.admin-table td { padding: 6px 8px; border-bottom: 1px solid rgba(43,29,58,.15); }
+.admin-table tr.off td:first-child { text-decoration: line-through; opacity: .6; }
+.admin-table .btn.small { font-size: 14px; padding: 5px 12px; }
+.admin-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.admin-games li { border-bottom: 1px solid rgba(43,29,58,.15); padding-bottom: 8px; }
+.admin-date { display: block; font-size: 13px; opacity: .7; }

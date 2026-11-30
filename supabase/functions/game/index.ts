@@ -54,6 +54,25 @@ async function create(userId: string, settings: unknown) {
   throw new GameError("no_code_available")
 }
 
+/** Saves the game's papelitos in the global word bank. Never blocks the game if it fails. */
+async function recordGame(s: State) {
+  try {
+    const { error } = await admin.rpc("record_game", {
+      p_room_code: s.code,
+      p_room_created_at: s.createdAt,
+      p_game_number: s.game,
+      p_lang: s.settings.lang,
+      p_mode: s.settings.mode ?? "classic",
+      p_letter: s.settings.mode === "letter" ? s.settings.letter : null,
+      p_players: s.players.length,
+      p_words: s.cards.map((c) => c.text),
+    })
+    if (error) console.error("record_game", error)
+  } catch (e) {
+    console.error("record_game", e)
+  }
+}
+
 /** Applies the action and returns the caller's private view, so their phone doesn't wait for Realtime. */
 async function act(userId: string, code: string, action: Action | null) {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -72,7 +91,10 @@ async function act(userId: string, code: string, action: Action | null) {
       p_privates: privates(prev, next),
     })
     if (e2) throw e2
-    if (ok) return privateView(next, userId)
+    if (ok) {
+      if (action.type === "startGame") await recordGame(next)
+      return privateView(next, userId)
+    }
     // Someone else committed first: reload and try again.
   }
   throw new GameError("busy")

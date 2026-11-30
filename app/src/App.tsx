@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import type { Lang } from "../../supabase/functions/_shared/engine"
 import { errorMessage, guessLang, LangContext, saveLang, useT } from "./i18n"
 import { connectOnline, type GameConn } from "./net/client"
+import { Admin } from "./screens/Admin"
 import { Demo } from "./screens/Demo"
 import { Home } from "./screens/Home"
 import { PhoneScreen } from "./screens/Phone"
@@ -54,6 +55,7 @@ export default function App() {
   let page: React.ReactNode
   if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
   else if (hash.startsWith("#/demo")) page = <Demo lang={lang} />
+  else if (hash.startsWith("#/admin")) page = <Admin />
   else page = <Home lang={lang} setLang={setLang} />
   // Inside a room, the screens switch to the room's language themselves.
   return <LangContext.Provider value={lang}>{page}</LangContext.Provider>

@@ -97,7 +97,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefine
 export const onlineAvailable = Boolean(SUPABASE_URL && SUPABASE_KEY)
 
 let sb: SupabaseClient | null = null
-function supabase(): SupabaseClient {
+export function supabase(): SupabaseClient {
   if (!sb) sb = createClient(SUPABASE_URL!, SUPABASE_KEY!)
   return sb
 }
