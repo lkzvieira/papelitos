@@ -331,13 +331,13 @@ const en: Dict = {
 export const ROUND_TEXT: Record<Lang, Record<RoundKey, { name: string; rule: string }>> = {
   pt: {
     descrever: { name: "Descrever", rule: "Fale à vontade, mas não diga a palavra." },
-    umaPalavra: { name: "Uma palavra", rule: "Só uma palavra como dica." },
+    umaPalavra: { name: "Uma palavra", rule: "Só uma palavra como dica, e não dá pra trocar. Escolha bem!" },
     mimica: { name: "Mímica", rule: "Só gestos. Nada de som." },
     barulho: { name: "Barulho", rule: "Só sons! Sem palavras e sem mímica. Cantarolar vale, cantar a letra não." },
   },
   en: {
     descrever: { name: "Describe", rule: "Say anything, just not the word itself." },
-    umaPalavra: { name: "One word", rule: "Only one word as a clue." },
+    umaPalavra: { name: "One word", rule: "Only one word as a clue, and you can't change it. Choose well!" },
     mimica: { name: "Charades", rule: "Gestures only. No sounds." },
     barulho: { name: "Noises", rule: "Sounds only! No words, no gestures. Humming a tune is fine, singing the lyrics isn't." },
   },
