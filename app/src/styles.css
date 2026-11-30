@@ -217,3 +217,6 @@ a.btn { text-decoration: none; text-align: center; }
 .tb-history { display: flex; flex-direction: column; gap: 6px; align-items: center; color: var(--paper); }
 .tb-writer-note { background: rgba(255,248,231,.9); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; padding: 10px 14px; }
 .tb-writer-note.stop { background: #ff8fa3; }
+
+/* Steppers sit on a light card: keep their label and number dark wherever they're placed. */
+.stepper, .home .stepper .muted, .phone-main .stepper .muted { color: var(--ink); }
