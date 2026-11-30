@@ -114,6 +114,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
   const [lang, setLang] = useState<"" | "pt" | "en">("")
   const [status, setStatus] = useState<"" | Word["status"]>("")
   const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<"words" | "admins">("words")
 
   const loadStats = useCallback(async () => {
     const sb = supabase()
@@ -156,6 +157,11 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <a className="btn small" href="#/">Voltar ao jogo</a>
         <button className="btn small" onClick={onSignOut}>Sair</button>
       </header>
+      <nav className="admin-tabs">
+        <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
+        <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
+      </nav>
+      {tab === "admins" ? <AdminsTab /> : (
       <main className="admin-main wide">
         {error && <p className="admin-msg">{error}</p>}
 
@@ -233,7 +239,131 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
           </section>
         </div>
       </main>
+      )}
     </div>
+  )
+}
+
+interface AdminRow { user_id: string; email: string; added_at: string; last_sign_in_at: string | null; is_me: boolean }
+
+const ADMIN_ERRORS: Record<string, string> = {
+  bad_email: "Email inválido.",
+  short_password: "A senha precisa ter pelo menos 8 caracteres.",
+  email_taken: "Já existe uma conta com esse email.",
+  cant_remove_self: "Você não pode remover a si mesmo.",
+  last_admin: "Precisa sobrar pelo menos um admin.",
+  not_admin: "Sua conta não é admin.",
+}
+
+async function adminCall(body: Record<string, unknown>): Promise<string | null> {
+  const { data, error } = await supabase().functions.invoke("admin", { body })
+  if (!error) return null
+  let code = "server_error"
+  try {
+    const res = (error as { context?: Response }).context
+    const j = res ? await res.json() : null
+    code = j?.error ?? code
+  } catch { /* keep generic */ }
+  void data
+  return ADMIN_ERRORS[code] ?? `Erro: ${code}`
+}
+
+function AdminsTab() {
+  const [rows, setRows] = useState<AdminRow[]>([])
+  const [email, setEmail] = useState("")
+  const [pass, setPass] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [newPass, setNewPass] = useState("")
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase().rpc("admin_list")
+    if (error) return setMsg({ ok: false, text: error.message })
+    setRows((data ?? []) as AdminRow[])
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setMsg(null)
+    const err = await adminCall({ action: "create", email, password: pass })
+    setBusy(false)
+    if (err) return setMsg({ ok: false, text: err })
+    setMsg({ ok: true, text: `${email} agora é admin. Passe a senha pra essa pessoa; ela pode trocar depois aqui.` })
+    setEmail("")
+    setPass("")
+    load()
+  }
+
+  const remove = async (id: string) => {
+    setConfirmId(null)
+    setMsg(null)
+    const err = await adminCall({ action: "remove", userId: id })
+    if (err) return setMsg({ ok: false, text: err })
+    setMsg({ ok: true, text: "Admin removido." })
+    load()
+  }
+
+  const changePass = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newPass.length < 8) return setMsg({ ok: false, text: ADMIN_ERRORS.short_password })
+    const { error } = await supabase().auth.updateUser({ password: newPass })
+    if (error) return setMsg({ ok: false, text: error.message })
+    setNewPass("")
+    setMsg({ ok: true, text: "Sua senha foi trocada." })
+  }
+
+  return (
+    <main className="admin-main wide">
+      {msg && <p className={msg.ok ? "admin-ok" : "admin-msg"}>{msg.text}</p>}
+      <div className="admin-cols">
+        <section className="admin-card clay">
+          <h2>Admins</h2>
+          <table className="admin-table">
+            <thead>
+              <tr><th>Email</th><th>Desde</th><th>Último acesso</th><th /></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.user_id}>
+                  <td>{r.email}{r.is_me ? " (você)" : ""}</td>
+                  <td>{new Date(r.added_at).toLocaleDateString("pt-BR")}</td>
+                  <td>{r.last_sign_in_at ? new Date(r.last_sign_in_at).toLocaleString("pt-BR") : "nunca"}</td>
+                  <td>
+                    {!r.is_me && (confirmId === r.user_id ? (
+                      <span className="row">
+                        <button className="btn small armed" onClick={() => remove(r.user_id)}>Confirmar</button>
+                        <button className="btn small" onClick={() => setConfirmId(null)}>Cancelar</button>
+                      </span>
+                    ) : (
+                      <button className="btn small" onClick={() => setConfirmId(r.user_id)}>Remover</button>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <div className="stack">
+          <form className="admin-card clay" onSubmit={create}>
+            <h2>Novo admin</h2>
+            <p className="admin-sub">A conta é criada já confirmada, com a senha que você definir. Só admins conseguem criar contas.</p>
+            <input className="input clay" type="email" required placeholder="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="input clay" type="text" required minLength={8} placeholder="senha provisória (mín. 8)" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+            <button className="btn clay primary" disabled={busy}>Criar admin</button>
+          </form>
+
+          <form className="admin-card clay" onSubmit={changePass}>
+            <h2>Minha senha</h2>
+            <input className="input clay" type="password" placeholder="nova senha (mín. 8)" autoComplete="new-password" value={newPass} onChange={(e) => setNewPass(e.target.value)} />
+            <button className="btn clay" disabled={!newPass}>Trocar senha</button>
+          </form>
+        </div>
+      </div>
+    </main>
   )
 }
 

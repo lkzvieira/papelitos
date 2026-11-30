@@ -439,3 +439,9 @@ a.btn { text-decoration: none; text-align: center; }
 .admin-games { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .admin-games li { border-bottom: 1px solid rgba(43,29,58,.15); padding-bottom: 8px; }
 .admin-date { display: block; font-size: 13px; opacity: .7; }
+.admin-tabs { display: flex; gap: 8px; padding: 14px 16px 0; max-width: 1280px; margin: 0 auto; }
+.admin-tabs button { font: inherit; font-weight: 600; font-size: 16px; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 999px;
+  background: rgba(255,248,231,.6); color: var(--ink); cursor: pointer; }
+.admin-tabs button.on { background: var(--primary); box-shadow: 0 3px 0 var(--ink); }
+.admin-ok { background: #d4f5e9; border: 2px solid #1d8f6a; border-radius: 12px; padding: 8px 12px; margin: 0; }
+.admin-card .input { font-size: 17px; padding: 10px 14px; }
