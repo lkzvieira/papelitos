@@ -29,10 +29,12 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
 
   return (
     <div className="home">
-      <LangPicker value={lang} onChange={setLang} />
-      <Bowl size={180} />
-      <h1 className="title logo">Papelitos</h1>
-      <p className="muted">{L.tagline}</p>
+      <div className="home-brand">
+        <LangPicker value={lang} onChange={setLang} />
+        <Bowl size={180} />
+        <h1 className="title logo">Papelitos</h1>
+        <p className="muted">{L.tagline}</p>
+      </div>
 
       {mode === "menu" && (
         <div className="stack home-box">
@@ -62,8 +64,10 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
       {mode === "create" && (
         <div className="stack home-box">
           <p className="muted">{L.tvExplain}</p>
+          <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={cards} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max} onChange={setCards} />
           <Stepper label={L.secondsPerTurn} value={secs} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max} onChange={setSecs} />
+          </div>
           <button className="btn clay primary huge" disabled={busy} onClick={create}>{L.createRoom}</button>
           <button className="btn small" onClick={() => setMode("menu")}>{L.back}</button>
         </div>

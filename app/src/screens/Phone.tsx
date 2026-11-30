@@ -143,10 +143,12 @@ function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: bool
       {isHost && (
         <>
           <LangPicker value={pub.settings.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
+          <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={pub.settings.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
             onChange={(v) => send({ type: "updateSettings", settings: { cardsPerPlayer: v } })} />
           <Stepper label={L.secondsPerTurn} value={pub.settings.secondsPerTurn} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max}
             onChange={(v) => send({ type: "updateSettings", settings: { secondsPerTurn: v } })} />
+          </div>
           <button className="btn clay primary huge" disabled={busy || !enough} onClick={() => send({ type: "startWriting" })}>
             {enough ? L.everyoneIn : L.missingPlayers(LIMITS.minPlayers - pub.players.length)}
           </button>

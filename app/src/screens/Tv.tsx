@@ -153,9 +153,9 @@ export function Stepper({ label, value, min, max, step = 1, onChange }: {
     <div className="stepper clay">
       <div className="muted">{label}</div>
       <div className="stepper-row">
-        <button className="btn round" aria-label={L.decrease} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
+        <button className="btn round" aria-label={L.decrease} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}><svg viewBox="0 0 24 24" width="0.9em" height="0.9em" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
         <b>{value}</b>
-        <button className="btn round" aria-label={L.increase} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
+        <button className="btn round" aria-label={L.increase} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}><svg viewBox="0 0 24 24" width="0.9em" height="0.9em" aria-hidden="true"><path d="M5 12h14M12 5v14" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" /></svg></button>
       </div>
     </div>
   )
