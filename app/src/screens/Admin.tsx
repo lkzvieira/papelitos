@@ -114,7 +114,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
   const [lang, setLang] = useState<"" | "pt" | "en">("")
   const [status, setStatus] = useState<"" | Word["status"]>("")
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<"words" | "admins">("words")
+  const [tab, setTab] = useState<"words" | "ideas" | "admins">("words")
 
   const loadStats = useCallback(async () => {
     const sb = supabase()
@@ -159,9 +159,10 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
       </header>
       <nav className="admin-tabs">
         <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
+        <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>💡 Sugestões</button>
         <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
       </nav>
-      {tab === "admins" ? <AdminsTab /> : (
+      {tab === "admins" ? <AdminsTab /> : tab === "ideas" ? <IdeasTab /> : (
       <main className="admin-main wide">
         {error && <p className="admin-msg">{error}</p>}
 
@@ -241,6 +242,91 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
       </main>
       )}
     </div>
+  )
+}
+
+interface IdeaRow { id: number; text: string; lang: "pt" | "en"; category: string; active: boolean }
+
+function IdeasTab() {
+  const [rows, setRows] = useState<IdeaRow[]>([])
+  const [search, setSearch] = useState("")
+  const [lang, setLang] = useState<"" | "pt" | "en">("pt")
+  const [onlyOff, setOnlyOff] = useState(false)
+  const [text, setText] = useState("")
+  const [cat, setCat] = useState("")
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase().rpc("admin_suggestions", { p_search: search, p_lang: lang || null })
+    if (error) return setMsg({ ok: false, text: error.message })
+    setRows((data ?? []) as IdeaRow[])
+  }, [search, lang])
+  useEffect(() => {
+    const t = setTimeout(load, 250)
+    return () => clearTimeout(t)
+  }, [load])
+
+  const toggle = async (r: IdeaRow) => {
+    const { error } = await supabase().rpc("admin_suggestion_set", { p_id: r.id, p_active: !r.active })
+    if (error) return setMsg({ ok: false, text: error.message })
+    setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, active: !r.active } : x)))
+  }
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const { error } = await supabase().rpc("admin_suggestion_add", { p_text: text, p_lang: lang || "pt", p_category: cat })
+    if (error) return setMsg({ ok: false, text: error.message })
+    setMsg({ ok: true, text: `"${text}" adicionada.` })
+    setText("")
+    load()
+  }
+
+  const shown = onlyOff ? rows.filter((r) => !r.active) : rows
+  const cats = Array.from(new Set(rows.map((r) => r.category)))
+  return (
+    <main className="admin-main wide">
+      {msg && <p className={msg.ok ? "admin-ok" : "admin-msg"}>{msg.text}</p>}
+      <div className="admin-cols">
+        <section className="admin-card clay">
+          <h2>Lista do "Me dá uma ideia"</h2>
+          <p className="admin-sub">
+            O botão sorteia daqui e também das palavras públicas do banco que já apareceram em 2 partidas ou mais.
+            Nunca sugere uma palavra que já está na sala.
+          </p>
+          <div className="admin-filters">
+            <input className="input clay" placeholder="Buscar" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select className="admin-select" value={lang} onChange={(e) => setLang(e.target.value as typeof lang)}>
+              <option value="pt">Português</option>
+              <option value="en">Inglês</option>
+              <option value="">Todos idiomas</option>
+            </select>
+            <label className="admin-check"><input type="checkbox" checked={onlyOff} onChange={(e) => setOnlyOff(e.target.checked)} /> Só desligadas</label>
+          </div>
+          <p className="admin-sub">{shown.length} sugest{shown.length === 1 ? "ão" : "ões"} ({rows.filter((r) => r.active).length} ligadas)</p>
+          <table className="admin-table">
+            <thead><tr><th>Sugestão</th><th>Categoria</th><th>Idioma</th><th /></tr></thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id} className={r.active ? "" : "off"}>
+                  <td>{r.text}</td>
+                  <td>{r.category}</td>
+                  <td>{r.lang === "pt" ? "🇧🇷" : "🇬🇧"}</td>
+                  <td><button className="btn small" onClick={() => toggle(r)}>{r.active ? "Desligar" : "Ligar"}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <form className="admin-card clay" onSubmit={add}>
+          <h2>Nova sugestão</h2>
+          <p className="admin-sub">Entra no idioma selecionado ao lado ({lang === "en" ? "inglês" : "português"}).</p>
+          <input className="input clay" required placeholder="palavra ou frase" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} />
+          <input className="input clay" placeholder="categoria (opcional)" list="idea-cats" value={cat} onChange={(e) => setCat(e.target.value)} />
+          <datalist id="idea-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
+          <button className="btn clay primary">Adicionar</button>
+        </form>
+      </div>
+    </main>
   )
 }
 

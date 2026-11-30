@@ -56,14 +56,15 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} />
+      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} suggest={conn.suggest} />
     </LangContext.Provider>
   )
 }
 
-function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime }: {
+function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, suggest }: {
   pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; error: string | null
   tbTime: ReturnType<typeof useTiebreakTime>
+  suggest: GameConn["suggest"]
 }) {
   const L = useT()
   const TEAMS = useTeams()
@@ -74,7 +75,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime }: {
   let body: React.ReactNode
   if (!me) body = <Join pub={pub} send={send} busy={busy} />
   else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} />
-  else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} />
+  else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
   else if (pub.phase === "tiebreak")
@@ -161,8 +162,51 @@ function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: bool
   )
 }
 
-function WritePhone({ pub, priv, send, busy, meId, isHost }: {
+/** "Me dá uma ideia": shows a few suggestions; tapping one fills the next empty papelito. */
+function IdeaBox({ suggest, texts, onPick }: {
+  suggest: (count: number, exclude: string[]) => Promise<string[]>
+  texts: string[]
+  onPick: (word: string) => void
+}) {
+  const L = useT()
+  const [ideas, setIdeas] = useState<string[] | null>(null)
+  const [seen, setSeen] = useState<string[]>([])
+  const [loading, setLoading] = useState(false)
+  const full = texts.every((t) => t.trim())
+
+  const load = async () => {
+    setLoading(true)
+    const exclude = seen.concat(texts.filter((t) => t.trim()))
+    const got = await suggest(3, exclude).catch(() => [])
+    setSeen((s) => s.concat(got))
+    setIdeas(got)
+    setLoading(false)
+  }
+
+  if (!ideas)
+    return (
+      <button type="button" className="btn clay idea-btn" disabled={loading || full} onClick={load}>{L.ideaBtn}</button>
+    )
+  return (
+    <div className="idea-box">
+      {ideas.length === 0 ? (
+        <span className="idea-empty">{L.ideaNone}</span>
+      ) : (
+        ideas.map((w) => (
+          <button type="button" key={w} className="idea-chip" disabled={full || texts.includes(w)}
+            onClick={() => { onPick(w); setIdeas(ideas.filter((x) => x !== w)) }}>
+            {w}
+          </button>
+        ))
+      )}
+      <button type="button" className="idea-chip more" disabled={loading} onClick={load} aria-label={L.ideaMore}>🔄</button>
+    </div>
+  )
+}
+
+function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
   pub: PublicView; priv: PrivateView | null; send: Send; busy: boolean; meId: string; isHost: boolean
+  suggest: GameConn["suggest"]
 }) {
   const L = useT()
   const n = pub.settings.cardsPerPlayer
@@ -211,6 +255,14 @@ function WritePhone({ pub, priv, send, busy, meId, isHost }: {
           </div>
         )
       })}
+      <IdeaBox
+        suggest={(count, exclude) => suggest({ lang: pub.settings.lang, letter, count, exclude })}
+        texts={texts}
+        onPick={(w) => {
+          const i = texts.findIndex((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))
+          if (i >= 0) setTexts(texts.map((x, j) => (j === i ? w : x)))
+        }}
+      />
       <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))}>{L.toBowl}</button>
     </form>
   )

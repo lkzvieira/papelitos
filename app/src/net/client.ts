@@ -2,7 +2,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import {
   apply,
   createRoom,
+  firstLetter,
   GameError,
+  normalizeWord,
   privateView,
   publicView,
   secureRandom,
@@ -14,6 +16,7 @@ import {
   type Settings,
   type State,
 } from "../../../supabase/functions/_shared/engine"
+import { SUGGESTIONS } from "../data/suggestions"
 
 export interface Snapshot {
   pub: PublicView | null
@@ -27,6 +30,27 @@ export interface GameConn {
   offset(): number
   subscribe(cb: (s: Snapshot) => void): () => void
   send(action: Action): Promise<void>
+  /** "Me dá uma ideia": random suggestions in the room's language (and letter, in letter mode). */
+  suggest(opts: SuggestOpts): Promise<string[]>
+}
+
+export interface SuggestOpts {
+  lang: "pt" | "en"
+  letter: string | null
+  count: number
+  /** Already shown or typed by this player. */
+  exclude: string[]
+}
+
+/** Local pool (demo, and fallback if the server can't be reached). */
+export function suggestLocal(opts: SuggestOpts, taken: string[] = []): string[] {
+  const skip = new Set(opts.exclude.concat(taken).map(normalizeWord))
+  const pool = SUGGESTIONS[opts.lang].filter(
+    (s) => !skip.has(normalizeWord(s.text)) && (!opts.letter || firstLetter(s.text) === opts.letter)
+  )
+  const out: string[] = []
+  while (out.length < opts.count && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].text)
+  return out
 }
 
 export class ClientError extends Error {
@@ -85,6 +109,7 @@ export class LocalHub {
         return () => this.listeners.delete(emit)
       },
       send: async (a) => this.dispatch(actor, a),
+      suggest: async (o) => suggestLocal(o, this.state.cards.map((c) => c.text)),
     }
   }
 }
@@ -147,6 +172,13 @@ export async function connectOnline(code: string): Promise<GameConn> {
   return {
     me,
     offset: () => serverOffset,
+    suggest: async (o) => {
+      const { data, error } = await client.rpc("suggest_words", {
+        p_lang: o.lang, p_letter: o.letter, p_code: code, p_count: o.count, p_exclude: o.exclude,
+      })
+      if (error || !Array.isArray(data)) return suggestLocal(o)
+      return (data as { text: string }[]).map((r) => r.text)
+    },
     subscribe: (cb) => {
       let snap: Snapshot = { pub: null, priv: null }
       let pubVersion = -1

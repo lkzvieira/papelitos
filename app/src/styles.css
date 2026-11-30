@@ -445,3 +445,13 @@ a.btn { text-decoration: none; text-align: center; }
 .admin-tabs button.on { background: var(--primary); box-shadow: 0 3px 0 var(--ink); }
 .admin-ok { background: #d4f5e9; border: 2px solid #1d8f6a; border-radius: 12px; padding: 8px 12px; margin: 0; }
 .admin-card .input { font-size: 17px; padding: 10px 14px; }
+
+/* Me dá uma ideia */
+.idea-btn { background: rgba(255,248,231,.85); font-size: 17px; padding: 10px 18px; }
+.idea-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.idea-chip { font: inherit; font-size: 16px; font-weight: 600; background: var(--primary); color: var(--ink); border: 3px solid var(--ink);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+.idea-chip:disabled { opacity: .45; }
+.idea-chip.more { background: var(--paper); padding: 6px 10px; }
+.idea-empty { color: var(--paper); font-weight: 600; }
+.admin-check { display: flex; gap: 6px; align-items: center; font-weight: 600; }
