@@ -20,6 +20,7 @@ import {
 import { LetterBanner, Stepper } from "./Tv"
 import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { FoldedPaper } from "../ui/FoldedPaper"
+import { PhoneVoting, useVoteTime } from "./Vote"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -52,19 +53,21 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
   const tb = pub?.phase === "tiebreak" ? pub.tiebreak : null
   const tbMimerNow = !!tb && tb.current < 2 && tb.mimer[tb.order[tb.current as 0 | 1]] === conn.me
   useTiebreakTimeUp(conn, tbTime, tbMimerNow)
+  const voteTime = useVoteTime(pub, conn)
 
   if (!pub) return <div className="phone center"><Bowl mood="sleepy" size={120} /><p>{dict(fallbackLang).connecting}</p></div>
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} suggest={conn.suggest} />
+      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} voteTime={voteTime} suggest={conn.suggest} />
     </LangContext.Provider>
   )
 }
 
-function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, suggest }: {
+function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, voteTime, suggest }: {
   pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; error: string | null
   tbTime: ReturnType<typeof useTiebreakTime>
+  voteTime: ReturnType<typeof useVoteTime>
   suggest: GameConn["suggest"]
 }) {
   const L = useT()
@@ -79,6 +82,8 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, suggest
   else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
+  else if (pub.phase === "voting" && pub.voting)
+    body = <PhoneVoting pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} time={voteTime} />
   else if (pub.phase === "tiebreak")
     body = <PhoneTiebreak pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} time={tbTime} />
   else body = <PlayPhone pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} msLeft={msLeft} />

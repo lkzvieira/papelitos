@@ -12,6 +12,7 @@ export type Phase =
   | "turnReady"
   | "turnActive"
   | "review"
+  | "voting"
   | "tiebreak"
   | "ended"
 
@@ -122,6 +123,76 @@ export interface State {
   tiebreakWinner?: Team | null
   /** Finished tie-break attempts, revealed to everyone. */
   tiebreakHistory?: TiebreakResult[]
+  /** Best-papelito vote (phase "voting"). */
+  voting?: Voting | null
+  /** Result of the vote, once it's closed. */
+  voteResult?: VoteResult | null
+}
+
+// ---------- best-papelito vote ----------
+// After round 4 everyone votes for their 3 favourite papelitos (not their own): 1st, 2nd, 3rd.
+// A 1st pick is worth 3, a 2nd 2 and a 3rd 1. The top 3 papelitos (ties share the place) give
+// 3 / 2 / 1 points to their author's team. Only then is the game checked for a tie.
+
+export const VOTE_MS = 60_000
+export const VOTE_PICKS = 3
+const PLACE_BONUS = [3, 2, 1]
+
+export interface Voting {
+  endsAt: number
+  /** playerId -> picked card ids, best first. */
+  votes: Record<string, string[]>
+}
+
+export interface BestPapelito {
+  place: 1 | 2 | 3
+  cardId: string
+  text: string
+  authorId: string
+  team: Team | null
+  /** Vote points it received (3 per 1st pick, 2 per 2nd, 1 per 3rd). */
+  votes: number
+  /** Points it gave its author's team. */
+  bonus: number
+}
+
+export interface VoteResult {
+  podium: BestPapelito[]
+  /** Points each team got from the vote. */
+  points: [number, number]
+}
+
+/** How many picks a player has to make: 3, or fewer if there aren't enough papelitos by others. */
+export function votePicksFor(s: { cards: Card[] }, playerId: string) {
+  return Math.min(VOTE_PICKS, s.cards.filter((c) => c.authorId !== playerId).length)
+}
+
+function closeVoting(s: State, rng: () => number) {
+  const tally: Record<string, number> = {}
+  for (const picks of Object.values(s.voting?.votes ?? {})) {
+    picks.forEach((id, i) => { tally[id] = (tally[id] ?? 0) + (VOTE_PICKS - i) })
+  }
+  const groups = [...new Set(Object.values(tally).filter((v) => v > 0))].sort((a, b) => b - a).slice(0, 3)
+  const podium: BestPapelito[] = []
+  const points: [number, number] = [0, 0]
+  groups.forEach((v, g) => {
+    for (const c of s.cards) {
+      if (tally[c.id] !== v) continue
+      const team = s.players.find((p) => p.id === c.authorId)?.team ?? null
+      const bonus = PLACE_BONUS[g]
+      if (team !== null) points[team] += bonus
+      podium.push({ place: (g + 1) as 1 | 2 | 3, cardId: c.id, text: c.text, authorId: c.authorId, team, votes: v, bonus })
+    }
+  })
+  s.voteResult = { podium, points }
+  s.scores = [s.scores[0] + points[0], s.scores[1] + points[1]]
+  s.voting = null
+  if (s.scores[0] === s.scores[1]) {
+    s.phase = "tiebreak"
+    s.tiebreak = newTiebreak(1, rng)
+  } else {
+    s.phase = "ended"
+  }
 }
 
 // ---------- tie-break ----------
@@ -195,6 +266,10 @@ export type Action =
   | { type: "tbTimeUp" }
   | { type: "tbResult" }
   | { type: "kick"; playerId: string }
+  | { type: "vote"; picks: string[] }
+  | { type: "unvote" }
+  | { type: "closeVoting" }
+  | { type: "voteTimeUp" }
 
 export interface Ctx {
   now: number
@@ -638,13 +713,11 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const roundDone = s.bowl.length === 0
       if (roundDone) {
         if (s.roundIndex >= s.rounds.length - 1) {
+          // Last round done: vote for the best papelitos before showing the winner.
           s.turn = null
-          if (s.scores[0] === s.scores[1]) {
-            s.phase = "tiebreak"
-            s.tiebreak = newTiebreak(1, rng)
-          } else {
-            s.phase = "ended"
-          }
+          s.phase = "voting"
+          s.voting = { endsAt: now + VOTE_MS, votes: {} }
+          s.voteResult = null
           break
         }
         s.roundIndex += 1
@@ -697,6 +770,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.tiebreakWinner = null
       s.tiebreakHistory = []
       s.recent = []
+      s.voting = null
+      s.voteResult = null
       s.phase = "writing"
       break
     }
@@ -840,6 +915,41 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       break
     }
 
+    case "vote": {
+      requirePhase(s, "voting")
+      if (!s.players.some((p) => p.id === actor)) fail("not_a_player")
+      const picks = Array.isArray(action.picks) ? action.picks.map(String) : []
+      if (picks.length !== votePicksFor(s, actor) || new Set(picks).size !== picks.length) fail("bad_vote")
+      for (const id of picks) {
+        const c = s.cards.find((x) => x.id === id)
+        if (!c) fail("bad_vote")
+        if (c!.authorId === actor) fail("own_papelito")
+      }
+      s.voting!.votes[actor] = picks
+      if (s.players.every((p) => s.voting!.votes[p.id])) closeVoting(s, rng)
+      break
+    }
+
+    case "unvote": {
+      requirePhase(s, "voting")
+      delete s.voting!.votes[actor]
+      break
+    }
+
+    case "closeVoting": {
+      requireHost(s, actor)
+      requirePhase(s, "voting")
+      closeVoting(s, rng)
+      break
+    }
+
+    case "voteTimeUp": {
+      if (s.phase !== "voting") break // idempotent: TV and phones may all report it
+      if (now < s.voting!.endsAt - LIMITS.timeUpToleranceMs) fail("too_early")
+      closeVoting(s, rng)
+      break
+    }
+
     default:
       fail("unknown_action")
   }
@@ -902,6 +1012,15 @@ export interface PublicView {
   }
   tiebreakWinner: Team | null
   tiebreakHistory: TiebreakResult[]
+  /** Best-papelito vote in progress: every papelito (with author) and who has voted. */
+  voting: null | {
+    endsAt: number
+    durationMs: number
+    papelitos: { id: string; text: string; authorId: string }[]
+    voted: string[]
+  }
+  /** Result of the vote (from the end of the vote on). */
+  voteResult: VoteResult | null
 }
 
 export interface PrivateView {
@@ -915,6 +1034,8 @@ export interface PrivateView {
   actions: number
   /** Tie-break: the word this player is acting out right now (mimer only, once started). */
   tbWord: string | null
+  /** Best-papelito vote: this player's picks, best first (null = not voted yet). */
+  myVote: string[] | null
   /** Tie-break: what this player wrote (writer only). */
   tbWritten: string | null
   /** Tie-break: true when the word being acted out right now is the one this player wrote. */
@@ -981,6 +1102,16 @@ export function publicView(s: State): PublicView {
       : null,
     tiebreakWinner: s.tiebreakWinner ?? null,
     tiebreakHistory: s.tiebreakHistory ?? [],
+    voting:
+      s.phase === "voting" && s.voting
+        ? {
+            endsAt: s.voting.endsAt,
+            durationMs: VOTE_MS,
+            papelitos: s.cards.map((c) => ({ id: c.id, text: c.text, authorId: c.authorId })),
+            voted: Object.keys(s.voting.votes),
+          }
+        : null,
+    voteResult: s.voteResult ?? null,
   }
 }
 
@@ -1014,6 +1145,7 @@ export function privateView(s: State, playerId: string): PrivateView {
     hand: mine ? s.turn!.hand.map(card) : [],
     upcoming: mine ? s.bowl.map(card) : [],
     actions: mine ? (s.turn!.actions ?? 0) : 0,
+    myVote: s.phase === "voting" ? (s.voting?.votes[playerId] ?? null) : null,
     ...tiebreakPrivate(s, playerId),
   }
 }

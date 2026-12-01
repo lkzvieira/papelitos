@@ -7,6 +7,7 @@ import { Avatar, Bowl } from "../ui/avatars"
 import { useKeepAwake } from "../ui/keepAwake"
 import { HowToPlayButton } from "../ui/HowToPlay"
 import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
+import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
 import {
   playerName,
   Scoreboard,
@@ -32,21 +33,23 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
   const awake = useKeepAwake()
   const tbTime = useTiebreakTime(pub, conn)
   useTiebreakTimeUp(conn, tbTime, true)
+  const voteTime = useVoteTime(pub, conn)
+  useVoteTimeUp(conn, voteTime, true)
 
   if (!pub) return <div className="tv center"><Bowl mood="sleepy" /><p>{dict(fallbackLang).connecting}</p></div>
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} />
+      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} voteTime={voteTime} />
     </LangContext.Provider>
   )
 }
 
 type Send = ReturnType<typeof useSend>["send"]
 
-function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
+function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTime }: {
   pub: PublicView; send: Send; busy: boolean; msLeft: number; joinUrl: string; error: string | null
-  awake: ReturnType<typeof useKeepAwake>; tbTime: ReturnType<typeof useTiebreakTime>
+  awake: ReturnType<typeof useKeepAwake>; tbTime: ReturnType<typeof useTiebreakTime>; voteTime: ReturnType<typeof useVoteTime>
 }) {
   const L = useT()
   const ROUNDS = useRounds()
@@ -87,6 +90,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
         {pub.phase === "turnReady" && !startKey && <TurnReady pub={pub} send={send} />}
         {pub.phase === "turnActive" && <TurnActive pub={pub} msLeft={msLeft} />}
         {pub.phase === "review" && <Review pub={pub} send={send} />}
+        {pub.phase === "voting" && pub.voting && <TvVoting pub={pub} send={send} time={voteTime} />}
         {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
         {pub.phase === "ended" && <Ended pub={pub} send={send} />}
       </main>

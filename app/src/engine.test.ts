@@ -222,6 +222,7 @@ describe("rounds", () => {
     const seen: string[] = []
     let guard = 0
     while (g.s.phase !== "ended" && guard++ < 50) {
+      if (g.s.phase === "voting") { g.act(TV, { type: "closeVoting" }); continue }
       seen.push(g.s.rounds[g.s.roundIndex])
       const p = emptyBowl(g, 100)
       g.act(p, { type: "confirmReview" })
@@ -242,6 +243,7 @@ describe("rounds", () => {
   it("play again keeps players and asks for new cards", () => {
     const g = setup()
     while (g.s.phase !== "ended") {
+      if (g.s.phase === "voting") { g.act(TV, { type: "closeVoting" }); continue }
       const p = emptyBowl(g, 100)
       g.act(p, { type: "confirmReview" })
     }
@@ -249,6 +251,86 @@ describe("rounds", () => {
     expect(g.s.phase).toBe("writing")
     expect(g.s.players.length).toBe(4)
     expect(g.s.cards.length).toBe(0)
+  })
+})
+
+describe("best-papelito vote", () => {
+  /** Plays the 4 rounds; team 0 ends up 1 point ahead unless `tie`. Stops at the vote. */
+  function toVote(tie = false) {
+    const g = setup()
+    while (g.s.phase !== "voting") {
+      const p = g.s.turn!.playerId
+      g.act(p, { type: "startTurn" })
+      while (g.s.phase === "turnActive") { g.ctx.now += 100; g.act(p, { type: "correct" }) }
+      g.act(p, { type: "confirmReview" })
+    }
+    g.s.scores = tie ? [16, 16] : [17, 16]
+    return g
+  }
+  const cardsBy = (g: ReturnType<typeof setup>, who: string) => g.s.cards.filter((c) => c.authorId === who).map((c) => c.id)
+  const teamOf = (g: ReturnType<typeof setup>, who: string) => g.s.players.find((p) => p.id === who)!.team!
+
+  it("starts after round 4, shows every papelito and checks the picks", () => {
+    const g = toVote()
+    const v = publicView(g.s).voting!
+    expect(v.papelitos.length).toBe(8)
+    expect(v.durationMs).toBe(60_000)
+    const [own] = cardsBy(g, "ana")
+    const others = g.s.cards.filter((c) => c.authorId !== "ana").map((c) => c.id)
+    expect(err(() => g.act("ana", { type: "vote", picks: [own, others[0], others[1]] }))).toBe("own_papelito")
+    expect(err(() => g.act("ana", { type: "vote", picks: [others[0], others[1]] }))).toBe("bad_vote")
+    expect(err(() => g.act("ana", { type: "vote", picks: [others[0], others[0], others[1]] }))).toBe("bad_vote")
+    g.act("ana", { type: "vote", picks: others.slice(0, 3) })
+    expect(publicView(g.s).voting!.voted).toEqual(["ana"])
+    expect(privateView(g.s, "ana").myVote).toEqual(others.slice(0, 3))
+    g.act("ana", { type: "unvote" })
+    expect(publicView(g.s).voting!.voted).toEqual([])
+  })
+
+  it("closes when everyone voted: 3/2/1 to the authors' teams, ties share the place", () => {
+    const g = toVote()
+    const [d0] = cardsBy(g, "duda"), [c0] = cardsBy(g, "caio"), [b0] = cardsBy(g, "bia"), [a0] = cardsBy(g, "ana")
+    // duda's card: 3+3+3 = 9 → 1st. caio's and bia's: tie for 2nd. ana's: 3rd.
+    g.act("ana", { type: "vote", picks: [d0, c0, b0] })
+    g.act("bia", { type: "vote", picks: [d0, c0, a0] })
+    g.act("caio", { type: "vote", picks: [d0, b0, a0] })
+    expect(g.s.phase).toBe("voting")
+    g.act("duda", { type: "vote", picks: [b0, c0, a0] })
+    // tally: d0 9, c0 2+2+2=6, b0 1+2+3=6, a0 1+1+1=3
+    const r = publicView(g.s).voteResult!
+    expect(r.podium.map((x) => [x.cardId, x.place, x.votes, x.bonus])).toEqual(
+      expect.arrayContaining([[d0, 1, 9, 3], [c0, 2, 6, 2], [b0, 2, 6, 2], [a0, 3, 3, 1]]),
+    )
+    expect(r.podium.length).toBe(4)
+    const pts: [number, number] = [0, 0]
+    pts[teamOf(g, "duda")] += 3; pts[teamOf(g, "caio")] += 2; pts[teamOf(g, "bia")] += 2; pts[teamOf(g, "ana")] += 1
+    expect(r.points).toEqual(pts)
+    expect(g.s.scores).toEqual([17 + pts[0], 16 + pts[1]])
+    expect(g.s.phase).toBe(g.s.scores[0] === g.s.scores[1] ? "tiebreak" : "ended")
+  })
+
+  it("the tie check happens after the vote", () => {
+    const g = toVote(true)
+    const t1 = g.s.players.filter((p) => p.team === 1).map((p) => p.id)
+    const t0 = g.s.players.filter((p) => p.team === 0).map((p) => p.id)
+    // Only team 0's voters vote, for a team 1 papelito → team 1 gets 3 and wins.
+    const target = cardsBy(g, t1[0])[0]
+    for (const v of t0) {
+      const rest = g.s.cards.filter((c) => c.authorId !== v && c.id !== target).map((c) => c.id)
+      g.act(v, { type: "vote", picks: [target, rest[0], rest[1]] })
+    }
+    g.act(TV, { type: "closeVoting" })
+    expect(g.s.phase).toBe("ended")
+    expect(g.s.scores[1]).toBeGreaterThan(g.s.scores[0])
+  })
+
+  it("a tie that the vote doesn't break goes to the tie-break; time-up closes the vote", () => {
+    const g = toVote(true)
+    expect(err(() => g.act(TV, { type: "voteTimeUp" }))).toBe("too_early")
+    g.ctx.now += 60_000
+    g.act(TV, { type: "voteTimeUp" })
+    expect(g.s.phase).toBe("tiebreak")
+    expect(publicView(g.s).voteResult).toEqual({ podium: [], points: [0, 0] })
   })
 })
 
@@ -374,6 +456,7 @@ describe("tie-break", () => {
     act(TV, { type: "startTeams" })
     act(TV, { type: "startGame" })
     while (s.phase !== "tiebreak" && s.phase !== "ended") {
+      if (s.phase === "voting") { act(TV, { type: "closeVoting" }); continue }
       const p = s.turn!.playerId
       act(p, { type: "startTurn" })
       while (s.phase === "turnActive") act(p, { type: "correct" })

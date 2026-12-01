@@ -533,3 +533,35 @@ a.btn { text-decoration: none; text-align: center; }
 .rs-gain { background: var(--paper); color: var(--ink); border: .12em solid var(--ink); border-radius: 999px; padding: .1em .8em; font-size: 1.2em; font-weight: 700; }
 .rs-lead { font-size: 1.3em; font-weight: 600; color: var(--paper); }
 @media (prefers-reduced-motion: reduce) { .pop-in, .rise-in, .round-intro, .round-score, .wiggle, .tick { animation: none; } }
+
+/* Best-papelito vote */
+.vote-tv { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: .8em; }
+.vote-count-row { display: flex; align-items: center; gap: .8em; }
+.tv .vote-count-row .timer { width: 3.6em; height: 3.6em; font-size: 1em; }
+.vote-head { text-align: center; color: var(--paper); }
+.vote-kicker { font-size: 1.2em; font-weight: 600; opacity: .9; }
+.vote-title { margin: .1em 0; font-size: 2.6em; line-height: 1.05; text-shadow: 0 .08em 0 var(--ink); }
+.vote-hint { font-size: 1em; opacity: .9; }
+.vote-cloud { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: .5em .6em; max-width: 60em; }
+.vote-word { background: var(--paper); padding: .2em .7em; font-size: 1.05em; font-weight: 600; border-radius: .6em; }
+.vote-foot { display: flex; flex-direction: column; align-items: center; gap: .5em; }
+.vote-count { color: var(--paper); font-weight: 600; font-size: 1.1em; }
+.vote-people { display: flex; flex-wrap: wrap; justify-content: center; gap: .6em; }
+.vote-person { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--paper); font-size: .8em; opacity: .55; }
+.vote-person.done { opacity: 1; }
+.tv .vote-person .avatar { width: 3.2em; height: 3.2em; }
+.vote-check { position: absolute; top: 0; right: -.2em; width: 1.4em; height: 1.4em; border-radius: 50%; background: #2ec4a0; color: #fff; border: .15em solid var(--ink); display: grid; place-items: center; font-weight: 700; font-size: .9em; }
+.vote-phone { width: 100%; gap: 10px; min-height: 0; flex: 1; }
+.vote-phone-top { display: flex; align-items: center; gap: 10px; }
+.vote-phone-top .timer { width: 64px; height: 64px; font-size: 18px; flex: none; }
+.vote-phone-title { margin: 0; color: var(--paper); font-size: 22px; line-height: 1.1; }
+.vote-phone .muted { margin: 4px 0 0; font-size: 14px; }
+.vote-list { flex: 1 1 auto; min-height: 90px; max-height: 38vh; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; padding: 2px; }
+.vote-chip { font: inherit; font-size: 17px; font-weight: 600; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.vote-chip.on { background: #ffd23f; box-shadow: 0 3px 0 var(--ink); }
+.vote-chip.mine { opacity: .4; cursor: default; text-decoration: line-through; }
+.vote-slots { display: grid; gap: 6px; width: 100%; }
+.vote-slot { background: var(--paper); display: flex; gap: 8px; align-items: center; padding: 6px 12px; font-size: 17px; }
+.vote-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vote-sent { gap: 12px; }
+.vote-big { font-size: 64px; }
