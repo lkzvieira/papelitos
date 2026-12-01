@@ -385,6 +385,12 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
 
 function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string; isHost: boolean; send: Send }) {
   const L = useT()
+  // Don't spoil the TV show: the result shows here after a while, or when you ask for it.
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setRevealed(true), 45_000)
+    return () => clearTimeout(t)
+  }, [])
   const me = pub.players.find((p) => p.id === meId)!
   const [a, b] = pub.scores
   const winner = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
@@ -396,6 +402,15 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
     ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [L.hotTurn] : []),
     ...(pub.roundStars ?? []).filter((r) => r.playerIds.includes(meId)).map((r) => `${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`),
   ]
+  if (!revealed) {
+    return (
+      <div className="stack center">
+        <Bowl size={120} mood="wow" />
+        <h2 className="title small">{L.lookAtTv}</h2>
+        <button className="btn clay" onClick={() => setRevealed(true)}>{L.seeMyResult}</button>
+      </div>
+    )
+  }
   return (
     <div className="stack center">
       <Bowl size={140} mood="wow" />

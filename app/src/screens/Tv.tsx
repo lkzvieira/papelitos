@@ -8,6 +8,7 @@ import { useKeepAwake } from "../ui/keepAwake"
 import { HowToPlayButton } from "../ui/HowToPlay"
 import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
+import { FinalScore } from "./FinalScore"
 import {
   playerName,
   Scoreboard,
@@ -61,6 +62,11 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTi
   const [scoreSeen, setScoreSeen] = useState<string | null>(null)
   const showScore = !!startKey && pub.roundIndex > 0 && scoreSeen !== startKey
   const showIntro = !!startKey && !showScore
+  // End of game: the animated final score plays once, then the awards.
+  const [finalSeen, setFinalSeen] = useState<number | null>(null)
+  const [sa, sb] = pub.scores
+  const winner: Team | null = sa === sb ? pub.tiebreakWinner : sa > sb ? 0 : 1
+  const showFinal = pub.phase === "ended" && winner !== null && finalSeen !== pub.game
   const bg = showScore ? "#5b4bc4" : inGame ? round.color : pub.phase === "tiebreak" ? "#e8505b" : "#5b4bc4"
   return (
     <div className="tv" style={{ ["--round" as any]: bg }}>
@@ -95,6 +101,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTi
         {pub.phase === "ended" && <Ended pub={pub} send={send} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
+      {showFinal && <FinalScore key={pub.game} pub={pub} winner={winner!} onDone={() => setFinalSeen(pub.game)} />}
       <Toast text={error} />
     </div>
   )
