@@ -301,8 +301,8 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   const hot = pub.hotTurns ?? []
   const hotPlayers = pub.players.filter((p) => hot.some((h) => h.playerId === p.id))
   return (
-    <div className="center stack">
-      <Bowl size={140} mood="wow" />
+    <div className="center stack ended">
+      <Bowl size={110} mood="wow" />
       <h1 className="title">
         {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
       </h1>
@@ -318,6 +318,20 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
           />
         )}
       </div>
+      {(pub.roundStars ?? []).length > 0 && (
+        <div className="awards small">
+          {pub.roundStars!.map((r) => (
+            <Award
+              key={r.round}
+              small
+              color={ROUNDS[r.round].color}
+              label={`${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`}
+              players={pub.players.filter((p) => r.playerIds.includes(p.id))}
+              detail={L.inRound(r.points)}
+            />
+          ))}
+        </div>
+      )}
       <div className="words">
         {(pub.allWords ?? []).map((w, i) => <span key={i} className="word clay">{w.text}</span>)}
       </div>
@@ -335,11 +349,13 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   )
 }
 
-function Award({ label, players, detail }: { label: string; players: PublicView["players"]; detail: string }) {
+function Award({ label, players, detail, small, color }: {
+  label: string; players: PublicView["players"]; detail: string; small?: boolean; color?: string
+}) {
   const L = useT()
   return (
-    <div className="award clay">
-      <div className="award-avatars">{players.map((p) => <Avatar key={p.id} id={p.avatar} size={72} bounce />)}</div>
+    <div className={`award clay ${small ? "small" : ""}`} style={color ? { background: color, color: "#fff" } : undefined}>
+      <div className="award-avatars">{players.map((p) => <Avatar key={p.id} id={p.avatar} size={small ? 48 : 72} bounce={!small} />)}</div>
       <div>
         <div className="award-label">{label}</div>
         <div className="award-name">{players.map((p) => p.name).join(L.and)}</div>

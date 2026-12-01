@@ -383,12 +383,24 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   const [a, b] = pub.scores
   const winner = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
   const won = winner !== null && me.team === winner
+  const ROUNDS = useRounds()
+  const best = Math.max(0, ...Object.values(pub.playerScores))
+  const myAwards = [
+    ...(best > 0 && pub.playerScores[meId] === best ? [`🏆 ${L.mvp}`] : []),
+    ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [L.hotTurn] : []),
+    ...(pub.roundStars ?? []).filter((r) => r.playerIds.includes(meId)).map((r) => `${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`),
+  ]
   return (
     <div className="stack center">
       <Bowl size={140} mood="wow" />
       <h1 className="title small">{winner === null ? L.tieShort : won ? L.youWon : L.youLost}</h1>
       <p className="big-hint">{L.yourPoints(pub.playerScores[meId] ?? 0)}</p>
-      {pub.hotTurns?.some((h) => h.playerId === meId) && <p className="hot-mine">{L.hotTurnMine}</p>}
+      {myAwards.length > 0 && (
+        <div className="my-awards">
+          <span className="my-awards-title">{L.yourAwards}</span>
+          {myAwards.map((t) => <span key={t} className="my-award">{t}</span>)}
+        </div>
+      )}
       <Scoreboard pub={pub} compact />
       {isHost && <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>}
     </div>

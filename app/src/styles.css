@@ -465,3 +465,17 @@ a.btn { text-decoration: none; text-align: center; }
 .award-name { font-size: 1.6em; font-weight: 700; line-height: 1.1; }
 .award-detail { font-size: .9em; }
 .hot-mine { margin: 0; background: var(--primary); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px; padding: 6px 16px; font-weight: 700; }
+.awards.small { gap: .6em; }
+.award.small { padding: .35em .8em; gap: .5em; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.tv .award.small .award-avatars .avatar { width: 2.3em; height: 2.3em; }
+.award.small .award-label { font-size: .75em; opacity: 1; }
+.award.small .award-name { font-size: 1.1em; }
+.award.small .award-detail { font-size: .75em; }
+.award-avatars { flex: none; }
+.tv .ended { gap: .7em; }
+.tv .ended .title { font-size: 2.4em; }
+.tv .ended .word { font-size: .85em; }
+.my-awards { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px;
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; box-shadow: 0 4px 0 var(--ink); }
+.my-awards-title { flex-basis: 100%; font-weight: 700; font-size: 15px; opacity: .75; }
+.my-award { background: var(--primary); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 15px; }

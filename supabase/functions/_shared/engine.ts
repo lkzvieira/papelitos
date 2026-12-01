@@ -882,6 +882,8 @@ export interface PublicView {
   allWords: { text: string; authorId: string }[] | null
   /** End of game: the turn(s) with the most points ("Turno mais quente"). Ties are all listed. */
   hotTurns: { playerId: string; points: number; round: RoundKey }[] | null
+  /** End of game: who scored the most in each round (ties listed; rounds with no points left out). */
+  roundStars: { round: RoundKey; playerIds: string[]; points: number }[] | null
   game: number
   tiebreak: null | {
     attempt: number
@@ -952,6 +954,7 @@ export function publicView(s: State): PublicView {
     },
     allWords: s.phase === "ended" ? s.cards.map((c) => ({ text: c.text, authorId: c.authorId })) : null,
     hotTurns: s.phase === "ended" ? hotTurns(s) : null,
+    roundStars: s.phase === "ended" ? roundStars(s) : null,
     game: s.game,
     tiebreak: s.tiebreak
       ? {
@@ -977,6 +980,17 @@ function hotTurns(s: State): { playerId: string; points: number; round: RoundKey
   return s.log
     .filter((l) => l.cardIds.length === best)
     .map((l) => ({ playerId: l.playerId, points: best, round: l.round }))
+}
+
+function roundStars(s: State): { round: RoundKey; playerIds: string[]; points: number }[] {
+  const out: { round: RoundKey; playerIds: string[]; points: number }[] = []
+  for (const round of s.rounds) {
+    const byPlayer: Record<string, number> = {}
+    for (const l of s.log) if (l.round === round) byPlayer[l.playerId] = (byPlayer[l.playerId] ?? 0) + l.cardIds.length
+    const best = Math.max(0, ...Object.values(byPlayer))
+    if (best > 0) out.push({ round, points: best, playerIds: Object.keys(byPlayer).filter((id) => byPlayer[id] === best) })
+  }
+  return out
 }
 
 export function privateView(s: State, playerId: string): PrivateView {

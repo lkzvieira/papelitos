@@ -212,6 +212,9 @@ describe("rounds", () => {
     const hot = publicView(g.s).hotTurns!
     expect(hot.every((h) => h.points === 8)).toBe(true)
     expect(hot.map((h) => h.round)).toEqual(["descrever", "mimica", "umaPalavra", "barulho"])
+    const stars = publicView(g.s).roundStars!
+    expect(stars.map((r) => r.round)).toEqual(["descrever", "mimica", "umaPalavra", "barulho"])
+    expect(stars.every((r) => r.points === 8 && r.playerIds.length === 1)).toBe(true)
   })
 
   it("play again keeps players and asks for new cards", () => {
