@@ -19,6 +19,7 @@ import {
 } from "../ui/common"
 import { LetterBanner, Stepper } from "./Tv"
 import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
+import { FoldedPaper } from "../ui/FoldedPaper"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -444,7 +445,7 @@ function ActiveHand({ pub, priv, send, msLeft }: { pub: PublicView; priv: Privat
     <div className="stack center play">
       <Timer ms={msLeft} total={t.durationMs} />
       <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
-      <div className="paper-card clay" key={current?.id}>{current?.text ?? "…"}</div>
+      {current ? <FoldedPaper key={current.id} text={current.text} /> : <div className="paper-card clay">…</div>}
       {parked && (
         <button className="parked clay" onClick={() => tap("swap")}>
           {L.swapTo} <b>{parked.text}</b>

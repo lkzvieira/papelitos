@@ -4,6 +4,7 @@ import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
 import { ding, playerName, Timer, useSend, useTeams } from "../ui/common"
+import { FoldedPaper } from "../ui/FoldedPaper"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -231,7 +232,7 @@ export function PhoneTiebreak({ pub, priv, meId, isHost, send, busy, time }: {
     return (
       <div className="stack center play">
         <Timer ms={time.msLeft} total={time.total} />
-        <div className="paper-card clay">{priv?.tbWord ?? "…"}</div>
+        {priv?.tbWord ? <FoldedPaper key={priv.tbWord} text={priv.tbWord} /> : <div className="paper-card clay">…</div>}
         <button className="btn clay primary giant" disabled={busy} onClick={() => send({ type: "tbGot" })}>{L.gotIt}</button>
       </div>
     )
