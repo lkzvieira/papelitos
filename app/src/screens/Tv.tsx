@@ -382,76 +382,130 @@ function Review({ pub, send }: { pub: PublicView; send: Send }) {
   )
 }
 
+type Slide =
+  | { kind: "award"; key: string; label: string; players: PublicView["players"]; detail: string; bg: string; ink: string }
+  | { kind: "podium"; key: string }
+  | { kind: "words"; key: string }
+
+/** End of game: the awards go by one at a time (carousel); the best papelitos, then all of them. */
 function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   const L = useT()
   const TEAMS = useTeams()
+  const ROUNDS = useRounds()
   const [a, b] = pub.scores
   const winner: Team | null = a === b ? pub.tiebreakWinner : a > b ? 0 : 1
   const best = Math.max(0, ...Object.values(pub.playerScores))
   const mvps = pub.players.filter((p) => best > 0 && pub.playerScores[p.id] === best)
-  const ROUNDS = useRounds()
   const hot = pub.hotTurns ?? []
-  const hotPlayers = pub.players.filter((p) => hot.some((h) => h.playerId === p.id))
+  const slides: Slide[] = []
+  if (mvps.length) slides.push({ kind: "award", key: "mvp", label: `🏆 ${L.mvp}`, players: mvps, detail: `${best} ${L.points}`, bg: "#fff8e7", ink: "#2b1d3a" })
+  if (hot.length) {
+    slides.push({
+      kind: "award", key: "hot", label: L.hotTurn, players: pub.players.filter((p) => hot.some((h) => h.playerId === p.id)),
+      detail: hot.length === 1 ? L.hotTurnDetail(hot[0].points, ROUNDS[hot[0].round].name) : L.hotTurnTimes(hot[0].points, hot.length),
+      bg: "#ff8a3d", ink: "#2b1d3a",
+    })
+  }
+  for (const r of pub.roundStars ?? []) {
+    slides.push({
+      kind: "award", key: `r-${r.round}`, label: `${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`,
+      players: pub.players.filter((p) => r.playerIds.includes(p.id)), detail: L.inRound(r.points), bg: ROUNDS[r.round].color, ink: "#fff",
+    })
+  }
+  if (pub.voteResult?.podium.length) slides.push({ kind: "podium", key: "podium" })
+  slides.push({ kind: "words", key: "words" })
+
+  const [i, setI] = useState(0)
+  const go = (n: number) => setI((n + slides.length) % slides.length)
+  useEffect(() => {
+    const t = setTimeout(() => go(i + 1), slides[i]?.kind === "words" ? 8000 : 4500)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [i, slides.length])
+  const cur = slides[Math.min(i, slides.length - 1)]
+
   return (
     <div className="center stack ended">
-      <Bowl size={110} mood="wow" />
       <h1 className="title">
         {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
       </h1>
-      <div className="awards">
-        {mvps.length > 0 && (
-          <Award label={`🏆 ${L.mvp}`} players={mvps} detail={`${best} ${L.points}`} />
-        )}
-        {hot.length > 0 && (
-          <Award
-            label={L.hotTurn}
-            players={hotPlayers}
-            detail={hot.length === 1 ? L.hotTurnDetail(hot[0].points, ROUNDS[hot[0].round].name) : L.hotTurnTimes(hot[0].points, hot.length)}
-          />
-        )}
-      </div>
-      {(pub.roundStars ?? []).length > 0 && (
-        <div className="awards small">
-          {pub.roundStars!.map((r) => (
-            <Award
-              key={r.round}
-              small
-              color={ROUNDS[r.round].color}
-              label={`${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`}
-              players={pub.players.filter((p) => r.playerIds.includes(p.id))}
-              detail={L.inRound(r.points)}
-            />
-          ))}
+      <div className="carousel">
+        <button className="car-arrow clay" aria-label={L.prevAward} onClick={() => go(i - 1)}>‹</button>
+        <div key={cur.key + i} className="car-slide pop-in">
+          {cur.kind === "award" && (
+            <div className="car-award clay" style={{ background: cur.bg, color: cur.ink }}>
+              <div className="car-avatars">{cur.players.map((p) => <Avatar key={p.id} id={p.avatar} size={160} bounce />)}</div>
+              <div className="car-text">
+                <div className="car-label">{cur.label}</div>
+                <div className="car-name">{cur.players.map((p) => p.name).join(L.and)}</div>
+                <div className="car-detail">{cur.detail}</div>
+              </div>
+            </div>
+          )}
+          {cur.kind === "podium" && <Podium pub={pub} />}
+          {cur.kind === "words" && (
+            <div className="car-words clay">
+              <div className="car-words-title">{L.allPapelitos}</div>
+              <div className="words">
+                {(pub.allWords ?? []).map((w, k) => <span key={k} className="word clay" style={{ transform: `rotate(${k % 2 ? 2 : -2}deg)` }}>{w.text}</span>)}
+                {pub.tiebreakHistory.flatMap((h) => h.runs).map((r, k) => (
+                  <span key={`tb${k}`} className="word clay" style={{ background: TEAMS[r.team].color, color: TEAMS[r.team].dark }}>
+                    {r.text} · {r.failed ? L.tbTimeOut : L.seconds(r.elapsedMs)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
-      <div className="words">
-        {(pub.allWords ?? []).map((w, i) => <span key={i} className="word clay">{w.text}</span>)}
+        <button className="car-arrow clay" aria-label={L.nextAward} onClick={() => go(i + 1)}>›</button>
       </div>
-      {pub.tiebreakHistory.length > 0 && (
-        <div className="words">
-          {pub.tiebreakHistory.flatMap((h) => h.runs).map((r, i) => (
-            <span key={`tb${i}`} className="word clay" style={{ background: TEAMS[r.team].color, color: TEAMS[r.team].dark }}>
-              {r.text} · {r.failed ? L.tbTimeOut : L.seconds(r.elapsedMs)}
-            </span>
-          ))}
-        </div>
-      )}
-      <button className="btn clay primary huge" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
+      <div className="car-dots">
+        {slides.map((s, k) => (
+          <button key={s.key} className={`car-dot ${k < i ? "past" : ""}`} aria-label={s.kind} onClick={() => go(k)}>
+            {k === i && <span key={i} className="car-bar" style={{ animationDuration: s.kind === "words" ? "8s" : "4.5s" }} />}
+          </button>
+        ))}
+      </div>
+      <button className="btn clay primary" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
     </div>
   )
 }
 
-function Award({ label, players, detail, small, color }: {
-  label: string; players: PublicView["players"]; detail: string; small?: boolean; color?: string
-}) {
+/** The best papelitos of the vote on a podium (2nd, 1st, 3rd), with who wrote them. */
+function Podium({ pub }: { pub: PublicView }) {
   const L = useT()
+  const TEAMS = useTeams()
+  const podium = pub.voteResult?.podium ?? []
+  const order = [2, 1, 3].filter((pl) => podium.some((p) => p.place === pl))
+  const heights: Record<number, string> = { 1: "6.6em", 2: "5.2em", 3: "4.3em" }
+  const medal: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" }
   return (
-    <div className={`award clay ${small ? "small" : ""}`} style={color ? { background: color, color: "#fff" } : undefined}>
-      <div className="award-avatars">{players.map((p) => <Avatar key={p.id} id={p.avatar} size={small ? 48 : 72} bounce={!small} />)}</div>
-      <div>
-        <div className="award-label">{label}</div>
-        <div className="award-name">{players.map((p) => p.name).join(L.and)}</div>
-        <div className="award-detail">{detail}</div>
+    <div className="podium">
+      <div className="podium-title clay">{L.bestPapelitos}</div>
+      <div className="podium-cols">
+        {order.map((pl) => {
+          const these = podium.filter((p) => p.place === pl)
+          return (
+            <div key={pl} className="podium-col">
+              {these.map((p, k) => {
+                const author = pub.players.find((x) => x.id === p.authorId)
+                return (
+                  <div key={p.cardId} className="podium-entry">
+                    <div className="podium-paper clay" style={{ transform: `rotate(${(pl + k) % 2 ? -2 : 2}deg)` }}>{p.text}</div>
+                    <div className="podium-author">
+                      {author && <Avatar id={author.avatar} size={40} />}
+                      {L.writtenBy(author?.name ?? "?", p.team !== null ? TEAMS[p.team].name : "?")}
+                    </div>
+                  </div>
+                )
+              })}
+              <div className="podium-step" style={{ height: heights[pl], background: pl === 1 ? "#ffd23f" : pl === 2 ? "#dfe3ea" : "#e8a86b" }}>
+                <div className="podium-medal">{medal[pl]}</div>
+                <div className="podium-pts">{L.votePts(these[0].votes)}</div>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

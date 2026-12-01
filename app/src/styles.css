@@ -565,3 +565,34 @@ a.btn { text-decoration: none; text-align: center; }
 .vote-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vote-sent { gap: 12px; }
 .vote-big { font-size: 64px; }
+
+/* End of game: awards carousel (TV) */
+.carousel { display: flex; align-items: center; gap: 1.2em; width: 100%; justify-content: center; flex: 1; min-height: 0; }
+.car-arrow { width: 2.6em; height: 2.6em; border-radius: 50%; background: var(--paper); font: inherit; font-size: 1.4em; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; flex: none; line-height: 1; }
+.car-slide { width: min(46em, 74vw); display: grid; place-items: center; }
+.car-award { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 1.4em; padding: 1.4em 2em; border-radius: 1.4em; min-height: 13em; }
+.car-avatars { display: flex; flex: none; }
+.tv .car-avatars .avatar { width: 7em; height: 7em; }
+.car-text { display: flex; flex-direction: column; gap: .2em; min-width: 0; text-align: left; }
+.car-label { font-size: 1.6em; font-weight: 600; }
+.car-name { font-size: 4.2em; font-weight: 700; line-height: 1; overflow-wrap: anywhere; }
+.car-detail { font-size: 1.3em; }
+.car-words { width: 100%; box-sizing: border-box; background: var(--paper); padding: 1em 1.4em; border-radius: 1.4em; display: flex; flex-direction: column; align-items: center; gap: .7em; }
+.car-words-title { font-size: 1.5em; font-weight: 700; }
+.car-words .word { background: #ffd23f; }
+.car-dots { display: flex; gap: .5em; }
+.car-dot { width: 2.6em; height: .7em; padding: 0; border: .12em solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; cursor: pointer; }
+.car-dot.past { background: #ffd23f; }
+@keyframes carBar { from { width: 0; } to { width: 100%; } }
+.car-bar { display: block; height: 100%; background: #ffd23f; animation: carBar linear forwards; }
+.podium { display: flex; flex-direction: column; align-items: center; gap: .8em; width: 100%; }
+.podium-title { background: var(--paper); font-size: 1.5em; font-weight: 700; padding: .25em 1.1em; border-radius: 999px; }
+.podium-cols { display: flex; align-items: flex-end; gap: .9em; }
+.podium-col { width: 10.5em; display: flex; flex-direction: column; align-items: center; gap: .5em; }
+.podium-entry { display: flex; flex-direction: column; align-items: center; gap: .3em; }
+.podium-paper { background: var(--paper); font-size: 1.4em; font-weight: 700; padding: .5em .8em; text-align: center; line-height: 1.1; border-radius: .6em; }
+.podium-author { display: flex; align-items: center; gap: .35em; color: var(--paper); font-size: .75em; font-weight: 600; text-align: left; line-height: 1.15; }
+.tv .podium-author .avatar { width: 2em; height: 2em; flex: none; }
+.podium-step { width: 100%; border: .2em solid var(--ink); border-bottom: 0; border-radius: .8em .8em 0 0; display: flex; flex-direction: column; align-items: center; padding-top: .4em; box-sizing: border-box; }
+.podium-medal { font-size: 2.6em; line-height: 1; }
+.podium-pts { font-size: .8em; font-weight: 600; text-align: center; }
