@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
@@ -51,7 +52,13 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
   const ROUNDS = useRounds()
   const round = ROUNDS[pub.rounds[pub.roundIndex]]
   const inGame = ["turnReady", "turnActive", "review"].includes(pub.phase)
-  const bg = inGame ? round.color : pub.phase === "tiebreak" ? "#e8505b" : "#5b4bc4"
+  // A round is starting: first the scoreboard of the round that just ended (from round 2 on),
+  // then the intro of the new round, which stays until the player taps Start.
+  const startKey = pub.phase === "turnReady" && pub.turnsThisRound === 0 ? `${pub.game}-${pub.roundIndex}` : null
+  const [scoreSeen, setScoreSeen] = useState<string | null>(null)
+  const showScore = !!startKey && pub.roundIndex > 0 && scoreSeen !== startKey
+  const showIntro = !!startKey && !showScore
+  const bg = showScore ? "#5b4bc4" : inGame ? round.color : pub.phase === "tiebreak" ? "#e8505b" : "#5b4bc4"
   return (
     <div className="tv" style={{ ["--round" as any]: bg }}>
       <header className="tv-top">
@@ -69,13 +76,15 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime }: {
         ) : (
           <button className="awake-chip off" autoFocus onClick={awake.retry}>💤 {L.tapKeepAwake}</button>
         )}
-        {(inGame || pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
+        {(pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
       </header>
       <main className="tv-main">
         {pub.phase === "lobby" && <Lobby pub={pub} joinUrl={joinUrl} send={send} busy={busy} />}
         {pub.phase === "writing" && <Writing pub={pub} send={send} busy={busy} />}
         {pub.phase === "teams" && <Teams pub={pub} send={send} busy={busy} />}
-        {pub.phase === "turnReady" && <TurnReady pub={pub} send={send} />}
+        {showScore && <RoundScore key={startKey} pub={pub} onDone={() => setScoreSeen(startKey)} />}
+        {showIntro && <RoundIntro key={startKey} pub={pub} send={send} />}
+        {pub.phase === "turnReady" && !startKey && <TurnReady pub={pub} send={send} />}
         {pub.phase === "turnActive" && <TurnActive pub={pub} msLeft={msLeft} />}
         {pub.phase === "review" && <Review pub={pub} send={send} />}
         {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
@@ -216,6 +225,78 @@ function RoundCard({ pub }: { pub: PublicView }) {
         <div className="round-name">{r.name}</div>
         <div className="round-rule">{r.rule}</div>
       </div>
+    </div>
+  )
+}
+
+/** Full-screen intro of a round: its icon, name and rule, and who starts. Stays until Start. */
+function RoundIntro({ pub, send }: { pub: PublicView; send: Send }) {
+  const L = useT()
+  const r = useRounds()[pub.rounds[pub.roundIndex]]
+  const t = pub.turn!
+  const p = pub.players.find((x) => x.id === t.playerId)!
+  return (
+    <div className="round-intro">
+      <div className="ri-label pop-in">{L.roundOf(pub.roundIndex + 1, pub.rounds.length)}</div>
+      <div className="ri-icon pop-in"><span className="wiggle">{r.icon}</span></div>
+      <h1 className="ri-name pop-in">{r.name}</h1>
+      <div className="ri-rule clay pop-in">{r.rule}</div>
+      <div className="ri-who">
+        {t.carriedOver ? L.carried(p.name, Math.round(t.durationMs / 1000)) : <>{L.whoStarts} <b>{p.name}</b> · {L.tapStart}</>}
+      </div>
+      <div className="row host-row">
+        <button className="btn small" onClick={() => send({ type: "hostSkipPlayer" })}>{L.skipPlayer}</button>
+        <button className="btn small" onClick={() => send({ type: "hostPassTurn" })}>{L.passTurn}</button>
+      </div>
+    </div>
+  )
+}
+
+/** Between rounds: the scoreboard counts up the points of the round that just ended. */
+function RoundScore({ pub, onDone }: { pub: PublicView; onDone: () => void }) {
+  const L = useT()
+  const TEAMS = useTeams()
+  const ended = pub.roundIndex - 1
+  const r = useRounds()[pub.rounds[ended]]
+  const gains = pub.roundScores?.[ended] ?? [0, 0]
+  const before: [number, number] = [0, 0]
+  for (const x of (pub.roundScores ?? []).slice(0, ended)) { before[0] += x[0]; before[1] += x[1] }
+  const target: [number, number] = [before[0] + gains[0], before[1] + gains[1]]
+  const [shown, setShown] = useState(before)
+  const [beat, setBeat] = useState(false)
+  const done = useRef(onDone)
+  done.current = onDone
+  useEffect(() => {
+    let cur = before.slice() as [number, number]
+    let timer = window.setTimeout(function step() {
+      const next: [number, number] = [Math.min(cur[0] + 1, target[0]), Math.min(cur[1] + 1, target[1])]
+      if (next[0] === cur[0] && next[1] === cur[1]) {
+        timer = window.setTimeout(() => done.current(), 2200)
+        return
+      }
+      cur = next
+      setShown(next)
+      setBeat((b) => !b)
+      timer = window.setTimeout(step, 110)
+    }, 1100)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [a, b] = shown
+  const lead = a === b ? L.allTied : L.ahead(TEAMS[a > b ? 0 : 1].name, Math.abs(a - b))
+  return (
+    <div className="round-score">
+      <div className="rs-head clay pop-in"><span>{r.icon}</span> {L.roundOver(ended + 1)}</div>
+      <div className="rs-teams rise-in">
+        {([0, 1] as Team[]).map((k) => (
+          <div key={k} className="rs-team clay" style={{ background: TEAMS[k].color, color: TEAMS[k].dark }}>
+            <div className="rs-name">{TEAMS[k].name}</div>
+            <div key={beat ? "a" : "b"} className="rs-num tick">{shown[k]}</div>
+            <div className="rs-gain">+{gains[k]} {L.thisRound}</div>
+          </div>
+        ))}
+      </div>
+      <div className="rs-lead">{lead}</div>
     </div>
   )
 }

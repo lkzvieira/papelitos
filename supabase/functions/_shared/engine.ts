@@ -884,6 +884,10 @@ export interface PublicView {
   hotTurns: { playerId: string; points: number; round: RoundKey }[] | null
   /** End of game: who scored the most in each round (ties listed; rounds with no points left out). */
   roundStars: { round: RoundKey; playerIds: string[]; points: number }[] | null
+  /** Points each team scored in each round played so far (index = round index). */
+  roundScores: [number, number][]
+  /** Turns already finished in the current round (0 = the round is just starting). */
+  turnsThisRound: number
   game: number
   tiebreak: null | {
     attempt: number
@@ -955,6 +959,12 @@ export function publicView(s: State): PublicView {
     allWords: s.phase === "ended" ? s.cards.map((c) => ({ text: c.text, authorId: c.authorId })) : null,
     hotTurns: s.phase === "ended" ? hotTurns(s) : null,
     roundStars: s.phase === "ended" ? roundStars(s) : null,
+    roundScores: s.rounds.slice(0, s.roundIndex + 1).map((r) => {
+      const t: [number, number] = [0, 0]
+      for (const l of s.log) if (l.round === r) t[l.team] += l.cardIds.length
+      return t
+    }),
+    turnsThisRound: s.log.filter((l) => l.round === s.rounds[s.roundIndex]).length,
     game: s.game,
     tiebreak: s.tiebreak
       ? {

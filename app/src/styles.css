@@ -506,3 +506,30 @@ a.btn { text-decoration: none; text-align: center; }
   display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; box-shadow: 0 4px 0 var(--ink); }
 .my-awards-title { flex-basis: 100%; font-weight: 700; font-size: 15px; opacity: .75; }
 .my-award { background: var(--primary); border: 2px solid var(--ink); border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 15px; }
+
+/* Round intro and between-rounds scoreboard (TV) */
+@keyframes popIn { 0% { transform: scale(.6) rotate(-6deg); opacity: 0; } 65% { transform: scale(1.05) rotate(1deg); opacity: 1; } 100% { transform: none; } }
+@keyframes riseIn { from { transform: translateY(40vh); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wipeIn { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(80% at 50% 50%); } }
+@keyframes wiggleIcon { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes tickNum { from { transform: scale(1.14); } to { transform: none; } }
+.pop-in { animation: popIn .55s cubic-bezier(.2,.9,.3,1.2) both; }
+.rise-in { animation: riseIn .6s cubic-bezier(.2,.9,.3,1.1) both; }
+.wiggle { display: inline-block; animation: wiggleIcon 1.6s ease-in-out infinite; }
+.tick { animation: tickNum .12s ease-out; }
+.round-intro, .round-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9em; text-align: center; animation: wipeIn .6s ease-in both; width: 100%; }
+.ri-label { font-size: 1.6em; font-weight: 700; color: var(--paper); letter-spacing: .14em; text-shadow: 0 .1em 0 var(--ink); }
+.ri-icon { width: 9em; height: 9em; border-radius: 50%; background: var(--paper); border: .25em solid var(--ink); box-shadow: 0 .4em 0 var(--ink); display: grid; place-items: center; font-size: min(1em, 2.2vh); }
+.ri-icon .wiggle { font-size: 5em; line-height: 1; }
+.ri-name { margin: 0; font-size: 5em; font-weight: 700; color: var(--paper); line-height: 1; text-shadow: 0 .06em 0 var(--ink), .04em 0 0 var(--ink), -.04em 0 0 var(--ink), 0 -.04em 0 var(--ink); }
+.ri-rule { background: var(--paper); font-size: 1.7em; font-weight: 600; padding: .4em 1.2em; max-width: 30em; }
+.ri-who { font-size: 1.2em; font-weight: 600; color: var(--paper); }
+.round-intro .host-row { opacity: .8; }
+.rs-head { background: var(--paper); font-size: 2.2em; font-weight: 700; padding: .25em 1.1em; border-radius: 999px; display: flex; gap: .5em; align-items: center; }
+.rs-teams { display: flex; gap: 2em; }
+.rs-team { width: 15em; padding: .8em 1em; display: flex; flex-direction: column; align-items: center; border-radius: 1.2em; }
+.rs-name { font-size: 1.5em; font-weight: 700; }
+.rs-num { font-size: 8em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.rs-gain { background: var(--paper); color: var(--ink); border: .12em solid var(--ink); border-radius: 999px; padding: .1em .8em; font-size: 1.2em; font-weight: 700; }
+.rs-lead { font-size: 1.3em; font-weight: 600; color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .pop-in, .rise-in, .round-intro, .round-score, .wiggle, .tick { animation: none; } }

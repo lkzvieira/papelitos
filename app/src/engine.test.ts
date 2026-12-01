@@ -195,6 +195,28 @@ describe("rounds", () => {
     expect(g.s.bowl.length).toBe(8)
   })
 
+  it("reports points per round and whether the round is just starting", () => {
+    const g = setup()
+    expect(publicView(g.s).turnsThisRound).toBe(0)
+    expect(publicView(g.s).roundScores).toEqual([[0, 0]])
+    // Team 0 gets 3 cards, then time runs out.
+    let p = g.s.turn!.playerId
+    g.act(p, { type: "startTurn" })
+    for (let i = 0; i < 3; i++) g.act(p, { type: "correct" })
+    g.ctx.now += 61_000
+    g.act(p, { type: "timeUp" })
+    g.act(p, { type: "confirmReview" })
+    expect(publicView(g.s).turnsThisRound).toBe(1)
+    expect(publicView(g.s).roundScores).toEqual([[3, 0]])
+    // Team 1 empties the bowl: round 2 starts fresh.
+    p = emptyBowl(g, 60_000 / 6)
+    g.act(p, { type: "confirmReview" })
+    const v = publicView(g.s)
+    expect(v.roundIndex).toBe(1)
+    expect(v.turnsThisRound).toBe(0)
+    expect(v.roundScores).toEqual([[3, 5], [0, 0]])
+  })
+
   it("plays all 4 rounds (including barulho) and ends", () => {
     const g = setup()
     const seen: string[] = []
