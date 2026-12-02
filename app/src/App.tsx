@@ -36,7 +36,7 @@ function NotFound({ code }: { code: string }) {
   return (
     <div className="not-found">
       <div className="nf-brand">
-        <Bowl size={140} mood="sleepy" />
+        <Bowl size={140} mood="lost" />
         <h1 className="title logo">Papelitos</h1>
       </div>
       <div className="nf-text">

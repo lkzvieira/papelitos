@@ -136,15 +136,22 @@ export function Avatar({ id, size = 56, bounce = false }: { id: string; size?: n
   )
 }
 
-export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "happy" | "wow" | "sleepy" }) {
+export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "happy" | "wow" | "sleepy" | "lost" }) {
+  // "lost": grey, X eyes and a small scared mouth (the room wasn't found).
+  const lost = mood === "lost"
   return (
     <svg viewBox="0 0 160 110" width={size} height={(size * 110) / 160} role="img" aria-label="Tigela" className="bowl">
       <rect x="52" y="10" width="28" height="24" rx="5" fill="#fff8e7" stroke={INK} strokeWidth="4" transform="rotate(-14 66 22)" />
       <rect x="82" y="6" width="28" height="24" rx="5" fill="#fff8e7" stroke={INK} strokeWidth="4" transform="rotate(12 96 18)" />
-      <path d="M8 36 H152 Q146 104 80 104 Q14 104 8 36Z" fill="#4cc9f0" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <path d="M8 36 H152 Q146 104 80 104 Q14 104 8 36Z" fill={lost ? "#a7a9b4" : "#4cc9f0"} stroke={INK} strokeWidth="6" strokeLinejoin="round" />
       <path d="M8 36 H152" stroke={INK} strokeWidth="6" />
       <ellipse cx="38" cy="58" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 38 58)" />
-      {mood === "sleepy" ? (
+      {lost ? (
+        <>
+          <path d="M57 57 L71 71 M71 57 L57 71 M89 57 L103 71 M103 57 L89 71" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
+          <ellipse cx="80" cy="87" rx="6" ry="7" fill={INK} />
+        </>
+      ) : mood === "sleepy" ? (
         <>
           <path d="M56 64 q8 6 16 0 M88 64 q8 6 16 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
           <path d="M72 84 q8 -4 16 0" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
