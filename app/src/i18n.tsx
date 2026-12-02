@@ -3,6 +3,7 @@ import type { Lang, RoundKey } from "../../supabase/functions/_shared/engine"
 
 const pt = {
   connecting: "Conectando…",
+  connectingTo: (code: string) => `Conectando à sala ${code}`,
   room: "Sala",
   tagline: "Descrever, mímica, uma palavra e barulho.",
   language: "Idioma",
@@ -32,7 +33,8 @@ const pt = {
   tryDemo: "Testar a demo (tudo nesta tela)",
   tryDemoShort: "🧪 Testar a demo",
   notFoundTitle: "Partida não encontrada",
-  notFoundHint: (code: string) => `Não tem nenhuma sala ${code} rolando agora. Confira o código.`,
+  notFoundHint: (code: string) => `Não tem nenhuma sala ${code} rolando agora.`,
+  checkCode: "Confira novamente o código.",
   backIn: (s: number) => `Retornando para a tela principal em ${s}…`,
   backHome: "Voltar para o início",
   rankingButton: "📊 Ranking",
@@ -249,6 +251,7 @@ type Dict = typeof pt
 
 const en: Dict = {
   connecting: "Connecting…",
+  connectingTo: (code: string) => `Connecting to room ${code}`,
   room: "Room",
   tagline: "Describe, charades, one word and noises.",
   language: "Language",
@@ -277,7 +280,8 @@ const en: Dict = {
   tryDemo: "Try the demo (all on this screen)",
   tryDemoShort: "🧪 Try the demo",
   notFoundTitle: "Game not found",
-  notFoundHint: (code: string) => `There's no room ${code} running right now. Check the code.`,
+  notFoundHint: (code: string) => `There's no room ${code} running right now.`,
+  checkCode: "Check the code again.",
   backIn: (s: number) => `Back to the start screen in ${s}…`,
   backHome: "Back to the start",
   rankingButton: "📊 Ranking",

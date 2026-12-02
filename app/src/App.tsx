@@ -10,6 +10,7 @@ import { TvScreen } from "./screens/Tv"
 import { Bowl } from "./ui/avatars"
 import { errorCode } from "./ui/common"
 import { RankingPage } from "./screens/RankingPage"
+import { Connecting } from "./ui/Connecting"
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -42,6 +43,7 @@ function NotFound({ code }: { code: string }) {
       <div className="nf-text">
         <h2>{L.notFoundTitle}</h2>
         <p>{L.notFoundHint(code)}</p>
+        <p className="nf-check">{L.checkCode}</p>
       </div>
       <div className="nf-back">
         <p className="muted">{L.backIn(Math.max(left, 1))}</p>
@@ -67,7 +69,7 @@ function Online({ code, kind, lang }: { code: string; kind: "tv" | "play"; lang:
         <a className="btn clay" href="#/">{L.back}</a>
       </div>
     )
-  if (!conn) return <div className="home"><Bowl mood="sleepy" /><p>{L.connecting}</p></div>
+  if (!conn) return <Connecting code={code} />
   const joinUrl = `${location.origin}${location.pathname}#/play/${code}`
   return kind === "tv" ? (
     <TvScreen conn={conn} joinUrl={joinUrl} fallbackLang={lang} />
