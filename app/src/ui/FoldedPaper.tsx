@@ -1,34 +1,44 @@
 /**
- * A papelito folded in four. It arrives folded, waits a beat, then opens in two folds
- * (right half, then bottom half) to show the word. Give it a new `key` for each new card
- * so the unfold plays again.
+ * A papelito folded in four, in CSS 3D. It arrives folded (a quarter of the sheet, nothing written
+ * outside), the bottom half swings down, then the right half swings open: both folds take the same
+ * time, at one steady pace, with light and shadow following the angle. Give it a new `key` for
+ * each new card so it plays again.
  *
- * The paper is cut into four quadrants that each show their quarter of the full sheet.
- * Folded, the backs of the flaps are on top, so nothing written shows until it opens.
+ * `fromBowl`: the papelito was just thrown by the bowl and is already in place, so it skips the
+ * arrival and starts opening right away.
  */
-export function FoldedPaper({ text, seconds = 0.4 }: { text: string; seconds?: number }) {
-  const quarter = (left: string, top: string) => (
-    <div className="fold-face">
-      <div className="fold-sheet" style={{ left, top }}>{text}</div>
+export function FoldedPaper({ text, seconds = 0.4, fromBowl = false }: { text: string; seconds?: number; fromBowl?: boolean }) {
+  // A face shows its piece of the whole sheet; x/y = where the piece sits on the sheet (0, .5, .75).
+  const face = (x: number, y: number, shade?: string) => (
+    <div className="fp-face">
+      <div className="fp-sheet" style={{ left: `calc(var(--w) * ${-x})`, top: `calc(var(--h) * ${-y})` }}>{text}</div>
+      {shade && <div className={`fp-sh ${shade}`} />}
     </div>
   )
-  const back = <div className="fold-face fold-back"><div className="fold-plain" /></div>
+  const back = (shade: string) => (
+    <div className="fp-face fp-back"><div className="fp-plain" /><div className={`fp-sh ${shade}`} /></div>
+  )
   return (
     <div className="fold-box">
-    <div className="fold-wrap">
-      <div className="fold-persp">
-        <div className="fold-card" style={{ ["--d" as string]: `${seconds}s` }} aria-label={text} role="img">
-          <div className="fold-row">
-            <div className="fold-q" style={{ left: 0 }}>{quarter("0", "0")}</div>
-            <div className="fold-q fold-r">{quarter("-100%", "0")}{back}</div>
-          </div>
-          <div className="fold-row fold-bottom">
-            <div className="fold-q" style={{ left: 0 }}>{quarter("0", "-100%")}{back}</div>
-            <div className="fold-q fold-r">{quarter("-100%", "-100%")}{back}</div>
+      <div className="fold-wrap">
+        <div className="fp-persp">
+          <div className={`fp-card ${fromBowl ? "fp-in" : ""}`} style={{ ["--d" as string]: `${seconds}s` }} role="img" aria-label={text}>
+            <div className="fp-top">
+              <div className="fp-q">{face(0, 0)}</div>
+              <div className="fp-q fp-r">{face(0.5, 0, "fp-shY")}{back("fp-shY")}</div>
+              <div className="fp-cast" />
+            </div>
+            <div className="fp-strip fp-s1">
+              <div className="fp-q">{face(0, 0.5, "fp-shX")}{back("fp-shX")}</div>
+              <div className="fp-q fp-r">{face(0.5, 0.5, "fp-shY")}{back("fp-shY")}</div>
+              <div className="fp-strip fp-s2">
+                <div className="fp-q">{face(0, 0.75, "fp-shX")}{back("fp-shX")}</div>
+                <div className="fp-q fp-r">{face(0.5, 0.75, "fp-shY")}{back("fp-shY")}</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
     </div>
   )
 }

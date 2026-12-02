@@ -234,6 +234,13 @@ export interface TiebreakResult {
   winner: Team | null
 }
 
+/**
+ * When a turn starts the phone plays the bowl's intro ("Ok, ready? 3, 2, 1", throws the papelito,
+ * it opens, "GO!"). The clock only starts once the word is on screen: startedAt is this far ahead,
+ * and taps before it are refused.
+ */
+export const TURN_INTRO_MS = 5100
+
 /** How many cards at the top of the bowl must be ones nobody saw in the previous turn. */
 export const FRESH_ON_TOP = 3
 
@@ -624,8 +631,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnReady")
       requireActive(s, actor)
       const t = s.turn!
-      t.startedAt = now
-      t.endsAt = now + t.durationMs
+      t.startedAt = now + TURN_INTRO_MS
+      t.endsAt = t.startedAt + t.durationMs
       shuffleForTurn(s, rng)
       const first = draw(s)
       if (first) t.hand = [first]
@@ -637,6 +644,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
         endTurn(s, "time", now, rng)
         break
@@ -658,6 +666,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
         endTurn(s, "time", now, rng)
         break
@@ -674,6 +683,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.hand.length !== 2) fail("nothing_to_swap")
       t.hand = [t.hand[1], t.hand[0]]
       t.actions = (t.actions ?? 0) + 1

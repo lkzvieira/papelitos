@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { applyHand, firstLetter, LIMITS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { applyHand, firstLetter, LIMITS, TURN_INTRO_MS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
@@ -20,6 +20,7 @@ import {
 import { LetterBanner, Stepper } from "./Tv"
 import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { FoldedPaper } from "../ui/FoldedPaper"
+import { BOWL_SCENE_MS, BowlGo, BowlIntro } from "../ui/BowlIntro"
 import { PhoneVoting, useVoteTime } from "./Vote"
 
 type Send = ReturnType<typeof useSend>["send"]
@@ -59,13 +60,13 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} error={error} tbTime={tbTime} voteTime={voteTime} suggest={conn.suggest} />
+      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} serverNow={Date.now() + conn.offset()} error={error} tbTime={tbTime} voteTime={voteTime} suggest={conn.suggest} />
     </LangContext.Provider>
   )
 }
 
-function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, voteTime, suggest }: {
-  pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; error: string | null
+function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTime, voteTime, suggest }: {
+  pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; serverNow: number; error: string | null
   tbTime: ReturnType<typeof useTiebreakTime>
   voteTime: ReturnType<typeof useVoteTime>
   suggest: GameConn["suggest"]
@@ -86,7 +87,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, error, tbTime, voteTim
     body = <PhoneVoting pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} time={voteTime} />
   else if (pub.phase === "tiebreak")
     body = <PhoneTiebreak pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} time={tbTime} />
-  else body = <PlayPhone pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} msLeft={msLeft} />
+  else body = <PlayPhone pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} msLeft={msLeft} serverNow={serverNow} />
 
   return (
     <div className="phone" style={{ ["--team" as any]: color }}>
@@ -298,8 +299,8 @@ function TeamsPhone({ pub, isHost, send, busy, meTeam }: { pub: PublicView; isHo
   )
 }
 
-function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
-  pub: PublicView; priv: PrivateView | null; meId: string; isHost: boolean; send: Send; busy: boolean; msLeft: number
+function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
+  pub: PublicView; priv: PrivateView | null; meId: string; isHost: boolean; send: Send; busy: boolean; msLeft: number; serverNow: number
 }) {
   const L = useT()
   const round = useRounds()[pub.rounds[pub.roundIndex]]
@@ -350,7 +351,7 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft }: {
         </div>
       )
     }
-    return <ActiveHand key={t.startedAt ?? 0} pub={pub} priv={priv} send={send} msLeft={msLeft} />
+    return <ActiveHand key={t.startedAt ?? 0} pub={pub} priv={priv} send={send} msLeft={msLeft} serverNow={serverNow} />
   }
 
   // review
@@ -433,7 +434,7 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
  * each tap updates the card immediately; the taps are sent to the server in order
  * in the background, and the server stays the referee.
  */
-function ActiveHand({ pub, priv, send, msLeft }: { pub: PublicView; priv: PrivateView | null; send: Send; msLeft: number }) {
+function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; priv: PrivateView | null; send: Send; msLeft: number; serverNow: number }) {
   const L = useT()
   const round = useRounds()[pub.rounds[pub.roundIndex]]
   const t = pub.turn!
@@ -448,8 +449,15 @@ function ActiveHand({ pub, priv, send, msLeft }: { pub: PublicView; priv: Privat
   for (const a of log.slice(priv?.actions ?? 0)) shown = applyHand(shown, a) ?? shown
   const guessed = Math.max(t.guessedCount, log.filter((a) => a === "correct").length)
 
+  // The bowl's intro runs before the clock starts (startedAt); taps only count from then.
+  const since = serverNow - ((t.startedAt ?? 0) - TURN_INTRO_MS)
+  const live = since >= TURN_INTRO_MS
+  const revealed = since >= BOWL_SCENE_MS
+  // Coming back to the screen in the middle of the intro: skip the scene, just wait for the word.
+  const [skipScene] = useState(() => since > 400)
+
   const tap = (a: HandAction) => {
-    if (!priv || !applyHand(shown, a)) return
+    if (!live || !priv || !applyHand(shown, a)) return
     navigator.vibrate?.(15)
     setLog((l) => [...l, a])
     chain.current = chain.current.then(async () => {
@@ -465,17 +473,29 @@ function ActiveHand({ pub, priv, send, msLeft }: { pub: PublicView; priv: Privat
     <div className="stack center play">
       <Timer ms={msLeft} total={t.durationMs} />
       <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
-      {current ? <FoldedPaper key={current.id} text={current.text} /> : <div className="paper-card clay">…</div>}
+      <div className="bi-stage">
+        {!revealed && !skipScene && <BowlIntro />}
+        {revealed && !skipScene && since < BOWL_SCENE_MS + 1300 && <BowlGo />}
+        {revealed && (
+          <div className="bi-card">
+            {current ? (
+              <FoldedPaper key={current.id} text={current.text} fromBowl={!skipScene && log.length === 0} />
+            ) : (
+              <div className="paper-card clay">…</div>
+            )}
+          </div>
+        )}
+      </div>
       {parked && (
         <button className="parked clay" onClick={() => tap("swap")}>
           {L.swapTo} <b>{parked.text}</b>
         </button>
       )}
       <div className="row actions">
-        <button className="btn clay" disabled={!!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
+        <button className="btn clay" disabled={!live || !!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
           {L.skip}
         </button>
-        <button className="btn clay primary giant" disabled={!current} onClick={() => tap("correct")}>
+        <button className="btn clay primary giant" disabled={!live || !current} onClick={() => tap("correct")}>
           {L.gotIt}
         </button>
       </div>

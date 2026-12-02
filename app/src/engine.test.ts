@@ -13,6 +13,7 @@ import {
   type Ctx,
   type State,
   type Team,
+  TURN_INTRO_MS,
 } from "../../supabase/functions/_shared/engine"
 
 function seeded(seed = 42) {
@@ -35,7 +36,12 @@ const P = ["ana", "bia", "caio", "duda"]
 function setup(cardsPerPlayer = 2, secondsPerTurn = 60) {
   const ctx = makeCtx()
   let s = createRoom("ABCD", TV, { cardsPerPlayer, secondsPerTurn }, ctx)
-  const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+  const act = (actor: string, a: Action) => {
+    s = apply(s, actor, a, ctx)
+    // Skip the bowl's intro: the clock starts TURN_INTRO_MS after "start".
+    if (a.type === "startTurn") ctx.now += TURN_INTRO_MS
+    return s
+  }
   for (const p of P) act(p, { type: "join", name: p, avatar: "coxinha" })
   act(TV, { type: "startWriting" })
   P.forEach((p, i) =>
@@ -254,6 +260,29 @@ describe("rounds", () => {
   })
 })
 
+describe("turn intro", () => {
+  it("the clock starts after the bowl's intro, and taps before it are refused", () => {
+    const ctx = makeCtx()
+    let s = createRoom("ABCD", TV, { cardsPerPlayer: 2 }, ctx)
+    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    for (const p of P) act(p, { type: "join", name: p, avatar: "x" })
+    act(TV, { type: "startWriting" })
+    P.forEach((p, i) => act(p, { type: "submitCards", texts: [`a${i}`, `b${i}`] }))
+    act(TV, { type: "startTeams" })
+    act(TV, { type: "startGame" })
+    const p = s.turn!.playerId
+    const t0 = ctx.now
+    act(p, { type: "startTurn" })
+    expect(s.turn!.startedAt).toBe(t0 + TURN_INTRO_MS)
+    expect(s.turn!.endsAt).toBe(t0 + TURN_INTRO_MS + 60_000)
+    expect(err(() => act(p, { type: "correct" }))).toBe("too_early")
+    expect(err(() => act(p, { type: "skip" }))).toBe("too_early")
+    ctx.now = t0 + TURN_INTRO_MS
+    act(p, { type: "correct" })
+    expect(s.turn!.guessed.length).toBe(1)
+  })
+})
+
 describe("best-papelito vote", () => {
   /** Plays the 4 rounds; team 0 ends up 1 point ahead unless `tie`. Stops at the vote. */
   function toVote(tie = false) {
@@ -449,7 +478,7 @@ describe("tie-break", () => {
   function tiedGame(players: string[]) {
     const ctx = makeCtx()
     let s = createRoom("ABCD", TV, { cardsPerPlayer: 1 }, ctx)
-    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    const act = (actor: string, a: Action) => { s = apply(s, actor, a, ctx); if (a.type === "startTurn") ctx.now += TURN_INTRO_MS; return s }
     for (const p of players) act(p, { type: "join", name: p, avatar: "coco" })
     act(TV, { type: "startWriting" })
     players.forEach((p, i) => act(p, { type: "submitCards", texts: [`w${i}`] }))
@@ -557,7 +586,7 @@ describe("letter mode", () => {
   function room(settings: Record<string, unknown>) {
     const ctx = makeCtx()
     let s = createRoom("ABCD", TV, settings, ctx)
-    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    const act = (actor: string, a: Action) => { s = apply(s, actor, a, ctx); if (a.type === "startTurn") ctx.now += TURN_INTRO_MS; return s }
     for (const p of P) act(p, { type: "join", name: p, avatar: "coxinha" })
     return { get s() { return s }, act }
   }

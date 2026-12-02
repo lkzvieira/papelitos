@@ -77,7 +77,8 @@ export function useTimeLeft(pub: PublicView | null, conn: GameConn | null) {
   }, [active])
   const t = pub?.turn
   if (!t) return 0
-  if (pub!.phase === "turnActive" && t.endsAt) return Math.max(0, t.endsAt - (Date.now() + (conn?.offset() ?? 0)))
+  // During the bowl's intro (before startedAt) the clock stays full.
+  if (pub!.phase === "turnActive" && t.endsAt) return Math.min(t.durationMs, Math.max(0, t.endsAt - (Date.now() + (conn?.offset() ?? 0))))
   if (pub!.phase === "turnReady") return t.durationMs
   return t.remainingMs
 }
