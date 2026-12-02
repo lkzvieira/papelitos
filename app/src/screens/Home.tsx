@@ -65,6 +65,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           <div className="home-row">
             <HowToPlayButton />
             <a className="btn small" href="#/demo">{L.tryDemoShort}</a>
+            <a className="btn small" href="#/ranking">{L.rankingButton}</a>
           </div>
         </div>
       )}

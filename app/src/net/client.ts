@@ -32,6 +32,58 @@ export interface GameConn {
   send(action: Action): Promise<void>
   /** "Me dá uma ideia": random suggestions in the room's language (and letter, in letter mode). */
   suggest(opts: SuggestOpts): Promise<string[]>
+  /** Word ranking for the end of the game: the top words plus where this game's papelitos stand. */
+  ranking(opts: RankingOpts): Promise<RankRow[]>
+}
+
+export interface RankingOpts {
+  lang: "pt" | "en" | null
+  search?: string
+  limit: number
+  /** Papelitos whose position we want even if they're not in the top. */
+  texts?: string[]
+}
+
+export interface RankRow {
+  rank: number
+  display: string
+  lang: "pt" | "en"
+  games: number
+  norm: string
+  inTop: boolean
+}
+
+/** Public word ranking from the global word bank (no room needed). */
+export async function fetchRanking(o: RankingOpts): Promise<RankRow[]> {
+  const { data, error } = await supabase().rpc("word_ranking", {
+    p_lang: o.lang, p_search: o.search ?? null, p_limit: o.limit, p_texts: o.texts ?? null,
+  })
+  if (error) throw new ClientError("ranking_failed")
+  return (data as { rank: number; display: string; lang: "pt" | "en"; games_count: number; norm: string; in_top: boolean }[]).map((r) => ({
+    rank: Number(r.rank), display: r.display, lang: r.lang, games: r.games_count, norm: r.norm, inTop: r.in_top,
+  }))
+}
+
+/** Demo: a made-up ranking from the suggestion list, with this game's papelitos mixed in. */
+export function rankingLocal(o: RankingOpts): RankRow[] {
+  const lang = o.lang ?? "pt"
+  const words = new Map<string, { display: string; games: number }>()
+  SUGGESTIONS[lang].slice(0, 60).forEach((s, i) => words.set(normalizeWord(s.text), { display: s.text, games: Math.max(1, 40 - Math.floor(i * 0.7)) }))
+  ;(o.texts ?? []).forEach((t, i) => {
+    const n = normalizeWord(t)
+    const w = words.get(n)
+    words.set(n, { display: w?.display ?? t, games: (w?.games ?? 0) + 1 + ((i * 7) % 23) })
+  })
+  const sorted = [...words.entries()].sort((a, b) => b[1].games - a[1].games)
+  const wanted = new Set((o.texts ?? []).map(normalizeWord))
+  const rows: RankRow[] = []
+  let rank = 0
+  sorted.forEach(([norm, w], i) => {
+    if (i === 0 || w.games !== sorted[i - 1][1].games) rank = i + 1
+    const inTop = i < o.limit
+    if (inTop || wanted.has(norm)) rows.push({ rank, display: w.display, lang, games: w.games, norm, inTop })
+  })
+  return rows
 }
 
 export interface SuggestOpts {
@@ -110,6 +162,7 @@ export class LocalHub {
       },
       send: async (a) => this.dispatch(actor, a),
       suggest: async (o) => suggestLocal(o, this.state.cards.map((c) => c.text)),
+      ranking: async (o) => rankingLocal(o),
     }
   }
 }
@@ -172,6 +225,7 @@ export async function connectOnline(code: string): Promise<GameConn> {
   return {
     me,
     offset: () => serverOffset,
+    ranking: (o) => fetchRanking(o),
     suggest: async (o) => {
       const { data, error } = await client.rpc("suggest_words", {
         p_lang: o.lang, p_letter: o.letter, p_code: code, p_count: o.count, p_exclude: o.exclude,

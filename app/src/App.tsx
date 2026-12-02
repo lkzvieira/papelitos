@@ -9,6 +9,7 @@ import { PhoneScreen } from "./screens/Phone"
 import { TvScreen } from "./screens/Tv"
 import { Bowl } from "./ui/avatars"
 import { errorCode } from "./ui/common"
+import { RankingPage } from "./screens/RankingPage"
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -56,6 +57,7 @@ export default function App() {
   if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
   else if (hash.startsWith("#/demo")) page = <Demo lang={lang} />
   else if (hash.startsWith("#/admin")) page = <Admin />
+  else if (hash.startsWith("#/ranking")) page = <RankingPage lang={lang} />
   else page = <Home lang={lang} setLang={setLang} />
   // Inside a room, the screens switch to the room's language themselves.
   return <LangContext.Provider value={lang}>{page}</LangContext.Provider>

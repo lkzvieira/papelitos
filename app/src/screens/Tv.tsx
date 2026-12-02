@@ -9,6 +9,7 @@ import { HowToPlayButton } from "../ui/HowToPlay"
 import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
 import { FinalScore } from "./FinalScore"
+import { RankList, useRanking } from "../ui/Ranking"
 import {
   playerName,
   Scoreboard,
@@ -41,16 +42,17 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} voteTime={voteTime} />
+      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} voteTime={voteTime} ranking={conn.ranking} />
     </LangContext.Provider>
   )
 }
 
 type Send = ReturnType<typeof useSend>["send"]
 
-function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTime }: {
+function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTime, ranking }: {
   pub: PublicView; send: Send; busy: boolean; msLeft: number; joinUrl: string; error: string | null
   awake: ReturnType<typeof useKeepAwake>; tbTime: ReturnType<typeof useTiebreakTime>; voteTime: ReturnType<typeof useVoteTime>
+  ranking: GameConn["ranking"]
 }) {
   const L = useT()
   const ROUNDS = useRounds()
@@ -98,7 +100,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTi
         {pub.phase === "review" && <Review pub={pub} send={send} />}
         {pub.phase === "voting" && pub.voting && <TvVoting pub={pub} send={send} time={voteTime} />}
         {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
-        {pub.phase === "ended" && <Ended pub={pub} send={send} />}
+        {pub.phase === "ended" && <Ended pub={pub} send={send} ranking={ranking} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
       {showFinal && <FinalScore key={pub.game} pub={pub} winner={winner!} onDone={() => setFinalSeen(pub.game)} />}
@@ -386,9 +388,10 @@ type Slide =
   | { kind: "award"; key: string; label: string; players: PublicView["players"]; detail: string; bg: string; ink: string }
   | { kind: "podium"; key: string }
   | { kind: "words"; key: string }
+  | { kind: "ranking"; key: string }
 
 /** End of game: the awards go by one at a time (carousel); the best papelitos, then all of them. */
-function Ended({ pub, send }: { pub: PublicView; send: Send }) {
+function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: GameConn["ranking"] }) {
   const L = useT()
   const TEAMS = useTeams()
   const ROUNDS = useRounds()
@@ -414,11 +417,14 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
   }
   if (pub.voteResult?.podium.length) slides.push({ kind: "podium", key: "podium" })
   slides.push({ kind: "words", key: "words" })
+  slides.push({ kind: "ranking", key: "ranking" })
+  const texts = (pub.allWords ?? []).map((w) => w.text)
+  const rankRows = useRanking(ranking, { lang: pub.settings.lang, limit: 6, texts })
 
   const [i, setI] = useState(0)
   const go = (n: number) => setI((n + slides.length) % slides.length)
   useEffect(() => {
-    const t = setTimeout(() => go(i + 1), slides[i]?.kind === "words" ? 8000 : 4500)
+    const t = setTimeout(() => go(i + 1), slides[i]?.kind === "words" || slides[i]?.kind === "ranking" ? 9000 : 4500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, slides.length])
@@ -443,6 +449,7 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
             </div>
           )}
           {cur.kind === "podium" && <Podium pub={pub} />}
+          {cur.kind === "ranking" && <RankingSlide rows={rankRows} texts={texts} demo={pub.code === "DEMO"} />}
           {cur.kind === "words" && (
             <div className="car-words clay">
               <div className="car-words-title">{L.allPapelitos}</div>
@@ -462,11 +469,32 @@ function Ended({ pub, send }: { pub: PublicView; send: Send }) {
       <div className="car-dots">
         {slides.map((s, k) => (
           <button key={s.key} className={`car-dot ${k < i ? "past" : ""}`} aria-label={s.kind} onClick={() => go(k)}>
-            {k === i && <span key={i} className="car-bar" style={{ animationDuration: s.kind === "words" ? "8s" : "4.5s" }} />}
+            {k === i && <span key={i} className="car-bar" style={{ animationDuration: s.kind === "words" || s.kind === "ranking" ? "9s" : "4.5s" }} />}
           </button>
         ))}
       </div>
       <button className="btn clay primary" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
+    </div>
+  )
+}
+
+/** Last slide: the global word ranking, with this game's papelitos highlighted and where they stand. */
+function RankingSlide({ rows, texts, demo }: { rows: ReturnType<typeof useRanking>; texts: string[]; demo: boolean }) {
+  const L = useT()
+  const top = rows && rows !== "error" ? rows.filter((r) => r.inTop) : []
+  const outside = rows && rows !== "error" ? rows.filter((r) => !r.inTop).slice(0, 3) : []
+  return (
+    <div className="car-rank clay">
+      <div className="car-words-title">{L.rankingTitle}</div>
+      <div className="car-rank-sub">{L.rankingSub}{demo ? ` ${L.rankingDemo}` : ""}</div>
+      {rows === null && <p>{L.loadingDots}</p>}
+      {rows === "error" && <p>{L.rankingError}</p>}
+      {rows && rows !== "error" && (top.length ? <RankList rows={top} mark={texts} /> : <p>{L.rankingEmpty}</p>)}
+      {outside.length > 0 && (
+        <div className="car-rank-more">
+          {L.fromThisGame} {outside.map((r) => `${r.display} #${r.rank}`).join(" · ")}
+        </div>
+      )}
     </div>
   )
 }

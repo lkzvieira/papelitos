@@ -447,7 +447,7 @@ a.btn { text-decoration: none; text-align: center; }
 .phone .letter-text { font-size: 17px; line-height: 1.25; }
 .phone .letter-banner .btn.small { flex: none; padding: 8px 12px; font-size: 15px; }
 .home { padding-bottom: 52px !important; }
-.home-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .home-row > * { width: 100%; }
 .home { padding-bottom: 44px !important; }
 .tv .letter-banner { flex-wrap: nowrap; }
@@ -651,3 +651,25 @@ a.btn { text-decoration: none; text-align: center; }
 .bi-go .bi-box::after { left: 50%; margin-left: -9px; background: #ffd23f; }
 @keyframes biGo { 0% { transform: translate(-50%, -40%) scale(.5); } 30% { transform: translate(-50%, calc(-50% - var(--lift) - 10px)) scale(1.1); } 45%, 80% { transform: translate(-50%, calc(-50% - var(--lift))) scale(1); opacity: 1; } 100% { transform: translate(-50%, calc(-50% - var(--lift))) scale(1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .bi-shake, .bi-talk, .bi-flyer { animation: none; } }
+
+/* Word ranking (TV end slide and the ranking page) */
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; width: 100%; }
+.rank-row { display: flex; align-items: center; gap: .6em; background: #fff8e7; border: .12em solid var(--ink); border-radius: .7em; padding: .25em .7em; }
+.rank-row.mine { background: #ffd23f; }
+.rank-pos { width: 2.4em; font-weight: 700; flex: none; }
+.rank-word { flex: 1; text-align: left; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-tag { font-size: .75em; font-weight: 600; background: var(--ink); color: var(--paper); border-radius: 999px; padding: .05em .6em; flex: none; }
+.rank-lang { font-size: .75em; font-weight: 600; opacity: .7; flex: none; }
+.rank-games { font-size: .85em; opacity: .8; flex: none; }
+.car-rank { width: 100%; box-sizing: border-box; background: var(--paper); padding: .9em 1.4em; border-radius: 1.4em; display: flex; flex-direction: column; align-items: center; gap: .5em; }
+.car-rank-sub { font-size: .95em; opacity: .8; margin-top: -.3em; }
+.car-rank .rank-list { font-size: 1em; gap: .25em; }
+.car-rank-more { font-size: .95em; font-weight: 600; }
+.rank-page { width: 100%; max-width: 640px; margin: 0 auto; min-height: 100vh; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.rank-page .rank-head { display: flex; align-items: center; gap: 10px; }
+.rank-page .rank-head h1 { margin: 0; flex: 1; color: var(--paper); font-size: 26px; text-shadow: 0 2px 0 var(--ink); }
+.rank-page .rank-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rank-page .rank-tools input { flex: 1; min-width: 160px; font: inherit; font-size: 17px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: var(--paper); }
+.rank-page .rank-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.rank-page .rank-list { font-size: 17px; }
+.rank-page .rank-note { color: var(--paper); font-size: 15px; }
