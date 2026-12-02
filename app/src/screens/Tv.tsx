@@ -32,7 +32,8 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
   const msLeft = useTimeLeft(pub, conn)
   useTimeUpReporter(pub, conn, msLeft, true)
   useBellOnTimeUp(pub)
-  const awake = useKeepAwake()
+  // Keeps the TV awake in the background (wake lock + silent video); no button on screen.
+  useKeepAwake()
   const tbTime = useTiebreakTime(pub, conn)
   useTiebreakTimeUp(conn, tbTime, true)
   const voteTime = useVoteTime(pub, conn)
@@ -42,16 +43,16 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} awake={awake} tbTime={tbTime} voteTime={voteTime} ranking={conn.ranking} />
+      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} tbTime={tbTime} voteTime={voteTime} ranking={conn.ranking} />
     </LangContext.Provider>
   )
 }
 
 type Send = ReturnType<typeof useSend>["send"]
 
-function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTime, ranking }: {
+function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ranking }: {
   pub: PublicView; send: Send; busy: boolean; msLeft: number; joinUrl: string; error: string | null
-  awake: ReturnType<typeof useKeepAwake>; tbTime: ReturnType<typeof useTiebreakTime>; voteTime: ReturnType<typeof useVoteTime>
+  tbTime: ReturnType<typeof useTiebreakTime>; voteTime: ReturnType<typeof useVoteTime>
   ranking: GameConn["ranking"]
 }) {
   const L = useT()
@@ -82,11 +83,6 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, awake, tbTime, voteTi
           </div>
         )}
         <HowToPlayButton />
-        {awake.status === "on" ? (
-          <span className="awake-chip" title={L.screenOnHint}>🔆 {L.screenOn}</span>
-        ) : (
-          <button className="awake-chip off" autoFocus onClick={awake.retry}>💤 {L.tapKeepAwake}</button>
-        )}
         {(pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
       </header>
       <main className="tv-main">

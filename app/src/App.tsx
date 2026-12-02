@@ -21,6 +21,29 @@ function useHash() {
   return hash
 }
 
+/** Wrong code: say so, then go back to the start (where the code is typed) after 3 s. */
+function NotFound({ code }: { code: string }) {
+  const L = useT()
+  const [left, setLeft] = useState(3)
+  useEffect(() => {
+    if (left <= 0) {
+      location.hash = "#/"
+      return
+    }
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000)
+    return () => clearTimeout(t)
+  }, [left])
+  return (
+    <div className="home not-found">
+      <Bowl mood="sleepy" />
+      <h1 className="title small">{L.notFoundTitle}</h1>
+      <p>{L.notFoundHint(code)}</p>
+      <p className="muted">{L.backIn(Math.max(left, 1))}</p>
+      <a className="btn clay" href="#/">{L.backHome}</a>
+    </div>
+  )
+}
+
 function Online({ code, kind, lang }: { code: string; kind: "tv" | "play"; lang: Lang }) {
   const L = useT()
   const [conn, setConn] = useState<GameConn | null>(null)
@@ -28,6 +51,7 @@ function Online({ code, kind, lang }: { code: string; kind: "tv" | "play"; lang:
   useEffect(() => {
     connectOnline(code).then(setConn).catch((e) => setError(errorCode(e)))
   }, [code])
+  if (error === "room_not_found") return <NotFound code={code} />
   if (error)
     return (
       <div className="home">

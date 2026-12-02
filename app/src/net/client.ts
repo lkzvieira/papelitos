@@ -219,6 +219,13 @@ export async function createOnlineRoom(settings: Partial<Settings>): Promise<str
 export async function connectOnline(code: string): Promise<GameConn> {
   const me = await ensureUser()
   const client = supabase()
+  // Check the room exists before showing anything (a wrong code would otherwise load forever).
+  // Other failures (network) don't stop us: the screen keeps retrying through Realtime.
+  try {
+    await callGame({ code, ping: true })
+  } catch (e) {
+    if (e instanceof ClientError && e.code === "room_not_found") throw e
+  }
   // Private views can arrive from an action's response or from Realtime; keep the newest.
   const privListeners = new Set<(p: PrivateView) => void>()
   const pushPriv = (p: PrivateView | undefined) => p && privListeners.forEach((l) => l(p))
