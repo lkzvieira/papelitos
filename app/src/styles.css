@@ -673,3 +673,13 @@ a.btn { text-decoration: none; text-align: center; }
 .rank-page .rank-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 .rank-page .rank-list { font-size: 17px; }
 .rank-page .rank-note { color: var(--paper); font-size: 15px; }
+
+/* Wrong room code (App.tsx NotFound): logo on top, the message, then the way back. */
+.not-found { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: var(--paper); text-align: center; }
+.nf-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.nf-brand .logo { margin: 0; }
+.nf-text h2 { margin: 0 0 6px; font-size: 28px; text-shadow: 0 2px 0 var(--ink); }
+.nf-text p { margin: 0; font-size: 18px; max-width: 26em; }
+.nf-back { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.nf-back p { margin: 0; font-size: 15px; }
+.nf-btn { font-size: 17px; padding: 10px 22px; border-width: 3px; }

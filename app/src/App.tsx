@@ -21,10 +21,10 @@ function useHash() {
   return hash
 }
 
-/** Wrong code: say so, then go back to the start (where the code is typed) after 3 s. */
+/** Wrong code: the Papelitos logo, what happened, and back to the start (where the code is typed) after 5 s. */
 function NotFound({ code }: { code: string }) {
   const L = useT()
-  const [left, setLeft] = useState(3)
+  const [left, setLeft] = useState(5)
   useEffect(() => {
     if (left <= 0) {
       location.hash = "#/"
@@ -34,12 +34,19 @@ function NotFound({ code }: { code: string }) {
     return () => clearTimeout(t)
   }, [left])
   return (
-    <div className="home not-found">
-      <Bowl mood="sleepy" />
-      <h1 className="title small">{L.notFoundTitle}</h1>
-      <p>{L.notFoundHint(code)}</p>
-      <p className="muted">{L.backIn(Math.max(left, 1))}</p>
-      <a className="btn clay" href="#/">{L.backHome}</a>
+    <div className="not-found">
+      <div className="nf-brand">
+        <Bowl size={140} mood="sleepy" />
+        <h1 className="title logo">Papelitos</h1>
+      </div>
+      <div className="nf-text">
+        <h2>{L.notFoundTitle}</h2>
+        <p>{L.notFoundHint(code)}</p>
+      </div>
+      <div className="nf-back">
+        <p className="muted">{L.backIn(Math.max(left, 1))}</p>
+        <a className="btn primary nf-btn" href="#/">{L.backHome}</a>
+      </div>
     </div>
   )
 }
