@@ -116,6 +116,35 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
       </>
     ),
   },
+  cocozinho: {
+    label: "Cocozinho",
+    draw: () => (
+      <>
+        <path d="M12 84 Q8 70 24 68 H76 Q92 70 88 84 Q86 95 74 95 H26 Q14 95 12 84Z" fill="#8b5a2b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M20 68 Q18 52 34 50 H66 Q82 52 80 68Z" fill="#8b5a2b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M32 50 Q30 36 44 33 Q50 24 54 10 Q59 25 64 33 Q72 38 68 50Z" fill="#8b5a2b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        {shine(43, 40, 6, 4)}
+        {shine(32, 58, 7, 4)}
+        <Face y={76} />
+      </>
+    ),
+  },
+  cimento: {
+    label: "Saco de cimento",
+    draw: () => (
+      <>
+        <path d="M22 14 H78 Q85 14 84 22 L87 84 Q87 93 78 93 H22 Q13 93 13 84 L16 22 Q15 14 22 14Z" fill="#d9c9a3" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M20 23 H80" stroke={INK} strokeWidth="2.5" strokeDasharray="4 3" />
+        <rect x="16" y="60" width="68" height="20" rx="3" fill="#8e959c" stroke={INK} strokeWidth="3" />
+        <text x="50" y="74.5" textAnchor="middle" fontFamily="Fredoka, system-ui, sans-serif" fontWeight="700" fontSize="11" fill="#fff8e7" letterSpacing="1">CIMENTO</text>
+        <circle cx="10" cy="90" r="3" fill="#b9b2a2" />
+        <circle cx="16" cy="96" r="2.2" fill="#b9b2a2" />
+        <circle cx="90" cy="94" r="2.6" fill="#b9b2a2" />
+        {shine(30, 32, 7, 5)}
+        <Face y={38} />
+      </>
+    ),
+  },
 }
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
