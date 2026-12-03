@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
@@ -73,6 +73,11 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
   const bg = showScore ? "#5b4bc4" : inGame ? round.color : pub.phase === "tiebreak" ? "#e8505b" : "#5b4bc4"
   return (
     <div className="tv" style={{ ["--round" as any]: bg }}>
+      {(showScore || showIntro) && (
+        <div key={`${startKey}-${showScore ? "s" : "i"}`} className="round-disc" aria-hidden="true">
+          <span />
+        </div>
+      )}
       <header className="tv-top">
         <div className="pill clay">
           {L.room} <b>{pub.code}</b>
@@ -342,7 +347,7 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
   const p = pub.players.find((x) => x.id === t.playerId)!
   return (
     <div className="center stack">
-      <Timer ms={msLeft} total={t.durationMs} big />
+      <Timer ms={msLeft} total={t.durationMs} big runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="up-next">
         <Avatar id={p.avatar} size={96} />
         <div>
@@ -381,7 +386,7 @@ function Review({ pub, send }: { pub: PublicView; send: Send }) {
 }
 
 type Slide =
-  | { kind: "award"; key: string; label: string; players: PublicView["players"]; detail: string; bg: string; ink: string }
+  | { kind: "award"; key: string; label: ReactNode; players: PublicView["players"]; detail: string; bg: string; ink: string }
   | { kind: "podium"; key: string }
   | { kind: "words"; key: string }
   | { kind: "ranking"; key: string }
@@ -407,7 +412,7 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
   }
   for (const r of pub.roundStars ?? []) {
     slides.push({
-      kind: "award", key: `r-${r.round}`, label: `${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`,
+      kind: "award", key: `r-${r.round}`, label: <>{ROUNDS[r.round].icon} {L.roundStar[r.round]}</>,
       players: pub.players.filter((p) => r.playerIds.includes(p.id)), detail: L.inRound(r.points), bg: ROUNDS[r.round].color, ink: "#fff",
     })
   }

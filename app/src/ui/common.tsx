@@ -1,21 +1,25 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { PublicView, RoundKey, Team } from "../../../supabase/functions/_shared/engine"
 import type { GameConn, Snapshot } from "../net/client"
 import { ClientError } from "../net/client"
 import { errorMessage, ROUND_TEXT, TEAM_NAMES, useLang } from "../i18n"
+import { RoundIcon } from "./roundIcons"
 
-const ROUND_STYLE: Record<RoundKey, { color: string; icon: string }> = {
-  descrever: { color: "#7f77dd", icon: "💬" },
-  umaPalavra: { color: "#378add", icon: "☝️" },
-  mimica: { color: "#ef9f27", icon: "🙌" },
-  barulho: { color: "#d4537e", icon: "🔊" },
+// Each round's colour stands clearly apart from the brand purple (#5b4bc4) and from the others.
+const ROUND_STYLE: Record<RoundKey, { color: string }> = {
+  descrever: { color: "#3fa7f0" },
+  umaPalavra: { color: "#5fae3b" },
+  mimica: { color: "#ef9f27" },
+  barulho: { color: "#d4537e" },
 }
 
-/** Round names and rules in the room's language, plus their colour and icon. */
+/** Round names and rules in the room's language, plus their colour and icon (SVG, see ui/roundIcons.tsx). */
 export function useRounds() {
   const lang = useLang()
-  const out = {} as Record<RoundKey, { name: string; rule: string; color: string; icon: string }>
-  for (const k of Object.keys(ROUND_STYLE) as RoundKey[]) out[k] = { ...ROUND_STYLE[k], ...ROUND_TEXT[lang][k] }
+  const out = {} as Record<RoundKey, { name: string; rule: string; color: string; icon: ReactNode }>
+  for (const k of Object.keys(ROUND_STYLE) as RoundKey[]) {
+    out[k] = { ...ROUND_STYLE[k], ...ROUND_TEXT[lang][k], icon: <RoundIcon round={k} color={ROUND_STYLE[k].color} /> }
+  }
   return out
 }
 
@@ -66,16 +70,35 @@ export function useSend(conn: GameConn | null) {
   return { send, error, busy }
 }
 
-/** Milliseconds left in the active turn, synced with the server clock. */
+/**
+ * Milliseconds left in the active turn, synced with the server clock.
+ * The ring of the Timer animates on its own, so this only re-renders when something
+ * on screen changes: every 100 ms during the bowl's intro (its scenes are timed), then
+ * once per second, right when the shown number changes.
+ */
 export function useTimeLeft(pub: PublicView | null, conn: GameConn | null) {
   const [, force] = useState(0)
-  const active = pub?.phase === "turnActive"
-  useEffect(() => {
-    if (!active) return
-    const id = setInterval(() => force((n) => n + 1), 100)
-    return () => clearInterval(id)
-  }, [active])
   const t = pub?.turn
+  const active = pub?.phase === "turnActive" && !!t?.endsAt
+  const offset = useRef(conn)
+  offset.current = conn
+  useEffect(() => {
+    if (!active || !t?.endsAt) return
+    const endsAt = t.endsAt
+    const duration = t.durationMs
+    let id = 0
+    const schedule = () => {
+      const rem = endsAt - (Date.now() + (offset.current?.offset() ?? 0))
+      if (rem <= 0) return
+      const wait = rem > duration ? Math.min(100, rem - duration) : rem % 1000 || 1000
+      id = window.setTimeout(() => {
+        force((n) => n + 1)
+        schedule()
+      }, wait + 10)
+    }
+    schedule()
+    return () => window.clearTimeout(id)
+  }, [active, t?.endsAt, t?.durationMs])
   if (!t) return 0
   // During the bowl's intro (before startedAt) the clock stays full.
   if (pub!.phase === "turnActive" && t.endsAt) return Math.min(t.durationMs, Math.max(0, t.endsAt - (Date.now() + (conn?.offset() ?? 0))))
@@ -131,12 +154,37 @@ export function useBellOnTimeUp(pub: PublicView | null) {
   }, [pub])
 }
 
-export function Timer({ ms, total, big = false }: { ms: number; total: number; big?: boolean }) {
+const RING = 157.08 // circumference of the ring's circle (r = 25)
+
+/**
+ * Round clock: a ring that empties and the seconds in the middle.
+ * With runKey (the turn's end time), the ring empties by itself with one animation
+ * from now until zero, so the screen doesn't have to redraw it every tick.
+ * Without it, the ring just shows ms / total.
+ */
+export function Timer({ ms, total, big = false, runKey }: { ms: number; total: number; big?: boolean; runKey?: number | null }) {
   const s = Math.ceil(ms / 1000)
-  const pct = total > 0 ? ms / total : 0
+  const pct = total > 0 ? Math.min(1, ms / total) : 0
   const danger = s <= 10
+  const running = runKey != null && ms > 0 && ms < total
+  const circle = useRef<SVGCircleElement>(null)
+  // Where the ring starts and how long it runs, fixed when the clock starts running.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const run = useMemo(() => (running ? { from: pct, ms } : null), [running, runKey])
+  useLayoutEffect(() => {
+    const el = circle.current
+    if (!run || !el || !el.animate) return
+    const anim = el.animate(
+      [{ strokeDashoffset: `${RING * (1 - run.from)}px` }, { strokeDashoffset: `${RING}px` }],
+      { duration: run.ms, easing: "linear", fill: "forwards" },
+    )
+    return () => anim.cancel()
+  }, [run])
   return (
-    <div className={`timer ${big ? "big" : ""} ${danger && ms > 0 ? "danger" : ""}`} style={{ ["--pct" as any]: pct }}>
+    <div className={`timer ${big ? "big" : ""} ${danger && ms > 0 ? "danger" : ""}`}>
+      <svg className="timer-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle ref={circle} cx="50" cy="50" r="25" style={run ? undefined : { strokeDashoffset: `${RING * (1 - pct)}px` }} />
+      </svg>
       <span>
         {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
       </span>

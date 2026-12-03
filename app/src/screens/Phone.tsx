@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { applyHand, firstLetter, LIMITS, TURN_INTRO_MS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
@@ -345,7 +345,7 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
     if (!mine) {
       return (
         <div className="stack center">
-          <Timer ms={msLeft} total={t.durationMs} big />
+          <Timer ms={msLeft} total={t.durationMs} big runKey={pub.phase === "turnActive" ? t.endsAt : null} />
           <h1 className="title small">{guessing ? L.guess : L.relax}</h1>
           <p className="muted">{L.isPlaying(activeName)} · {round.name}</p>
         </div>
@@ -398,10 +398,10 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   const won = winner !== null && me.team === winner
   const ROUNDS = useRounds()
   const best = Math.max(0, ...Object.values(pub.playerScores))
-  const myAwards = [
-    ...(best > 0 && pub.playerScores[meId] === best ? [`🏆 ${L.mvp}`] : []),
-    ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [L.hotTurn] : []),
-    ...(pub.roundStars ?? []).filter((r) => r.playerIds.includes(meId)).map((r) => `${ROUNDS[r.round].icon} ${L.roundStar[r.round]}`),
+  const myAwards: { key: string; label: ReactNode }[] = [
+    ...(best > 0 && pub.playerScores[meId] === best ? [{ key: "mvp", label: `🏆 ${L.mvp}` }] : []),
+    ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [{ key: "hot", label: L.hotTurn }] : []),
+    ...(pub.roundStars ?? []).filter((r) => r.playerIds.includes(meId)).map((r) => ({ key: r.round, label: <>{ROUNDS[r.round].icon} {L.roundStar[r.round]}</> })),
   ]
   if (!revealed) {
     return (
@@ -420,7 +420,7 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
       {myAwards.length > 0 && (
         <div className="my-awards">
           <span className="my-awards-title">{L.yourAwards}</span>
-          {myAwards.map((t) => <span key={t} className="my-award">{t}</span>)}
+          {myAwards.map((a) => <span key={a.key} className="my-award">{a.label}</span>)}
         </div>
       )}
       <Scoreboard pub={pub} compact />
@@ -471,7 +471,7 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
   const parked = shown.hand[1]
   return (
     <div className="stack center play">
-      <Timer ms={msLeft} total={t.durationMs} />
+      <Timer ms={msLeft} total={t.durationMs} runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
       <div className="bi-stage">
         {!revealed && !skipScene && <BowlIntro />}

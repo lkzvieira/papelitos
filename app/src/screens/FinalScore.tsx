@@ -1,11 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { PublicView, Team } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import { playerName, useRounds, useTeams } from "../ui/common"
 import { planFinale, type BowlPlan, type Piece } from "./finalePhysics"
 import "./finale.css"
 
-interface Step { chip: string; label: string; gains: [number, number]; detail: string }
+interface Step { chip: ReactNode; label: ReactNode; gains: [number, number]; detail: string }
 
 const MS_PER_POINT = 110
 const W = 1920, H = 1080
@@ -22,8 +22,8 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
   const ROUNDS = useRounds()
 
   const steps: Step[] = pub.rounds.map((r, i) => ({
-    chip: `${ROUNDS[r].icon} Round ${i + 1}`,
-    label: `${ROUNDS[r].icon} Round ${i + 1} · ${ROUNDS[r].name}`,
+    chip: <>{ROUNDS[r].icon} Round {i + 1}</>,
+    label: <>{ROUNDS[r].icon} Round {i + 1} · {ROUNDS[r].name}</>,
     gains: (pub.roundScores?.[i] ?? [0, 0]) as [number, number],
     detail: "",
   }))

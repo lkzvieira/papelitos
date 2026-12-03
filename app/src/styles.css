@@ -79,10 +79,13 @@ a.btn { text-decoration: none; text-align: center; }
 @keyframes wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 /* Timer */
-.timer { --pct: 1; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--primary) calc(var(--pct) * 360deg), rgba(255,255,255,.25) 0);
-  border: 5px solid var(--ink); box-shadow: 0 6px 0 var(--ink); font-weight: 700; font-size: 30px; flex: none; }
-.timer span { background: var(--paper); border-radius: 50%; width: 76%; height: 76%; display: grid; place-items: center; border: 4px solid var(--ink); }
+/* The ring is one SVG circle drawn as a pie (r 25, stroke 50); it empties by itself with one
+   Web Animation per turn (ui/common.tsx Timer), so nothing redraws it every tick. */
+.timer { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; position: relative; overflow: hidden;
+  background: rgba(255,255,255,.25); border: 5px solid var(--ink); box-shadow: 0 6px 0 var(--ink); font-weight: 700; font-size: 30px; flex: none; }
+.timer-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer-ring circle { fill: none; stroke: var(--primary); stroke-width: 50; stroke-dasharray: 157.08px; }
+.timer span { position: relative; background: var(--paper); border-radius: 50%; width: 76%; height: 76%; display: grid; place-items: center; border: 4px solid var(--ink); font-variant-numeric: tabular-nums; }
 .timer.big { width: 190px; height: 190px; font-size: 54px; }
 .timer.danger { animation: shake 0.5s ease-in-out infinite; --primary: #ff5a5f; }
 @keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(4deg) scale(1.03); } }
@@ -527,14 +530,22 @@ a.btn { text-decoration: none; text-align: center; }
 /* Round intro and between-rounds scoreboard (TV) */
 @keyframes popIn { 0% { transform: scale(.6) rotate(-6deg); opacity: 0; } 65% { transform: scale(1.05) rotate(1deg); opacity: 1; } 100% { transform: none; } }
 @keyframes riseIn { from { transform: translateY(40vh); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes wipeIn { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(80% at 50% 50%); } }
 @keyframes wiggleIcon { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @keyframes tickNum { from { transform: scale(1.14); } to { transform: none; } }
 .pop-in { animation: popIn .55s cubic-bezier(.2,.9,.3,1.2) both; }
 .rise-in { animation: riseIn .6s cubic-bezier(.2,.9,.3,1.1) both; }
 .wiggle { display: inline-block; animation: wiggleIcon 1.6s ease-in-out infinite; }
 .tick { animation: tickNum .12s ease-out; }
-.round-intro, .round-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9em; text-align: center; animation: wipeIn .6s ease-in both; width: 100%; }
+.round-intro, .round-score { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9em; text-align: center; width: 100%; }
+/* Entrance (Tv.tsx, .round-disc): a disc of the round's colour grows from the centre of the TV,
+   then fades into the background. Only transform and opacity move, so the TV's browser stretches a
+   ready layer instead of repainting the whole screen every frame (the old clip-path wipe did). */
+.round-disc { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.tv { isolation: isolate; } /* the disc sits between the TV background and its content */
+.round-disc span { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  border-radius: 50%; background: var(--round); transform: scale(0); animation: discIn .7s ease-in both; }
+@keyframes discIn { 0% { transform: scale(0); opacity: 1; } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.round-intro > :not(.pop-in), .round-score > :not(.pop-in):not(.rise-in) { animation: fadeIn .4s ease-out .25s both; }
 .ri-label { font-size: 1.6em; font-weight: 700; color: var(--paper); letter-spacing: .14em; text-shadow: 0 .1em 0 var(--ink); }
 .ri-icon { width: 9em; height: 9em; border-radius: 50%; background: var(--paper); border: .25em solid var(--ink); box-shadow: 0 .4em 0 var(--ink); display: grid; place-items: center; font-size: min(1em, 2.2vh); }
 .ri-icon .wiggle { font-size: 5em; line-height: 1; }
@@ -549,7 +560,7 @@ a.btn { text-decoration: none; text-align: center; }
 .rs-num { font-size: 8em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .rs-gain { background: var(--paper); color: var(--ink); border: .12em solid var(--ink); border-radius: 999px; padding: .1em .8em; font-size: 1.2em; font-weight: 700; }
 .rs-lead { font-size: 1.3em; font-weight: 600; color: var(--paper); }
-@media (prefers-reduced-motion: reduce) { .pop-in, .rise-in, .round-intro, .round-score, .wiggle, .tick { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pop-in, .rise-in, .round-intro > *, .round-score > *, .wiggle, .tick { animation: none; } .round-disc { display: none; } }
 
 /* Best-papelito vote */
 .vote-tv { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: .8em; }
@@ -600,8 +611,8 @@ a.btn { text-decoration: none; text-align: center; }
 .car-dots { display: flex; gap: .5em; }
 .car-dot { width: 2.6em; height: .7em; padding: 0; border: .12em solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; cursor: pointer; }
 .car-dot.past { background: #ffd23f; }
-@keyframes carBar { from { width: 0; } to { width: 100%; } }
-.car-bar { display: block; height: 100%; background: #ffd23f; animation: carBar linear forwards; }
+@keyframes carBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.car-bar { display: block; width: 100%; height: 100%; background: #ffd23f; transform-origin: 0 50%; animation: carBar linear forwards; }
 .podium { display: flex; flex-direction: column; align-items: center; gap: .8em; width: 100%; }
 .podium-title { background: var(--paper); font-size: 1.5em; font-weight: 700; padding: .25em 1.1em; border-radius: 999px; }
 .podium-cols { display: flex; align-items: flex-end; gap: .9em; }
@@ -712,3 +723,6 @@ a.btn { text-decoration: none; text-align: center; }
 .cn-dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes cnDot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cn-bowl, .cn-eyes, .cn-paper, .cn-dots i { animation: none; } .cn-paper { opacity: 1; } .cn-dots i { opacity: 1; } }
+
+/* Round icons (ui/roundIcons.tsx): SVG sized like the text around them */
+.round-svg { display: inline-block; width: 1em; height: 1em; vertical-align: -.15em; flex: none; }
