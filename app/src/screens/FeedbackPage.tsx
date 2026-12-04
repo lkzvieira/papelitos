@@ -11,15 +11,17 @@ export function FeedbackPage({ lang }: { lang: Lang }) {
   const [kind, setKind] = useState<FeedbackKind | "">("")
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
+  const [stars, setStars] = useState(0)
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle")
-  const ok = kind !== "" && title.trim() !== "" && body.trim() !== ""
+  const isFeedback = kind === "feedback"
+  const ok = kind !== "" && body.trim() !== "" && (isFeedback ? stars > 0 : title.trim() !== "")
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!ok || state === "sending") return
     setState("sending")
     try {
-      await sendFeedback({ kind: kind as FeedbackKind, name, title, body, lang })
+      await sendFeedback({ kind: kind as FeedbackKind, name, title: isFeedback ? "" : title, body, stars: isFeedback ? stars : null, lang })
       setState("sent")
     } catch {
       setState("error")
@@ -33,7 +35,7 @@ export function FeedbackPage({ lang }: { lang: Lang }) {
           <Bowl size={110} mood="happy" />
           <h1>{L.fbThanks}</h1>
           <p>{L.fbThanksText}</p>
-          <button className="btn clay" onClick={() => { setTitle(""); setBody(""); setKind(""); setState("idle") }}>{L.fbAnother}</button>
+          <button className="btn clay" onClick={() => { setTitle(""); setBody(""); setKind(""); setStars(0); setState("idle") }}>{L.fbAnother}</button>
           <a className="btn small" href="#/">‹ {L.backToMenu}</a>
         </div>
       </div>
@@ -60,15 +62,28 @@ export function FeedbackPage({ lang }: { lang: Lang }) {
             <option value="feedback">💬 {L.fbFeedback}</option>
           </select>
         </label>
+        {kind !== "" && <p className="fb-hint">{kind === "bug" ? L.fbHintBug : kind === "suggestion" ? L.fbHintSuggestion : L.fbHintFeedback}</p>}
+        {isFeedback ? (
+          <div className="fb-stars-field">
+            <span>{L.fbStars}</span>
+            <div className="fb-stars" role="radiogroup" aria-label={L.fbStars}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button type="button" key={n} role="radio" aria-checked={stars === n} aria-label={`${n}`}
+                  className={n <= stars ? "on" : ""} onClick={() => setStars(n)}>★</button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <label>
+            <span>{L.fbSubject}</span>
+            <input className="input" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} required
+              placeholder={kind === "bug" ? L.fbSubjectBug : L.fbSubjectOther} />
+          </label>
+        )}
         <label>
-          <span>{L.fbSubject}</span>
-          <input className="input" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} required
-            placeholder={kind === "bug" ? L.fbSubjectBug : L.fbSubjectOther} />
-        </label>
-        <label>
-          <span>{L.fbBody}</span>
+          <span>{isFeedback ? L.fbBodyFeedback : L.fbBody}</span>
           <textarea className="input" maxLength={4000} rows={6} value={body} onChange={(e) => setBody(e.target.value)} required
-            placeholder={kind === "bug" ? L.fbBodyBug : L.fbBodyOther} />
+            placeholder={kind === "bug" ? L.fbBodyBug : kind === "suggestion" ? L.fbBodySuggestion : L.fbBodyOther} />
         </label>
         {state === "error" && <p className="fb-error">{L.fbError}</p>}
         <button className="btn clay primary huge" disabled={!ok || state === "sending"}>

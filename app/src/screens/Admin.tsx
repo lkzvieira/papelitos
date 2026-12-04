@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
-import { adminFeedback, adminFeedbackSet, type FeedbackRow } from "../net/feedback"
+import { adminFeedback, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
 
@@ -164,7 +164,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
         <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>💡 Sugestões</button>
         <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>🏆 Ranking</button>
-        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>🐞 Feedback</button>
+        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>🎫 Bug / feedback</button>
         <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>🧪 Área de teste</button>
         <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
       </nav>
@@ -360,51 +360,62 @@ async function adminCall(body: Record<string, unknown>): Promise<string | null> 
   return ADMIN_ERRORS[code] ?? `Erro: ${code}`
 }
 
-const KIND_LABEL = { bug: "🐞 Bug", suggestion: "💡 Sugestão", feedback: "💬 Feedback" } as const
+const FB_TABS = [
+  { key: "bug", label: "🐞 Bugs" },
+  { key: "suggestion", label: "💡 Sugestões" },
+  { key: "feedback", label: "⭐ Feedbacks" },
+  { key: "archive", label: "📦 Arquivo" },
+] as const
+const KIND_LABEL = { bug: "🐞 Bug", suggestion: "💡 Sugestão", feedback: "⭐ Feedback" } as const
 
-/** Messages sent through the "Bug / feedback" form. */
+/** Tickets sent through the "Bug / feedback" form. Resolved ones go to the archive. */
 function FeedbackTab() {
   const [rows, setRows] = useState<FeedbackRow[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [kind, setKind] = useState<"" | FeedbackRow["kind"]>("")
-  const [show, setShow] = useState<"new" | "done" | "all">("new")
+  const [sub, setSub] = useState<(typeof FB_TABS)[number]["key"]>("bug")
   const load = () => adminFeedback().then(setRows).catch((e) => setErr((e as Error).message))
   useEffect(() => { load() }, [])
-  const flip = async (r: FeedbackRow) => {
-    const status = r.status === "new" ? "done" : "new"
-    setRows((rs) => rs && rs.map((x) => (x.id === r.id ? { ...x, status } : x)))
-    try { await adminFeedbackSet(r.id, status) } catch (e) { setErr((e as Error).message); load() }
+  const update = async (r: FeedbackRow, seen: boolean, done: boolean) => {
+    const next = { ...r, seen: seen || done, status: done ? ("done" as const) : ("new" as const) }
+    setRows((rs) => rs && rs.map((x) => (x.id === r.id ? next : x)))
+    try { await adminFeedbackUpdate(r.id, seen, done) } catch (e) { setErr((e as Error).message); load() }
   }
-  const list = (rows ?? []).filter((r) => (!kind || r.kind === kind) && (show === "all" || r.status === show))
-  const open = (rows ?? []).filter((r) => r.status === "new").length
+  const all = rows ?? []
+  const open = (k: string) => all.filter((r) => r.status === "new" && r.kind === k)
+  const list = sub === "archive" ? all.filter((r) => r.status === "done") : open(sub)
+  const rated = all.filter((r) => r.kind === "feedback" && r.stars)
+  const avg = rated.length ? rated.reduce((t, r) => t + (r.stars ?? 0), 0) / rated.length : null
   return (
-    <main className="admin-main">
+    <main className="admin-main fb-main">
       <section className="admin-card clay">
-        <h2>🐞 Bug / feedback {rows && <span className="muted">({open} em aberto)</span>}</h2>
-        <p className="muted">O que as pessoas mandaram pelo botão "🐞 Bug / feedback" da tela inicial.</p>
-        <div className="admin-filters">
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
-            <option value="">Todos os tipos</option>
-            <option value="bug">🐞 Bugs</option>
-            <option value="suggestion">💡 Sugestões</option>
-            <option value="feedback">💬 Feedbacks</option>
-          </select>
-          <select className="input" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
-            <option value="new">Em aberto</option>
-            <option value="done">Resolvidos</option>
-            <option value="all">Todos</option>
-          </select>
-          <button className="btn small" onClick={load}>🔄 Atualizar</button>
+        <h2>🎫 Bug / feedback</h2>
+        <p className="muted">O que as pessoas mandaram pelo botão "🐞 Bug / feedback" da tela inicial. Marque "Visto" quando ler; "Resolvido" manda o ticket pro Arquivo.</p>
+        <div className="fb-tabs">
+          {FB_TABS.map((t) => {
+            const n = t.key === "archive" ? all.filter((r) => r.status === "done").length : open(t.key).filter((r) => !r.seen).length
+            return (
+              <button key={t.key} className={`chip ${sub === t.key ? "on" : ""}`} onClick={() => setSub(t.key)}>
+                {t.label}{n > 0 && <span className="fb-count">{n}</span>}
+              </button>
+            )
+          })}
+          <button className="btn small" onClick={load}>🔄</button>
         </div>
+        {sub === "feedback" && avg !== null && (
+          <p className="fb-avg">Nota média: <b>{"★".repeat(Math.round(avg))}{"☆".repeat(5 - Math.round(avg))} {avg.toFixed(1)}</b> ({rated.length} {rated.length === 1 ? "avaliação" : "avaliações"})</p>
+        )}
         {err && <p className="admin-msg">{err}</p>}
         {!rows ? <p className="muted">Carregando…</p> : list.length === 0 ? <p className="muted">Nada por aqui.</p> : (
           <div className="fb-list">
             {list.map((r) => (
-              <article key={r.id} className={`fb-item ${r.status}`}>
+              <article key={r.id} className={`fb-item ${r.seen ? "seen" : "unseen"}`}>
                 <div className="fb-item-top">
-                  <span className={`fb-kind ${r.kind}`}>{KIND_LABEL[r.kind]}</span>
-                  <b>{r.title}</b>
-                  <button className="btn small" onClick={() => flip(r)}>{r.status === "new" ? "✓ Resolvido" : "↺ Reabrir"}</button>
+                  {sub === "archive" && <span className={`fb-kind ${r.kind}`}>{KIND_LABEL[r.kind]}</span>}
+                  {r.kind === "feedback"
+                    ? <b className="fb-item-stars">{"★".repeat(r.stars ?? 0)}{"☆".repeat(5 - (r.stars ?? 0))}</b>
+                    : <b>{r.title}</b>}
+                  <label className="fb-check"><input type="checkbox" checked={r.seen} disabled={r.status === "done"} onChange={(e) => update(r, e.target.checked, false)} /> Visto</label>
+                  <label className="fb-check"><input type="checkbox" checked={r.status === "done"} onChange={(e) => update(r, r.seen, e.target.checked)} /> Resolvido</label>
                 </div>
                 <p className="fb-item-body">{r.body}</p>
                 <div className="muted fb-item-meta">
@@ -423,7 +434,7 @@ function FeedbackTab() {
 /** Ranking of the public words (the same one players see when it is turned on), always visible to admins. */
 function RankingTab() {
   return (
-    <main className="admin-main">
+    <main className="admin-main fb-main">
       <section className="admin-card clay admin-rank">
         <h2>🏆 Ranking de palavras</h2>
         <p className="muted">

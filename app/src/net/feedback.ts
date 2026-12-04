@@ -7,8 +7,10 @@ export interface FeedbackRow {
   created_at: string
   kind: FeedbackKind
   name: string | null
-  title: string
+  title: string | null
   body: string
+  stars: number | null
+  seen: boolean
   lang: string | null
   page: string | null
   user_agent: string | null
@@ -20,10 +22,10 @@ export function feedbackUrl(): string {
   return `${location.origin}${location.pathname}#/feedback`
 }
 
-export async function sendFeedback(f: { kind: FeedbackKind; name: string; title: string; body: string; lang: string }): Promise<void> {
+export async function sendFeedback(f: { kind: FeedbackKind; name: string; title: string; body: string; stars: number | null; lang: string }): Promise<void> {
   if (!onlineAvailable) throw new Error("offline")
   const { error } = await supabase().rpc("submit_feedback", {
-    p_kind: f.kind, p_name: f.name, p_title: f.title, p_body: f.body,
+    p_kind: f.kind, p_name: f.name, p_title: f.title, p_body: f.body, p_stars: f.stars,
     p_lang: f.lang, p_page: document.referrer || location.href, p_user_agent: navigator.userAgent,
   })
   if (error) throw error
@@ -35,7 +37,8 @@ export async function adminFeedback(): Promise<FeedbackRow[]> {
   return (data ?? []) as FeedbackRow[]
 }
 
-export async function adminFeedbackSet(id: number, status: "new" | "done"): Promise<void> {
-  const { error } = await supabase().rpc("admin_feedback_set", { p_id: id, p_status: status })
+/** Ticket flags. Resolved implies seen and moves the ticket to the archive. */
+export async function adminFeedbackUpdate(id: number, seen: boolean, done: boolean): Promise<void> {
+  const { error } = await supabase().rpc("admin_feedback_update", { p_id: id, p_seen: seen, p_done: done })
   if (error) throw error
 }
