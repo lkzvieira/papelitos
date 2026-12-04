@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { onlineAvailable, supabase } from "../net/client"
-import { setAppSetting } from "../net/settings"
+import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
 
 /*
@@ -357,52 +357,69 @@ async function adminCall(body: Record<string, unknown>): Promise<string | null> 
 }
 
 /** Área de teste: switches for what testers can see. Changes apply to everyone right away (on the next page load). */
+const SWITCHES: { key: SettingKey; field: keyof AppSettings; name: string; desc: string; on: string; off: string }[] = [
+  {
+    key: "demo_enabled", field: "demoEnabled", name: "Botão de demo",
+    desc: '"Testar a demo" na tela inicial (e o link /#/demo).',
+    on: "Demo ativada: o botão aparece na tela inicial.",
+    off: "Demo desativada: o botão sumiu da tela inicial e o link da demo volta pro início.",
+  },
+  {
+    key: "ranking_enabled", field: "rankingEnabled", name: "Ranking de palavras",
+    desc: 'Botão "📊 Ranking" na tela inicial, a página /#/ranking e o último slide do fim da partida. As palavras continuam sendo gravadas mesmo desligado.',
+    on: "Ranking ativado: aparece na tela inicial e no fim das partidas.",
+    off: "Ranking desativado: sumiu da tela inicial, da página e do fim das partidas.",
+  },
+]
+
 function TestsTab() {
-  const [demo, setDemo] = useState<boolean | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [vals, setVals] = useState<AppSettings | null>(null)
+  const [busy, setBusy] = useState<SettingKey | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   useEffect(() => {
-    supabase().rpc("get_app_settings").then(({ data, error }) => {
-      if (error) return setMsg({ ok: false, text: error.message })
-      setDemo((data as Record<string, unknown>)?.demo_enabled !== false)
-    })
+    getAppSettingsFresh().then(setVals).catch((e) => setMsg({ ok: false, text: (e as Error).message }))
   }, [])
-  const toggle = async () => {
-    if (demo === null) return
-    setBusy(true)
+  const toggle = async (sw: (typeof SWITCHES)[number]) => {
+    if (!vals) return
+    setBusy(sw.key)
     setMsg(null)
     try {
-      const s = await setAppSetting("demo_enabled", !demo)
-      setDemo(s.demoEnabled)
-      setMsg({ ok: true, text: s.demoEnabled ? "Demo ativada: o botão aparece na tela inicial." : "Demo desativada: o botão sumiu da tela inicial e o link da demo volta pro início." })
+      const s = await setAppSetting(sw.key, !vals[sw.field])
+      setVals(s)
+      setMsg({ ok: true, text: s[sw.field] ? sw.on : sw.off })
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
     }
-    setBusy(false)
+    setBusy(null)
   }
   return (
     <main className="admin-main">
       <section className="admin-card clay">
         <h2>🧪 Área de teste</h2>
         <p className="muted">O que os jogadores conseguem ver. A mudança vale pra todo mundo assim que a página for aberta de novo.</p>
-        <div className="setting-row">
-          <div>
-            <div className="setting-name">Botão de demo</div>
-            <div className="muted">"Testar a demo" na tela inicial (e o link /#/demo).</div>
-          </div>
-          <span className="setting-state">{demo === null ? "…" : demo ? "Ativado" : "Desativado"}</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!!demo}
-            aria-label="Botão de demo"
-            className={`switch ${demo ? "on" : ""}`}
-            disabled={busy || demo === null}
-            onClick={toggle}
-          >
-            <span className="knob" />
-          </button>
-        </div>
+        {SWITCHES.map((sw) => {
+          const on = vals ? vals[sw.field] : null
+          return (
+            <div className="setting-row" key={sw.key}>
+              <div>
+                <div className="setting-name">{sw.name}</div>
+                <div className="muted">{sw.desc}</div>
+              </div>
+              <span className="setting-state">{on === null ? "…" : on ? "Ativado" : "Desativado"}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!on}
+                aria-label={sw.name}
+                className={`switch ${on ? "on" : ""}`}
+                disabled={busy !== null || on === null}
+                onClick={() => toggle(sw)}
+              >
+                <span className="knob" />
+              </button>
+            </div>
+          )
+        })}
         {msg && <p className={msg.ok ? "admin-ok" : "admin-msg"}>{msg.text}</p>}
       </section>
     </main>

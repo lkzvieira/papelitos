@@ -11,7 +11,7 @@ import { Bowl } from "./ui/avatars"
 import { errorCode } from "./ui/common"
 import { RankingPage } from "./screens/RankingPage"
 import { Connecting } from "./ui/Connecting"
-import { useAppSettings } from "./net/settings"
+import { useAppSettings, type AppSettings } from "./net/settings"
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -54,14 +54,15 @@ function NotFound({ code }: { code: string }) {
   )
 }
 
-/** The demo only opens when the admin has it turned on; otherwise back to the start. */
-function DemoGate({ lang }: { lang: Lang }) {
+/** Pages the admin can switch off (Admin > Área de teste): when off, back to the start. */
+function Gate({ on, children }: { on: (s: AppSettings) => boolean; children: React.ReactNode }) {
   const settings = useAppSettings()
+  const ok = settings ? on(settings) : null
   useEffect(() => {
-    if (settings && !settings.demoEnabled) location.hash = "#/"
-  }, [settings])
-  if (!settings) return <div className="home"><Bowl mood="happy" /></div>
-  return settings.demoEnabled ? <Demo lang={lang} /> : null
+    if (ok === false) location.hash = "#/"
+  }, [ok])
+  if (ok === null) return <div className="home"><Bowl mood="happy" /></div>
+  return ok ? <>{children}</> : null
 }
 
 function Online({ code, kind, lang }: { code: string; kind: "tv" | "play"; lang: Lang }) {
@@ -99,9 +100,9 @@ export default function App() {
   const m = hash.match(/^#\/(tv|play)\/([A-Za-z]{4})/)
   let page: React.ReactNode
   if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
-  else if (hash.startsWith("#/demo")) page = <DemoGate lang={lang} />
+  else if (hash.startsWith("#/demo")) page = <Gate on={(s) => s.demoEnabled}><Demo lang={lang} /></Gate>
   else if (hash.startsWith("#/admin")) page = <Admin />
-  else if (hash.startsWith("#/ranking")) page = <RankingPage lang={lang} />
+  else if (hash.startsWith("#/ranking")) page = <Gate on={(s) => s.rankingEnabled}><RankingPage lang={lang} /></Gate>
   else page = <Home lang={lang} setLang={setLang} />
   // Inside a room, the screens switch to the room's language themselves.
   return <LangContext.Provider value={lang}>{page}</LangContext.Provider>

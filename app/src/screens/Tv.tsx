@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useAppSettings } from "../net/settings"
 import { QRCodeSVG } from "qrcode.react"
 import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
@@ -140,6 +141,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
           </div>
         </div>
       ) : (
+        <div className="join-col">
         <div className="join-box clay">
           <QRCodeSVG value={joinUrl} size={180} bgColor="#fff8e7" fgColor="#2b1d3a" />
           <div>
@@ -148,6 +150,8 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
             <div className="muted">{L.codeLabel}</div>
             <div className="code">{pub.code}</div>
           </div>
+        </div>
+        <p className="sleep-tip">{L.sleepTip}</p>
         </div>
       )}
       <div className="lobby-side">
@@ -393,6 +397,8 @@ type Slide =
 
 /** End of game: the awards go by one at a time (carousel); the best papelitos, then all of them. */
 function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: GameConn["ranking"] }) {
+  // The ranking slide only shows when the admin turned it on (Admin > Área de teste).
+  const settings = useAppSettings()
   const L = useT()
   const TEAMS = useTeams()
   const ROUNDS = useRounds()
@@ -418,7 +424,7 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
   }
   if (pub.voteResult?.podium.length) slides.push({ kind: "podium", key: "podium" })
   slides.push({ kind: "words", key: "words" })
-  slides.push({ kind: "ranking", key: "ranking" })
+  if (settings?.rankingEnabled) slides.push({ kind: "ranking", key: "ranking" })
   const texts = (pub.allWords ?? []).map((w) => w.text)
   const rankRows = useRanking(ranking, { lang: pub.settings.lang, limit: 6, texts })
 
