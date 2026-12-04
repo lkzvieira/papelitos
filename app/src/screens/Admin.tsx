@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
+import { adminFeedback, adminFeedbackSet, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
 
@@ -116,7 +117,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
   const [lang, setLang] = useState<"" | "pt" | "en">("")
   const [status, setStatus] = useState<"" | Word["status"]>("")
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<"words" | "ideas" | "ranking" | "tests" | "admins">("words")
+  const [tab, setTab] = useState<"words" | "ideas" | "ranking" | "feedback" | "tests" | "admins">("words")
 
   const loadStats = useCallback(async () => {
     const sb = supabase()
@@ -163,10 +164,11 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
         <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>💡 Sugestões</button>
         <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>🏆 Ranking</button>
+        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>🐞 Feedback</button>
         <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>🧪 Área de teste</button>
         <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
       </nav>
-      {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "ideas" ? <IdeasTab /> : (
+      {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "feedback" ? <FeedbackTab /> : tab === "ideas" ? <IdeasTab /> : (
       <main className="admin-main wide">
         {error && <p className="admin-msg">{error}</p>}
 
@@ -356,6 +358,66 @@ async function adminCall(body: Record<string, unknown>): Promise<string | null> 
   } catch { /* keep generic */ }
   void data
   return ADMIN_ERRORS[code] ?? `Erro: ${code}`
+}
+
+const KIND_LABEL = { bug: "🐞 Bug", suggestion: "💡 Sugestão", feedback: "💬 Feedback" } as const
+
+/** Messages sent through the "Bug / feedback" form. */
+function FeedbackTab() {
+  const [rows, setRows] = useState<FeedbackRow[] | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+  const [kind, setKind] = useState<"" | FeedbackRow["kind"]>("")
+  const [show, setShow] = useState<"new" | "done" | "all">("new")
+  const load = () => adminFeedback().then(setRows).catch((e) => setErr((e as Error).message))
+  useEffect(() => { load() }, [])
+  const flip = async (r: FeedbackRow) => {
+    const status = r.status === "new" ? "done" : "new"
+    setRows((rs) => rs && rs.map((x) => (x.id === r.id ? { ...x, status } : x)))
+    try { await adminFeedbackSet(r.id, status) } catch (e) { setErr((e as Error).message); load() }
+  }
+  const list = (rows ?? []).filter((r) => (!kind || r.kind === kind) && (show === "all" || r.status === show))
+  const open = (rows ?? []).filter((r) => r.status === "new").length
+  return (
+    <main className="admin-main">
+      <section className="admin-card clay">
+        <h2>🐞 Bug / feedback {rows && <span className="muted">({open} em aberto)</span>}</h2>
+        <p className="muted">O que as pessoas mandaram pelo botão "🐞 Bug / feedback" da tela inicial.</p>
+        <div className="admin-filters">
+          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+            <option value="">Todos os tipos</option>
+            <option value="bug">🐞 Bugs</option>
+            <option value="suggestion">💡 Sugestões</option>
+            <option value="feedback">💬 Feedbacks</option>
+          </select>
+          <select className="input" value={show} onChange={(e) => setShow(e.target.value as typeof show)}>
+            <option value="new">Em aberto</option>
+            <option value="done">Resolvidos</option>
+            <option value="all">Todos</option>
+          </select>
+          <button className="btn small" onClick={load}>🔄 Atualizar</button>
+        </div>
+        {err && <p className="admin-msg">{err}</p>}
+        {!rows ? <p className="muted">Carregando…</p> : list.length === 0 ? <p className="muted">Nada por aqui.</p> : (
+          <div className="fb-list">
+            {list.map((r) => (
+              <article key={r.id} className={`fb-item ${r.status}`}>
+                <div className="fb-item-top">
+                  <span className={`fb-kind ${r.kind}`}>{KIND_LABEL[r.kind]}</span>
+                  <b>{r.title}</b>
+                  <button className="btn small" onClick={() => flip(r)}>{r.status === "new" ? "✓ Resolvido" : "↺ Reabrir"}</button>
+                </div>
+                <p className="fb-item-body">{r.body}</p>
+                <div className="muted fb-item-meta">
+                  {r.name || "Sem nome"} · {new Date(r.created_at).toLocaleString("pt-BR")} · {r.lang?.toUpperCase()}
+                  {r.user_agent && <> · {/iPhone|iPad/.test(r.user_agent) ? "iPhone" : /Android/.test(r.user_agent) ? "Android" : /TV|Tizen|Web0S|SmartTV/i.test(r.user_agent) ? "TV" : "Computador"}</>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  )
 }
 
 /** Ranking of the public words (the same one players see when it is turned on), always visible to admins. */

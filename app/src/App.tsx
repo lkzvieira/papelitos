@@ -12,6 +12,7 @@ import { errorCode } from "./ui/common"
 import { RankingPage } from "./screens/RankingPage"
 import { Connecting } from "./ui/Connecting"
 import { useAppSettings, type AppSettings } from "./net/settings"
+import { FeedbackPage } from "./screens/FeedbackPage"
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -102,6 +103,7 @@ export default function App() {
   if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
   else if (hash.startsWith("#/demo")) page = <Gate on={(s) => s.demoEnabled}><Demo lang={lang} /></Gate>
   else if (hash.startsWith("#/admin")) page = <Admin />
+  else if (hash.startsWith("#/feedback")) page = <FeedbackPage lang={lang} />
   else if (hash.startsWith("#/ranking")) page = <Gate on={(s) => s.rankingEnabled}><RankingPage lang={lang} /></Gate>
   // #/criar (back from the TV's QR screen) always opens a fresh Home on the room setup.
   else page = <Home key={hash.startsWith("#/criar") ? "criar" : "home"} lang={lang} setLang={setLang} />

@@ -8,6 +8,7 @@ import { HowToPlayButton } from "../ui/HowToPlay"
 import { errorCode, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
 import { useAppSettings } from "../net/settings"
+import { FeedbackButton } from "../ui/FeedbackButton"
 
 export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null }
 const SETUP_KEY = "papelitos.backToSetup"
@@ -91,6 +92,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
             <HowToPlayButton />
             {settings?.demoEnabled && <a className="btn small" href="#/demo">{L.tryDemoShort}</a>}
             {settings?.rankingEnabled && <a className="btn small" href="#/ranking">{L.rankingButton}</a>}
+            <FeedbackButton />
           </div>
         </div>
       )}
