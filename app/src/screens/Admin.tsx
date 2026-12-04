@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { onlineAvailable, supabase } from "../net/client"
+import { RankingBrowser } from "./RankingPage"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
 
@@ -115,7 +116,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
   const [lang, setLang] = useState<"" | "pt" | "en">("")
   const [status, setStatus] = useState<"" | Word["status"]>("")
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<"words" | "ideas" | "tests" | "admins">("words")
+  const [tab, setTab] = useState<"words" | "ideas" | "ranking" | "tests" | "admins">("words")
 
   const loadStats = useCallback(async () => {
     const sb = supabase()
@@ -161,10 +162,11 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
       <nav className="admin-tabs">
         <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
         <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>💡 Sugestões</button>
+        <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>🏆 Ranking</button>
         <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>🧪 Área de teste</button>
         <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
       </nav>
-      {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ideas" ? <IdeasTab /> : (
+      {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "ideas" ? <IdeasTab /> : (
       <main className="admin-main wide">
         {error && <p className="admin-msg">{error}</p>}
 
@@ -354,6 +356,22 @@ async function adminCall(body: Record<string, unknown>): Promise<string | null> 
   } catch { /* keep generic */ }
   void data
   return ADMIN_ERRORS[code] ?? `Erro: ${code}`
+}
+
+/** Ranking of the public words (the same one players see when it is turned on), always visible to admins. */
+function RankingTab() {
+  return (
+    <main className="admin-main">
+      <section className="admin-card clay admin-rank">
+        <h2>🏆 Ranking de palavras</h2>
+        <p className="muted">
+          As palavras públicas mais jogadas, por número de partidas diferentes. É o mesmo ranking que os jogadores veem quando ele está ligado na Área de teste.
+          Palavras escondidas ou denunciadas não entram aqui: para ver e moderar todas, use a aba Palavras.
+        </p>
+        <RankingBrowser start={null} limit={300} />
+      </section>
+    </main>
+  )
 }
 
 /** Área de teste: switches for what testers can see. Changes apply to everyone right away (on the next page load). */

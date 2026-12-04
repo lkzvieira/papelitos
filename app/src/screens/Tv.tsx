@@ -141,7 +141,6 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
           </div>
         </div>
       ) : (
-        <div className="join-col">
         <div className="join-box clay">
           <QRCodeSVG value={joinUrl} size={180} bgColor="#fff8e7" fgColor="#2b1d3a" />
           <div>
@@ -150,8 +149,6 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
             <div className="muted">{L.codeLabel}</div>
             <div className="code">{pub.code}</div>
           </div>
-        </div>
-        <p className="sleep-tip">{L.sleepTip}</p>
         </div>
       )}
       <div className="lobby-side">

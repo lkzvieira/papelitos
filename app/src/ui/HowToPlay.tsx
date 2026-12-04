@@ -55,6 +55,7 @@ function HowToPlay({ onClose: done }: { onClose: () => void }) {
               <div>
                 <b>{title}</b>
                 <p>{text}</p>
+                {i === 0 && <p className="how-alert">{L.tvSleepAlert}</p>}
               </div>
             </li>
           ))}

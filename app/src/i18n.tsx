@@ -59,7 +59,7 @@ const pt = {
   increase: "Aumentar",
   // lobby
   joinByPhone: "Entre pelo celular",
-  sleepTip: "📺 Antes de começar: desligue o modo de descanso (sleep) ou o desligamento automático da TV, para ela não apagar no meio do jogo.",
+  tvSleepAlert: "⚠️ Jogando na TV? Se ela tiver timer de desligamento (sleep timer ou auto power off), desative antes de começar, para a tela não apagar no meio da partida.",
   codeLabel: "código",
   demoBox: "Na partida de verdade aqui aparecem o QR code e o código da sala.",
   demoBox2: "Na demo, troque de jogador na barra de cima.",
@@ -305,7 +305,7 @@ const en: Dict = {
   decrease: "Decrease",
   increase: "Increase",
   joinByPhone: "Join on your phone",
-  sleepTip: "📺 Before you start: turn off the TV's sleep timer or auto power-off so it doesn't switch off mid-game.",
+  tvSleepAlert: "⚠️ Playing on a TV? If it has a sleep timer or auto power-off, turn it off before you start so the screen doesn't go dark mid-game.",
   codeLabel: "code",
   demoBox: "In a real game, the QR code and room code show up here.",
   demoBox2: "In the demo, switch players in the bar at the top.",

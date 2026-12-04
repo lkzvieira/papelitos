@@ -138,8 +138,6 @@ a.btn { text-decoration: none; text-align: center; }
 .tv .bowl { width: 7em; height: auto; }
 
 .lobby { display: flex; gap: 2.5em; align-items: center; flex-wrap: wrap; justify-content: center; }
-.join-col { display: flex; flex-direction: column; align-items: center; gap: 1em; max-width: 24em; }
-.sleep-tip { margin: 0; font-size: .8em; line-height: 1.35; text-align: center; background: rgba(255,248,231,.14); border: 2px dashed rgba(255,248,231,.5); border-radius: 14px; padding: .6em .9em; }
 .join-box { background: var(--paper); padding: 1em 1.2em; display: flex; gap: 1em; align-items: center; transform: rotate(-2deg); }
 .join-box > svg { width: 8em; height: 8em; }
 .join-box .muted { font-size: .85em; }
@@ -741,3 +739,14 @@ a.btn { text-decoration: none; text-align: center; }
 .switch.on .knob { transform: translateX(24px); }
 .switch:disabled { opacity: .6; cursor: default; }
 .switch:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.how-alert { margin: 8px 0 0 !important; font-size: 15px !important; line-height: 1.4; background: #fff3c4; color: var(--ink); border: 2px solid #e0a400; border-radius: 10px; padding: 6px 10px; }
+.tv .how-alert { font-size: .85em !important; }
+/* Admin > Ranking: same browser as the ranking page, on the light admin card */
+.admin-rank .rank-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.admin-rank .rank-tools input { flex: 1; min-width: 160px; font: inherit; font-size: 17px; padding: 8px 12px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; }
+.admin-rank .rank-scroll { max-height: 65vh; overflow-y: auto; }
+.admin-rank .rank-list { font-size: 17px; }
+.admin-rank .rank-note { color: var(--ink); font-size: 15px; }
+.admin-rank .chip { background: #fff; color: var(--ink); border-color: var(--ink); font-weight: 600; cursor: pointer; }
+.admin-rank .chip.on { background: var(--primary); }
