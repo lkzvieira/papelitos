@@ -53,6 +53,7 @@ const pt = {
   createRoom: "Criar sala",
   back: "Voltar",
   backPrev: "Tela anterior",
+  backToMenu: "Menu principal",
   backConfirm: "Tem gente na sala. Toque de novo para sair",
   // settings
   cardsPerPlayer: "Papelitos por pessoa",
@@ -304,6 +305,7 @@ const en: Dict = {
   createRoom: "Create room",
   back: "Back",
   backPrev: "Previous screen",
+  backToMenu: "Main menu",
   backConfirm: "People are in the room. Tap again to leave",
   cardsPerPlayer: "Papelitos per person",
   secondsPerTurn: "Seconds per turn",

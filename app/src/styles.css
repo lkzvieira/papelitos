@@ -755,3 +755,5 @@ a.btn { text-decoration: none; text-align: center; }
 .tv-back { position: absolute; left: .8em; bottom: .6em; z-index: 5; }
 .tv-back.warn { background: #ffd6dc; border-color: #c2183a; }
 .demo-bar > * { flex: none; }
+/* Room setup: back to the main menu, bottom left like the TV's "Tela anterior" */
+.home-back { position: fixed; left: 12px; bottom: 12px; z-index: 5; }

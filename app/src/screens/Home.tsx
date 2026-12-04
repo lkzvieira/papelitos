@@ -106,7 +106,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           <Stepper label={L.secondsPerTurn} value={secs} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max} onChange={setSecs} />
           </div>
           <button className="btn clay primary huge" disabled={busy} onClick={create}>{L.createRoom}</button>
-          <button className="btn small" onClick={() => setMode(gameMode === "letter" ? "letter" : "menu")}>{L.back}</button>
+          <button className="btn small home-back" onClick={() => setMode("menu")}>‹ {L.backToMenu}</button>
         </div>
       )}
 
