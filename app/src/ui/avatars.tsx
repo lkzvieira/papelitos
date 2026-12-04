@@ -145,6 +145,35 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
       </>
     ),
   },
+  miguelangelo: {
+    label: "Miguelângelo",
+    draw: () => (
+      <>
+        {/* brush behind the body */}
+        <path d="M58 70 L92 30" stroke={INK} strokeWidth="8" strokeLinecap="round" />
+        <path d="M58 70 L92 30" stroke="#d1924a" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M89 27 L96 20 L98 31Z" fill="#3fa7f0" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M50 24 C74 24 86 42 86 60 C86 80 70 90 50 90 C30 90 14 80 14 60 C14 42 26 24 50 24Z" fill="#f2c29a" stroke={INK} strokeWidth="5" />
+        {shine(34, 44)}
+        {/* curls under the beret */}
+        <circle cx="20" cy="38" r="6" fill="#7a4a2a" stroke={INK} strokeWidth="3.5" />
+        <circle cx="80" cy="36" r="6" fill="#7a4a2a" stroke={INK} strokeWidth="3.5" />
+        {/* tilted beret */}
+        <path d="M50 14 L52 7" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+        <path d="M20 34 Q18 14 50 12 Q80 11 82 26 Q74 34 54 31 Q36 29 20 34Z" fill="#c8423a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        {shine(38, 20, 7, 3.5)}
+        <Face y={56} />
+        {/* goatee */}
+        <path d="M45 76 Q50 75 55 76 L50 85Z" fill="#7a4a2a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        {/* palette with the four round colours */}
+        <path d="M4 82 Q4 70 18 69 Q32 68 33 79 Q34 86 26 86 Q22 87 22 91 Q21 96 13 95 Q4 94 4 82Z" fill="#e0b57c" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+        <circle cx="13" cy="76" r="2.8" fill="#3fa7f0" />
+        <circle cx="22" cy="74" r="2.8" fill="#ef9f27" />
+        <circle cx="10" cy="86" r="2.8" fill="#5fae3b" />
+        <circle cx="28" cy="80" r="2.8" fill="#d4537e" />
+      </>
+    ),
+  },
 }
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
