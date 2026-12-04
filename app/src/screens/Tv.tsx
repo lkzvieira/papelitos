@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useAppSettings } from "../net/settings"
+import { backToSetup } from "./Home"
 import { QRCodeSVG } from "qrcode.react"
 import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
@@ -131,7 +132,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
   const L = useT()
   const s = pub.settings
   const enough = pub.players.length >= LIMITS.minPlayers
-  // Back to the main menu. With people already in the room, the first tap asks to tap again.
+  // Back to the previous screen (room setup), with the room's current choices.
   const [confirmBack, setConfirmBack] = useState(false)
   useEffect(() => {
     if (!confirmBack) return
@@ -140,13 +141,13 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
   }, [confirmBack])
   const back = () => {
     if (pub.players.length > 0 && !confirmBack) return setConfirmBack(true)
-    location.hash = "#/"
+    backToSetup({ cardsPerPlayer: s.cardsPerPlayer, secondsPerTurn: s.secondsPerTurn, mode: s.mode, letter: s.mode === "letter" ? s.letter ?? null : null })
   }
   return (
     <div className="lobby">
       {joinUrl && (
         <button className={`btn small tv-back ${confirmBack ? "warn" : ""}`} onClick={back}>
-          {confirmBack ? L.backConfirm : `‹ ${L.backToMenu}`}
+          {confirmBack ? L.backConfirm : `‹ ${L.backPrev}`}
         </button>
       )}
       {!joinUrl ? (
@@ -172,12 +173,6 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
         {pub.players.length === 0 ? <p className="big-hint">{L.waitingPeople}</p> : <PlayerCloud pub={pub} />}
         <LangPicker value={s.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
         {s.mode === "letter" && s.letter && <LetterBanner letter={s.letter} onReroll={() => send({ type: "updateSettings", settings: { letter: "?" } })} busy={busy} />}
-        <div className="settings-row">
-          <Stepper label={L.cardsPerPlayer} value={s.cardsPerPlayer} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max}
-            onChange={(v) => send({ type: "updateSettings", settings: { cardsPerPlayer: v } })} />
-          <Stepper label={L.secondsPerTurn} value={s.secondsPerTurn} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max}
-            onChange={(v) => send({ type: "updateSettings", settings: { secondsPerTurn: v } })} />
-        </div>
         <button className="btn clay primary huge" disabled={busy || !enough} onClick={() => send({ type: "startWriting" })}>
           {enough ? L.start : L.missingPlayers(LIMITS.minPlayers - pub.players.length)}
         </button>

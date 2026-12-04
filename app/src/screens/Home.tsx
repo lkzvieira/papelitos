@@ -9,17 +9,39 @@ import { errorCode, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
 import { useAppSettings } from "../net/settings"
 
+export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null }
+const SETUP_KEY = "papelitos.backToSetup"
+
+/** Called by the TV's "‹ Tela anterior": go back to the room setup with these choices filled in. */
+export function backToSetup(c: SetupChoices) {
+  try { sessionStorage.setItem(SETUP_KEY, JSON.stringify(c)) } catch { /* storage blocked: setup opens with defaults */ }
+  location.hash = "#/criar"
+}
+
+function takeBackToSetup(): SetupChoices | null {
+  if (!location.hash.startsWith("#/criar")) return null
+  history.replaceState(null, "", "#/")
+  let c: SetupChoices | null = null
+  try {
+    c = JSON.parse(sessionStorage.getItem(SETUP_KEY) ?? "null")
+    sessionStorage.removeItem(SETUP_KEY)
+  } catch { /* ignore */ }
+  return c ?? { ...DEFAULT_SETTINGS, mode: "classic", letter: null }
+}
+
 export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // Demo and ranking buttons only show when the admin turned them on (Admin > Área de teste).
   const settings = useAppSettings()
   const L = useT()
-  const [mode, setMode] = useState<"menu" | "create" | "modes" | "letter">("menu")
-  const [gameMode, setGameMode] = useState<Mode>("classic")
+  // "‹ Tela anterior" on the TV's QR screen comes back here (#/criar), to the room setup with the same choices.
+  const [back] = useState(() => takeBackToSetup())
+  const [mode, setMode] = useState<"menu" | "create" | "modes" | "letter">(back ? "create" : "menu")
+  const [gameMode, setGameMode] = useState<Mode>(back?.mode ?? "classic")
   // null = draw at random when the room is created
-  const [letter, setLetter] = useState<string | null>(null)
+  const [letter, setLetter] = useState<string | null>(back?.letter ?? null)
   const [code, setCode] = useState("")
-  const [cards, setCards] = useState(DEFAULT_SETTINGS.cardsPerPlayer)
-  const [secs, setSecs] = useState(DEFAULT_SETTINGS.secondsPerTurn)
+  const [cards, setCards] = useState(back?.cardsPerPlayer ?? DEFAULT_SETTINGS.cardsPerPlayer)
+  const [secs, setSecs] = useState(back?.secondsPerTurn ?? DEFAULT_SETTINGS.secondsPerTurn)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 

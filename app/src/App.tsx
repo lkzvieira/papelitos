@@ -103,7 +103,8 @@ export default function App() {
   else if (hash.startsWith("#/demo")) page = <Gate on={(s) => s.demoEnabled}><Demo lang={lang} /></Gate>
   else if (hash.startsWith("#/admin")) page = <Admin />
   else if (hash.startsWith("#/ranking")) page = <Gate on={(s) => s.rankingEnabled}><RankingPage lang={lang} /></Gate>
-  else page = <Home lang={lang} setLang={setLang} />
+  // #/criar (back from the TV's QR screen) always opens a fresh Home on the room setup.
+  else page = <Home key={hash.startsWith("#/criar") ? "criar" : "home"} lang={lang} setLang={setLang} />
   // Inside a room, the screens switch to the room's language themselves.
   return <LangContext.Provider value={lang}>{page}</LangContext.Provider>
 }
