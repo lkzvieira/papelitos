@@ -112,9 +112,15 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
   )
 }
 
+/** Shrinks a block as the room fills up, so up to 20 players fit the TV without scrolling. */
+export function crowdScale(n: number, steps: [number, number][]): string | undefined {
+  for (const [over, em] of steps) if (n > over) return `${em}em`
+  return undefined
+}
+
 function PlayerCloud({ pub, dim }: { pub: PublicView; dim?: (id: string) => boolean }) {
   return (
-    <div className="cloud">
+    <div className="cloud" style={{ fontSize: crowdScale(pub.players.length, [[14, 0.66], [10, 0.78]]) }}>
       {pub.players.map((p) => (
         <div key={p.id} className={`cloud-item ${dim?.(p.id) ? "dim" : ""}`}>
           <Avatar id={p.avatar} size={72} bounce />
@@ -220,9 +226,10 @@ function Teams({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean
   return (
     <div className="center stack">
       <h1 className="title">{L.theTeams}</h1>
-      <div className="teams">
+      <div className="teams" style={{ fontSize: crowdScale(pub.players.length, [[14, 0.8], [10, 0.9]]) }}>
         {([0, 1] as Team[]).map((t) => (
-          <div key={t} className="team-col clay" style={{ background: TEAMS[t].color, color: TEAMS[t].dark }}>
+          // With more than 5 per team, the names go in two columns.
+          <div key={t} className={`team-col clay ${pub.players.filter((p) => p.team === t).length > 5 ? "two" : ""}`} style={{ background: TEAMS[t].color, color: TEAMS[t].dark }}>
             <h2>{TEAMS[t].name}</h2>
             {pub.players.filter((p) => p.team === t).sort((a, b) => a.seq - b.seq).map((p) => (
               <button key={p.id} className="team-player" title={L.switchTeam} onClick={() => send({ type: "movePlayer", playerId: p.id })}>

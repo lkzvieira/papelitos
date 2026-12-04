@@ -802,3 +802,6 @@ a.btn { text-decoration: none; text-align: center; }
 .fb-check { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .fb-check input { width: 20px; height: 20px; accent-color: #34c759; }
 .admin-main.fb-main { max-width: 860px; }
+/* Teams with more than 5 people: names in two columns */
+.team-col.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: .45em; row-gap: .45em; align-content: start; }
+.team-col.two h2 { grid-column: 1 / -1; }

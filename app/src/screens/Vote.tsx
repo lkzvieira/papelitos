@@ -4,6 +4,7 @@ import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar } from "../ui/avatars"
 import { Timer, useSend } from "../ui/common"
+import { crowdScale } from "./Tv"
 
 type Send = ReturnType<typeof useSend>["send"]
 const MEDALS = ["🥇", "🥈", "🥉"]
@@ -41,7 +42,7 @@ export function TvVoting({ pub, send, time }: { pub: PublicView; send: Send; tim
         <h1 className="vote-title">{L.voteTitle}</h1>
         <div className="vote-hint">{L.voteTvHint}</div>
       </div>
-      <div className="vote-cloud">
+      <div className="vote-cloud" style={{ fontSize: crowdScale(v.papelitos.length, [[60, 0.56], [44, 0.7], [30, 0.85]]) }}>
         {v.papelitos.map((w, i) => (
           <span key={w.id} className="vote-word clay" style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }}>{w.text}</span>
         ))}
@@ -51,7 +52,7 @@ export function TvVoting({ pub, send, time }: { pub: PublicView; send: Send; tim
           <Timer ms={time.msLeft} total={time.total} />
           <div className="vote-count">{L.votedCount(v.voted.length, pub.players.length)}</div>
         </div>
-        <div className="vote-people">
+        <div className="vote-people" style={{ fontSize: crowdScale(pub.players.length, [[14, 0.58], [10, 0.75]]) }}>
           {pub.players.map((p) => (
             <div key={p.id} className={`vote-person ${v.voted.includes(p.id) ? "done" : ""}`}>
               <Avatar id={p.avatar} size={64} />
