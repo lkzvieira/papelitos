@@ -256,6 +256,70 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
       </>
     ),
   },
+  rena: {
+    label: "Rena",
+    draw: () => (
+      <>
+        <path d="M34 36 Q30 22 26 8 M31 26 Q24 22 18 16 M28 18 Q32 12 36 8 M66 36 Q70 22 74 8 M69 26 Q76 22 82 16 M72 18 Q68 12 64 8" stroke={INK} strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M34 36 Q30 22 26 8 M31 26 Q24 22 18 16 M28 18 Q32 12 36 8 M66 36 Q70 22 74 8 M69 26 Q76 22 82 16 M72 18 Q68 12 64 8" stroke="#d9b27c" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <ellipse cx="16" cy="42" rx="10" ry="6" fill="#9a6338" stroke={INK} strokeWidth="5" strokeLinejoin="round" transform="rotate(-25 16 42)" />
+        <ellipse cx="84" cy="42" rx="10" ry="6" fill="#9a6338" stroke={INK} strokeWidth="5" strokeLinejoin="round" transform="rotate(25 84 42)" />
+        <ellipse cx="50" cy="58" rx="32" ry="30" fill="#9a6338" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="50" cy="70" rx="20" ry="13" fill="#e3c39a" />
+        {shine(34, 44, 9, 6)}
+        <Face x={50} y={52} />
+        <ellipse cx="50" cy="57" rx="4.2" ry="3.2" fill="#4a2a18" stroke={INK} strokeWidth="2" />
+      </>
+    ),
+  },
+  duende: {
+    label: "Duende",
+    draw: () => (
+      <>
+        <path d="M14 50 L4 38 L20 44Z" fill="#f2c29a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M86 50 L96 38 L80 44Z" fill="#f2c29a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M24 76 L30 96 L42 84 L50 98 L58 84 L70 96 L76 76Z" fill="#d93b3b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="50" cy="58" rx="32" ry="30" fill="#f2c29a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M20 40 Q30 4 62 2 Q78 10 84 28 L80 40Z" fill="#3e9b4f" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="82" cy="28" r="6" fill="#ffd23f" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M16 42 Q16 34 26 34 H74 Q84 34 84 42 Q84 48 74 47 H26 Q16 48 16 42Z" fill="#d93b3b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        {shine(42, 16, 7, 3.5)}
+        <Face x={50} y={60} />
+      </>
+    ),
+  },
+  bonecoDeNeve: {
+    label: "Boneco de neve",
+    draw: () => (
+      <>
+        <ellipse cx="50" cy="58" rx="32" ry="30" fill="#f7fbff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="62" cy="72" rx="14" ry="9" fill="#dfe8f2" />
+        <path d="M22 76 Q50 90 78 76 L80 84 Q50 98 20 84Z" fill="#d93b3b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M64 84 L70 98 L80 92 L72 82Z" fill="#d93b3b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="30" y="24" width="40" height="7" rx="3" fill="#2b2a33" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M36 26 V6 Q36 3 40 3 H60 Q64 3 64 6 V26Z" fill="#2b2a33" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M37 18 H63" stroke="#d93b3b" strokeWidth="5" />
+        {shine(34, 44, 9, 6)}
+        <Face x={50} y={49} />
+        <path d="M48 51.5 L62 53.5 L48 56Z" fill="#f28c28" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  presente: {
+    label: "Presente",
+    draw: () => (
+      <>
+        <path d="M48 22 Q30 2 22 12 Q18 24 48 24Z M52 22 Q70 2 78 12 Q82 24 52 24Z" fill="#ffd23f" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="18" y="38" width="64" height="54" rx="6" fill="#3fa7f0" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="46" y="38" width="8" height="54" fill="#ffd23f" stroke={INK} strokeWidth="3" />
+        <rect x="12" y="22" width="76" height="18" rx="5" fill="#3fa7f0" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="46" y="22" width="8" height="18" fill="#ffd23f" stroke={INK} strokeWidth="3" />
+        <circle cx="50" cy="22" r="5" fill="#ffd23f" stroke={INK} strokeWidth="3" />
+        {shine(26, 30, 7, 3)}
+        <Face x={50} y={62} />
+      </>
+    ),
+  },
 }
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
