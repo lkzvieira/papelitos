@@ -174,6 +174,67 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
       </>
     ),
   },
+  cachorro: {
+    label: "Cachorrinho",
+    draw: () => (
+      <>
+        <path d="M22 30 Q6 34 8 58 Q10 70 20 66 Q26 50 30 38Z" fill="#8a5a34" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M78 30 Q94 34 92 58 Q90 70 80 66 Q74 50 70 38Z" fill="#8a5a34" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="50" cy="56" rx="34" ry="32" fill="#e0a868" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="62" cy="40" rx="9" ry="7" fill="#c98a4c" />{shine(36, 38, 9, 6)}<Face x={50} y={56} />
+        <ellipse cx="50" cy="62" rx="4.5" ry="3.2" fill={INK} />
+        <path d="M47 70 Q50 78 53 70Z" fill="#ff6b81" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  gato: {
+    label: "Gatinho",
+    draw: () => (
+      <>
+        <path d="M20 44 L22 10 L44 28Z" fill="#a7adbd" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M80 44 L78 10 L56 28Z" fill="#a7adbd" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M24 32 L25 18 L35 27Z" fill="#ff9fb2" />
+        <path d="M76 32 L75 18 L65 27Z" fill="#ff9fb2" />
+        <ellipse cx="50" cy="58" rx="36" ry="30" fill="#a7adbd" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M42 30 Q44 38 42 44 M50 29 V44 M58 30 Q56 38 58 44" stroke="#868c9c" strokeWidth="3" fill="none" strokeLinecap="round" />{shine(30, 46, 9, 6)}<Face x={50} y={58} />
+        <path d="M47 62 H53 L50 65.5Z" fill="#ff6b81" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <path d="M14 62 H28 M15 69 L28 66 M86 62 H72 M85 69 L72 66" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
+      </>
+    ),
+  },
+  papaiNoel: {
+    label: "Papai Noel",
+    draw: () => (
+      <>
+        <ellipse cx="50" cy="56" rx="32" ry="30" fill="#f2c29a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M16 54 Q12 78 26 90 Q34 98 42 94 Q50 100 58 94 Q66 98 74 90 Q88 78 84 54 Q78 68 66 68 Q50 72 34 68 Q22 68 16 54Z" fill="#ffffff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M43 75 Q50 86 57 75Z" fill="#8a2a3a" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M50 68 Q43 61 34 64 Q28 70 36 73 Q44 74 50 70 Q56 74 64 73 Q72 70 66 64 Q57 61 50 68Z" fill="#ffffff" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+        <ellipse cx="50" cy="61" rx="4.5" ry="3.5" fill="#e8786a" stroke={INK} strokeWidth="2.5" />
+        <circle cx="40" cy="50" r="4.2" fill={INK} />
+        <circle cx="60" cy="50" r="4.2" fill={INK} />
+        <circle cx="41.4" cy="48.6" r="1.3" fill="#fff" />
+        <circle cx="61.4" cy="48.6" r="1.3" fill="#fff" />
+        <ellipse cx="29" cy="58" rx="4" ry="2.5" fill="#ff8fa3" opacity=".7" />
+        <ellipse cx="71" cy="58" rx="4" ry="2.5" fill="#ff8fa3" opacity=".7" />
+        <path d="M18 33 Q28 4 60 5 Q80 7 90 27 L82 32Z" fill="#d93b3b" stroke={INK} strokeWidth="5" strokeLinejoin="round" />{shine(40, 16, 8, 3.5)}<path d="M14 36 Q14 28 24 28 H76 Q86 28 86 36 Q86 44 76 42 H24 Q14 44 14 36Z" fill="#ffffff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="89" cy="29" r="7" fill="#ffffff" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  vinho: {
+    label: "Vinho",
+    draw: () => (
+      <>
+        <path d="M40 6 H60 V28 Q60 34 66 38 Q78 46 78 60 V86 Q78 94 70 94 H30 Q22 94 22 86 V60 Q22 46 34 38 Q40 34 40 28Z" fill="#6b1f3a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M40 6 H60 V20 H40Z" fill="#c8423a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="27" y="52" width="46" height="34" rx="6" fill="#f3e7cc" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M34 46 Q40 40 44 40" stroke="#fff" strokeWidth="4" opacity=".45" fill="none" strokeLinecap="round" />
+        <rect x="30" y="60" width="6" height="22" rx="3" fill="#fff" opacity=".0" />
+        <Face x={50} y={64} />
+      </>
+    ),
+  },
 }
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
