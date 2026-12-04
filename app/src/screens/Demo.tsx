@@ -1,10 +1,11 @@
 import { useMemo, useState, useSyncExternalStore } from "react"
-import { firstLetter, type Lang } from "../../../supabase/functions/_shared/engine"
+import { firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
 import { Avatar, AVATAR_KEYS } from "../ui/avatars"
 import { PhoneScreen } from "./Phone"
 import { TvScreen } from "./Tv"
+import { SUGGESTIONS } from "../data/suggestions"
 
 const SAMPLE = [
   "Pelé", "Titanic", "Pão de queijo", "Carnaval", "Harry Potter", "Big Ben", "Xuxa", "Bossa nova",
@@ -18,7 +19,11 @@ const SAMPLE_EN = [
   "The Lion King", "Taylor Swift", "Shower", "Sunday roast", "Jaws", "World Cup", "Crocodile",
   "Spider-Man", "Netflix", "David Beckham", "Tea", "Stonehenge", "SpongeBob", "Easter egg", "Karaoke",
 ]
-const NAMES = ["Ana", "Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo"]
+// Up to 20 players, the real game's maximum (LIMITS.maxPlayers).
+const NAMES = [
+  "Ana", "Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo", "Iara", "João",
+  "Kauã", "Lia", "Malu", "Nico", "Otávio", "Paula", "Rafa", "Sofia", "Téo", "Vivi",
+].slice(0, LIMITS.maxPlayers)
 
 export function Demo({ lang }: { lang: Lang }) {
   const L = dict(lang)
@@ -41,7 +46,12 @@ export function Demo({ lang }: { lang: Lang }) {
   void version
 
   const fillCards = () => {
-    const pool = [...(s.settings.lang === "en" ? SAMPLE_EN : SAMPLE)].sort(() => Math.random() - 0.5)
+    // The short sample lists first, then the "Me dá uma ideia" list, so 20 players × 10 papelitos never run out.
+    const lang = s.settings.lang === "en" ? "en" : "pt"
+    const shuffle = (a: string[]) => a.sort(() => Math.random() - 0.5)
+    const sample = lang === "en" ? SAMPLE_EN : SAMPLE
+    const more = SUGGESTIONS[lang].map((x) => x.text).filter((t) => !sample.includes(t))
+    const pool = [...shuffle([...sample]), ...shuffle(more)]
     if (s.settings.mode === "letter" && s.settings.letter) {
       const l = s.settings.letter
       const own = pool.filter((w) => firstLetter(w) === l)
@@ -58,6 +68,11 @@ export function Demo({ lang }: { lang: Lang }) {
     if (i >= NAMES.length) return
     hub.dispatch(`p${i}`, { type: "join", name: NAMES[i], avatar: AVATAR_KEYS[i % AVATAR_KEYS.length] })
   }
+  const fillRoom = () => {
+    for (let i = s.players.length; i < NAMES.length; i++) {
+      hub.dispatch(`p${i}`, { type: "join", name: NAMES[i], avatar: AVATAR_KEYS[i % AVATAR_KEYS.length] })
+    }
+  }
   const activeId = s.turn?.playerId
 
   return (
@@ -72,7 +87,10 @@ export function Demo({ lang }: { lang: Lang }) {
           </button>
         ))}
         {s.phase === "lobby" && s.players.length < NAMES.length && (
-          <button className="chip" onClick={addPlayer}>{L.addPlayer}</button>
+          <>
+            <button className="chip" onClick={addPlayer}>{L.addPlayer}</button>
+            <button className="chip" onClick={fillRoom}>{L.fillRoom(NAMES.length)}</button>
+          </>
         )}
         {s.phase === "lobby" && (
           <button className={`chip ${s.settings.mode === "letter" ? "on" : ""}`}

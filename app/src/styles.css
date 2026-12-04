@@ -262,7 +262,7 @@ a.btn { text-decoration: none; text-align: center; }
 
 /* ======================= Demo ======================= */
 .demo { min-height: 100vh; display: flex; flex-direction: column; }
-.demo-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 10px; background: var(--ink); color: var(--paper); position: sticky; top: 0; z-index: 10; font-size: 15px; }
+.demo-bar { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; align-items: center; padding: 8px 10px; background: var(--ink); color: var(--paper); position: sticky; top: 0; z-index: 10; font-size: 15px; }
 .chip { display: inline-flex; gap: 4px; align-items: center; background: rgba(255,255,255,.12); color: var(--paper); border: 2px solid rgba(255,255,255,.3);
   border-radius: 999px; padding: 5px 12px; font-size: 15px; cursor: pointer; text-decoration: none; }
 .chip.on { background: var(--primary); color: var(--ink); border-color: var(--primary); }
@@ -754,3 +754,4 @@ a.btn { text-decoration: none; text-align: center; }
 /* TV lobby: back to the main menu (bottom left; languages are bottom right) */
 .tv-back { position: absolute; left: .8em; bottom: .6em; z-index: 5; }
 .tv-back.warn { background: #ffd6dc; border-color: #c2183a; }
+.demo-bar > * { flex: none; }

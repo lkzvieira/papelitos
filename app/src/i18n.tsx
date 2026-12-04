@@ -244,6 +244,7 @@ const pt = {
   seconds: (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")}s`,
   // demo
   demoSeeAs: "Demo · ver como:",
+  fillRoom: (n: number) => `Encher sala (${n})`,
   addPlayer: "+ jogador",
   fillCards: "Preencher papelitos de todos",
   forceTie: "Simular empate",
@@ -484,6 +485,7 @@ const en: Dict = {
   tbWords: "Tie-break words",
   seconds: (ms: number) => `${(ms / 1000).toFixed(1)}s`,
   demoSeeAs: "Demo · view as:",
+  fillRoom: (n: number) => `Fill room (${n})`,
   addPlayer: "+ player",
   fillCards: "Fill everyone's papelitos",
   forceTie: "Simulate a tie",
