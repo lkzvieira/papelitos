@@ -11,6 +11,7 @@ import { Bowl } from "./ui/avatars"
 import { errorCode } from "./ui/common"
 import { RankingPage } from "./screens/RankingPage"
 import { Connecting } from "./ui/Connecting"
+import { useAppSettings } from "./net/settings"
 
 function useHash() {
   const [hash, setHash] = useState(location.hash)
@@ -53,6 +54,16 @@ function NotFound({ code }: { code: string }) {
   )
 }
 
+/** The demo only opens when the admin has it turned on; otherwise back to the start. */
+function DemoGate({ lang }: { lang: Lang }) {
+  const settings = useAppSettings()
+  useEffect(() => {
+    if (settings && !settings.demoEnabled) location.hash = "#/"
+  }, [settings])
+  if (!settings) return <div className="home"><Bowl mood="happy" /></div>
+  return settings.demoEnabled ? <Demo lang={lang} /> : null
+}
+
 function Online({ code, kind, lang }: { code: string; kind: "tv" | "play"; lang: Lang }) {
   const L = useT()
   const [conn, setConn] = useState<GameConn | null>(null)
@@ -88,7 +99,7 @@ export default function App() {
   const m = hash.match(/^#\/(tv|play)\/([A-Za-z]{4})/)
   let page: React.ReactNode
   if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
-  else if (hash.startsWith("#/demo")) page = <Demo lang={lang} />
+  else if (hash.startsWith("#/demo")) page = <DemoGate lang={lang} />
   else if (hash.startsWith("#/admin")) page = <Admin />
   else if (hash.startsWith("#/ranking")) page = <RankingPage lang={lang} />
   else page = <Home lang={lang} setLang={setLang} />

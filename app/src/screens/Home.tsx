@@ -7,8 +7,11 @@ import { Bowl } from "../ui/avatars"
 import { HowToPlayButton } from "../ui/HowToPlay"
 import { errorCode, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
+import { useAppSettings } from "../net/settings"
 
 export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  // The demo button only shows when the admin turned it on (Admin > Testes).
+  const settings = useAppSettings()
   const L = useT()
   const [mode, setMode] = useState<"menu" | "create" | "modes" | "letter">("menu")
   const [gameMode, setGameMode] = useState<Mode>("classic")
@@ -64,7 +67,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           )}
           <div className="home-row">
             <HowToPlayButton />
-            <a className="btn small" href="#/demo">{L.tryDemoShort}</a>
+            {settings?.demoEnabled && <a className="btn small" href="#/demo">{L.tryDemoShort}</a>}
             <a className="btn small" href="#/ranking">{L.rankingButton}</a>
           </div>
         </div>
