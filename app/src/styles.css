@@ -750,3 +750,7 @@ a.btn { text-decoration: none; text-align: center; }
 .admin-rank .rank-note { color: var(--ink); font-size: 15px; }
 .admin-rank .chip { background: #fff; color: var(--ink); border-color: var(--ink); font-weight: 600; cursor: pointer; }
 .admin-rank .chip.on { background: var(--primary); }
+
+/* TV lobby: back to the main menu (bottom left; languages are bottom right) */
+.tv-back { position: absolute; left: .8em; bottom: .6em; z-index: 5; }
+.tv-back.warn { background: #ffd6dc; border-color: #c2183a; }

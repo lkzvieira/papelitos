@@ -131,8 +131,24 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
   const L = useT()
   const s = pub.settings
   const enough = pub.players.length >= LIMITS.minPlayers
+  // Back to the main menu. With people already in the room, the first tap asks to tap again.
+  const [confirmBack, setConfirmBack] = useState(false)
+  useEffect(() => {
+    if (!confirmBack) return
+    const t = setTimeout(() => setConfirmBack(false), 4000)
+    return () => clearTimeout(t)
+  }, [confirmBack])
+  const back = () => {
+    if (pub.players.length > 0 && !confirmBack) return setConfirmBack(true)
+    location.hash = "#/"
+  }
   return (
     <div className="lobby">
+      {joinUrl && (
+        <button className={`btn small tv-back ${confirmBack ? "warn" : ""}`} onClick={back}>
+          {confirmBack ? L.backConfirm : `‹ ${L.backToMenu}`}
+        </button>
+      )}
       {!joinUrl ? (
         <div className="join-box clay">
           <div>

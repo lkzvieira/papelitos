@@ -52,6 +52,8 @@ const pt = {
   tvExplain: "Esta tela vira a TV do jogo. Os jogadores entram pelo celular.",
   createRoom: "Criar sala",
   back: "Voltar",
+  backToMenu: "Menu principal",
+  backConfirm: "Tem gente na sala. Toque de novo para sair",
   // settings
   cardsPerPlayer: "Papelitos por pessoa",
   secondsPerTurn: "Segundos por turno",
@@ -300,6 +302,8 @@ const en: Dict = {
   tvExplain: "This screen becomes the game's TV. Players join from their phones.",
   createRoom: "Create room",
   back: "Back",
+  backToMenu: "Main menu",
+  backConfirm: "People are in the room. Tap again to leave",
   cardsPerPlayer: "Papelitos per person",
   secondsPerTurn: "Seconds per turn",
   decrease: "Decrease",
