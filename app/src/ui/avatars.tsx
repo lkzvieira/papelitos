@@ -235,6 +235,27 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
       </>
     ),
   },
+  macaco: {
+    label: "Macaquinho",
+    draw: () => (
+      <>
+        <circle cx="14" cy="52" r="11" fill="#6b4024" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="14" cy="52" r="5.5" fill="#e8b98a" />
+        <circle cx="78" cy="50" r="11" fill="#6b4024" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="78" cy="50" r="5.5" fill="#e8b98a" />
+        <ellipse cx="46" cy="54" rx="31" ry="30" fill="#6b4024" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M40 26 Q44 16 50 26 Q54 18 58 27" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+        <path d="M46 44 Q36 34 26 42 Q18 56 28 70 Q36 82 46 82 Q56 82 64 70 Q74 56 66 42 Q56 34 46 44Z" fill="#e8b98a" stroke={INK} strokeWidth="3" strokeLinejoin="round" />{shine(30, 40, 7, 4)}<Face x={46} y={54} />
+        <ellipse cx="64" cy="62" rx="4" ry="2.5" fill="#ff8fa3" opacity=".7" />
+        <path d="M93 60 Q89 55 93 51 Q97 47 93 42" fill="none" stroke="#c9ced6" strokeWidth="3" strokeLinecap="round" />
+        <rect x="58" y="74" width="6" height="6" rx="2" fill="#7d8693" stroke={INK} strokeWidth="3" />
+        <rect x="92" y="74" width="6" height="6" rx="2" fill="#7d8693" stroke={INK} strokeWidth="3" />
+        <path d="M62 70 H94 V88 Q94 96 86 96 H70 Q62 96 62 88Z" fill="#9aa3ad" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <rect x="60" y="64" width="36" height="8" rx="4" fill="#c2c9d1" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+        <ellipse cx="70" cy="80" rx="3" ry="6" fill="#fff" opacity=".45" />
+      </>
+    ),
+  },
 }
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
