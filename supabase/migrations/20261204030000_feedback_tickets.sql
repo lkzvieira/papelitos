@@ -4,7 +4,7 @@ alter table public.feedback add column if not exists seen boolean not null defau
 alter table public.feedback alter column title drop not null;
 alter table public.feedback drop constraint if exists feedback_title_check;
 alter table public.feedback add constraint feedback_title_check check (title is null or char_length(title) between 1 and 120);
-alter table public.feedback add constraint feedback_stars_needed check (kind <> 'feedback' or stars is not null);
+alter table public.feedback add constraint feedback_stars_needed check (kind <> 'feedback' or stars is not null) not valid; -- old feedbacks have no stars
 alter table public.feedback add constraint feedback_title_needed check (kind = 'feedback' or title is not null);
 
 drop function if exists public.submit_feedback(text, text, text, text, text, text, text);
