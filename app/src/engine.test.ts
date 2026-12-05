@@ -42,7 +42,7 @@ function setup(cardsPerPlayer = 2, secondsPerTurn = 60) {
     if (a.type === "startTurn") ctx.now += TURN_INTRO_MS
     return s
   }
-  for (const p of P) act(p, { type: "join", name: p, avatar: "coxinha" })
+  for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
   act(TV, { type: "startWriting" })
   P.forEach((p, i) =>
     act(p, { type: "submitCards", texts: Array.from({ length: cardsPerPlayer }, (_, j) => `w${i}-${j}`) })
@@ -70,7 +70,12 @@ describe("lobby", () => {
     expect(s.hostId).toBe("ana")
     expect(s.settings).toMatchObject({ cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt" })
     expect(err(() => apply(s, "ana", { type: "startWriting" }, ctx))).toBe("not_enough_players")
-    expect(err(() => apply(s, "bia", { type: "join", name: "ana", avatar: "x" }, ctx))).toBe("name_taken")
+    expect(err(() => apply(s, "bia", { type: "join", name: "ana", avatar: "y" }, ctx))).toBe("name_taken")
+    // Each character once per room: first one in keeps it, also when someone changes theirs later.
+    expect(err(() => apply(s, "bia", { type: "join", name: "Bia", avatar: "x" }, ctx))).toBe("avatar_taken")
+    const s2 = apply(s, "bia", { type: "join", name: "Bia", avatar: "y" }, ctx)
+    expect(err(() => apply(s2, "bia", { type: "join", name: "Bia", avatar: "x" }, ctx))).toBe("avatar_taken")
+    expect(apply(s2, "ana", { type: "join", name: "Ana", avatar: "x" }, ctx).players[0].avatar).toBe("x")
     expect(err(() => apply(s, "bia", { type: "updateSettings", settings: { cardsPerPlayer: 3 } }, ctx))).toBe(
       "not_host"
     )
@@ -265,7 +270,7 @@ describe("turn intro", () => {
     const ctx = makeCtx()
     let s = createRoom("ABCD", TV, { cardsPerPlayer: 2 }, ctx)
     const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
-    for (const p of P) act(p, { type: "join", name: p, avatar: "x" })
+    for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
     act(TV, { type: "startWriting" })
     P.forEach((p, i) => act(p, { type: "submitCards", texts: [`a${i}`, `b${i}`] }))
     act(TV, { type: "startTeams" })
@@ -479,7 +484,7 @@ describe("tie-break", () => {
     const ctx = makeCtx()
     let s = createRoom("ABCD", TV, { cardsPerPlayer: 1 }, ctx)
     const act = (actor: string, a: Action) => { s = apply(s, actor, a, ctx); if (a.type === "startTurn") ctx.now += TURN_INTRO_MS; return s }
-    for (const p of players) act(p, { type: "join", name: p, avatar: "coco" })
+    for (const p of players) act(p, { type: "join", name: p, avatar: `av-${p}` })
     act(TV, { type: "startWriting" })
     players.forEach((p, i) => act(p, { type: "submitCards", texts: [`w${i}`] }))
     act(TV, { type: "startTeams" })
@@ -587,7 +592,7 @@ describe("letter mode", () => {
     const ctx = makeCtx()
     let s = createRoom("ABCD", TV, settings, ctx)
     const act = (actor: string, a: Action) => { s = apply(s, actor, a, ctx); if (a.type === "startTurn") ctx.now += TURN_INTRO_MS; return s }
-    for (const p of P) act(p, { type: "join", name: p, avatar: "coxinha" })
+    for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
     return { get s() { return s }, act }
   }
 

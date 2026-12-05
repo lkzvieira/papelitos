@@ -531,6 +531,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
     case "join": {
       const name = (action.name ?? "").trim().slice(0, LIMITS.nameMax)
       if (!name) fail("name_required")
+      // Each character only once per room: whoever joins with it first keeps it.
+      if (s.players.some((p) => p.id !== actor && p.avatar === action.avatar)) fail("avatar_taken")
       const existing = s.players.find((p) => p.id === actor)
       if (existing) {
         existing.name = name

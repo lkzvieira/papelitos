@@ -114,8 +114,16 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
 function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean }) {
   const L = useT()
   const [name, setName] = useState(() => localStorage.getItem("papelitos.name") ?? "")
+  // Characters already picked by someone in the room can't be picked again (first come, first served).
   const taken = new Set(pub.players.map((p) => p.avatar))
   const [avatar, setAvatar] = useState(() => AVATAR_KEYS.find((k) => !taken.has(k)) ?? AVATAR_KEYS[0])
+  // If someone else enters with the one I had selected, move me to a free one.
+  useEffect(() => {
+    if (taken.has(avatar)) {
+      const free = AVATAR_KEYS.find((k) => !taken.has(k))
+      if (free) setAvatar(free)
+    }
+  }, [pub.players]) // eslint-disable-line react-hooks/exhaustive-deps
   if (pub.phase !== "lobby") return <p className="big-hint">{L.gameStarted}</p>
   return (
     <form
@@ -130,12 +138,14 @@ function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean 
       <input className="input clay" placeholder={L.yourName} value={name} maxLength={LIMITS.nameMax} onChange={(e) => setName(e.target.value)} autoFocus />
       <div className="avatar-grid">
         {AVATAR_KEYS.map((k) => (
-          <button type="button" key={k} className={`avatar-pick ${k === avatar ? "on" : ""}`} onClick={() => setAvatar(k)} aria-label={AVATARS[k].label}>
+          <button type="button" key={k} className={`avatar-pick ${k === avatar ? "on" : ""} ${taken.has(k) ? "taken" : ""}`}
+            disabled={taken.has(k)} onClick={() => setAvatar(k)}
+            aria-label={taken.has(k) ? `${AVATARS[k].label} (${L.avatarTaken})` : AVATARS[k].label}>
             <Avatar id={k} size={60} />
           </button>
         ))}
       </div>
-      <button className="btn clay primary huge" disabled={busy || !name.trim()}>{L.enter}</button>
+      <button className="btn clay primary huge" disabled={busy || !name.trim() || taken.has(avatar)}>{L.enter}</button>
     </form>
   )
 }

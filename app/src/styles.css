@@ -805,3 +805,5 @@ a.btn { text-decoration: none; text-align: center; }
 /* Teams with more than 5 people: names in two columns */
 .team-col.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: .45em; row-gap: .45em; align-content: start; }
 .team-col.two h2 { grid-column: 1 / -1; }
+/* Join: characters already picked by someone */
+.avatar-pick.taken { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
