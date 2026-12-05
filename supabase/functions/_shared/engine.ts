@@ -535,6 +535,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (s.players.some((p) => p.id !== actor && p.avatar === action.avatar)) fail("avatar_taken")
       const existing = s.players.find((p) => p.id === actor)
       if (existing) {
+        if (s.players.some((p) => p.id !== actor && p.name.toLowerCase() === name.toLowerCase())) fail("name_taken")
         existing.name = name
         existing.avatar = action.avatar
         break

@@ -807,3 +807,7 @@ a.btn { text-decoration: none; text-align: center; }
 .team-col.two h2 { grid-column: 1 / -1; }
 /* Join: characters already picked by someone */
 .avatar-pick.taken { opacity: .28; filter: grayscale(1); cursor: not-allowed; }
+/* Phone: "‹ Tela anterior" in the bottom-left corner */
+.corner-back { position: fixed; left: 12px; bottom: 12px; z-index: 5; }
+.phone { position: relative; }
+.phone .corner-back { position: absolute; }

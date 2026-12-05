@@ -77,9 +77,14 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
   const isHost = pub.hostId === meId
   const color = me?.team != null ? TEAMS[me.team].color : "#5b4bc4"
 
+  // "‹ Tela anterior" in the lobby: back to the join screen to fix the name or the character.
+  const [editing, setEditing] = useState(false)
+  useEffect(() => { if (pub.phase !== "lobby") setEditing(false) }, [pub.phase])
+
   let body: React.ReactNode
   if (!me) body = <Join pub={pub} send={send} busy={busy} />
-  else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} />
+  else if (pub.phase === "lobby" && editing) body = <Join pub={pub} send={send} busy={busy} me={me} onDone={() => setEditing(false)} />
+  else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} onEdit={() => setEditing(true)} />
   else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
@@ -111,12 +116,13 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
   )
 }
 
-function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean }) {
+/** Name + character. Also used from the lobby to change them (`me` set): then it saves and goes back. */
+function Join({ pub, send, busy, me, onDone }: { pub: PublicView; send: Send; busy: boolean; me?: PublicView["players"][number]; onDone?: () => void }) {
   const L = useT()
-  const [name, setName] = useState(() => localStorage.getItem("papelitos.name") ?? "")
-  // Characters already picked by someone in the room can't be picked again (first come, first served).
-  const taken = new Set(pub.players.map((p) => p.avatar))
-  const [avatar, setAvatar] = useState(() => AVATAR_KEYS.find((k) => !taken.has(k)) ?? AVATAR_KEYS[0])
+  const [name, setName] = useState(() => me?.name ?? localStorage.getItem("papelitos.name") ?? "")
+  // Characters already picked by someone else in the room can't be picked again (first come, first served).
+  const taken = new Set(pub.players.filter((p) => p.id !== me?.id).map((p) => p.avatar))
+  const [avatar, setAvatar] = useState(() => (me && !taken.has(me.avatar) ? me.avatar : AVATAR_KEYS.find((k) => !taken.has(k)) ?? AVATAR_KEYS[0]))
   // If someone else enters with the one I had selected, move me to a free one.
   useEffect(() => {
     if (taken.has(avatar)) {
@@ -128,10 +134,11 @@ function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean 
   return (
     <form
       className="stack"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
         localStorage.setItem("papelitos.name", name.trim())
-        send({ type: "join", name, avatar })
+        const ok = await send({ type: "join", name, avatar })
+        if (ok) onDone?.()
       }}
     >
       <h1 className="title small">{L.whoAreYou}</h1>
@@ -145,12 +152,13 @@ function Join({ pub, send, busy }: { pub: PublicView; send: Send; busy: boolean 
           </button>
         ))}
       </div>
-      <button className="btn clay primary huge" disabled={busy || !name.trim() || taken.has(avatar)}>{L.enter}</button>
+      <button className="btn clay primary huge" disabled={busy || !name.trim() || taken.has(avatar)}>{me ? L.save : L.enter}</button>
+      {onDone && <button type="button" className="btn small corner-back" onClick={onDone}>‹ {L.backPrev}</button>}
     </form>
   )
 }
 
-function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean }) {
+function LobbyPhone({ pub, isHost, send, busy, onEdit }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean; onEdit: () => void }) {
   const L = useT()
   const enough = pub.players.length >= LIMITS.minPlayers
   return (
@@ -158,6 +166,7 @@ function LobbyPhone({ pub, isHost, send, busy }: { pub: PublicView; isHost: bool
       <Bowl size={140} />
       <h1 className="title small">{L.youreIn}</h1>
       <p className="muted">{L.inRoomLook(pub.players.length)}</p>
+      <button className="btn small corner-back" onClick={onEdit}>‹ {L.backPrev}</button>
       {isHost && (
         <>
           <LangPicker value={pub.settings.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
