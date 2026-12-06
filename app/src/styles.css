@@ -830,3 +830,8 @@ a.btn { text-decoration: none; text-align: center; }
 .gh-words ul { margin: 6px 0 0; padding-left: 18px; columns: 2; column-gap: 24px; font-size: 15px; }
 .gh-words li { break-inside: avoid; margin-bottom: 2px; }
 @media (max-width: 600px) { .gh-words ul { columns: 1; } .gh-when { margin-left: 0; } }
+/* Turn: Pular (grey, small, top) far from Acertou (yellow, big, bottom). Not green: the green team's phone is green. */
+.turn-actions { display: flex; flex-direction: column; align-items: stretch; gap: 34px; margin-top: 6px; }
+.turn-actions .btn-skip { align-self: center; min-width: 46%; background: #d9d6e0; color: #4a4458; font-size: 20px; padding: 10px 22px; }
+.turn-actions .btn-got { background: var(--primary); }
+.turn-actions .btn-got:disabled, .turn-actions .btn-skip:disabled { opacity: .45; }

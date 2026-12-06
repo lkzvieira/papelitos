@@ -504,12 +504,13 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
           {L.swapTo} <b>{parked.text}</b>
         </button>
       )}
-      <div className="row actions">
-        <button className="btn clay" disabled={!live || !!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
-          {L.skip}
+      {/* Skip and Got it look different and sit apart, so nobody hits one for the other. */}
+      <div className="turn-actions">
+        <button className="btn clay btn-skip" disabled={!live || !!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
+          ↷ {L.skip}
         </button>
-        <button className="btn clay primary giant" disabled={!live || !current} onClick={() => tap("correct")}>
-          {L.gotIt}
+        <button className="btn clay giant btn-got" disabled={!live || !current} onClick={() => tap("correct")}>
+          ✓ {L.gotIt}
         </button>
       </div>
       <p className="muted">{guessed} {L.correctCount} · {shown.upcoming.length} {L.inBowl}</p>
