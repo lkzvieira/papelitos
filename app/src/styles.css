@@ -813,3 +813,20 @@ a.btn { text-decoration: none; text-align: center; }
 .phone .corner-back { position: absolute; }
 .fb-del { padding: 4px 10px; }
 .fb-del.warn { background: #ffd6dc; border-color: #c2183a; color: #8a0f28; }
+/* Admin > Histórico de partidas */
+.gh-item { border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.gh-item.abandoned, .gh-item.lobby { background: #faf8f2; }
+.gh-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.gh-code { font-size: 20px; letter-spacing: 1px; }
+.gh-code span { font-size: 15px; opacity: .6; }
+.gh-status { font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--ink); background: #eee; }
+.gh-status.ended { background: #d4f5dc; } .gh-status.playing { background: #d6ecff; } .gh-status.abandoned { background: #e9e6ef; } .gh-status.lobby { background: #fff3c4; }
+.gh-when { font-size: 14px; margin-left: auto; }
+.gh-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 15px; }
+.gh-players { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-player { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; padding: 2px 8px 2px 3px; border: 2px solid; border-radius: 999px; background: #fff; }
+.gh-player .avatar { width: 22px; height: 22px; }
+.gh-words summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.gh-words ul { margin: 6px 0 0; padding-left: 18px; columns: 2; column-gap: 24px; font-size: 15px; }
+.gh-words li { break-inside: avoid; margin-bottom: 2px; }
+@media (max-width: 600px) { .gh-words ul { columns: 1; } .gh-when { margin-left: 0; } }
