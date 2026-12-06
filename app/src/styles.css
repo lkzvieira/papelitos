@@ -811,3 +811,5 @@ a.btn { text-decoration: none; text-align: center; }
 .corner-back { position: fixed; left: 12px; bottom: 12px; z-index: 5; }
 .phone { position: relative; }
 .phone .corner-back { position: absolute; }
+.fb-del { padding: 4px 10px; }
+.fb-del.warn { background: #ffd6dc; border-color: #c2183a; color: #8a0f28; }

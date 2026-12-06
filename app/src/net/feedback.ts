@@ -42,3 +42,9 @@ export async function adminFeedbackUpdate(id: number, seen: boolean, done: boole
   const { error } = await supabase().rpc("admin_feedback_update", { p_id: id, p_seen: seen, p_done: done })
   if (error) throw error
 }
+
+/** Deletes a ticket for good. */
+export async function adminFeedbackDelete(id: number): Promise<void> {
+  const { error } = await supabase().rpc("admin_feedback_delete", { p_id: id })
+  if (error) throw error
+}

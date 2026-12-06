@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
-import { adminFeedback, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
+import { adminFeedback, adminFeedbackDelete, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
 
@@ -380,6 +380,19 @@ function FeedbackTab() {
     setRows((rs) => rs && rs.map((x) => (x.id === r.id ? next : x)))
     try { await adminFeedbackUpdate(r.id, seen, done) } catch (e) { setErr((e as Error).message); load() }
   }
+  // Delete asks for a second tap on the same ticket (no browser pop-up).
+  const [confirmDel, setConfirmDel] = useState<number | null>(null)
+  useEffect(() => {
+    if (confirmDel === null) return
+    const t = setTimeout(() => setConfirmDel(null), 4000)
+    return () => clearTimeout(t)
+  }, [confirmDel])
+  const remove = async (r: FeedbackRow) => {
+    if (confirmDel !== r.id) return setConfirmDel(r.id)
+    setConfirmDel(null)
+    setRows((rs) => rs && rs.filter((x) => x.id !== r.id))
+    try { await adminFeedbackDelete(r.id) } catch (e) { setErr((e as Error).message); load() }
+  }
   const all = rows ?? []
   const open = (k: string) => all.filter((r) => r.status === "new" && r.kind === k)
   const list = sub === "archive" ? all.filter((r) => r.status === "done") : open(sub)
@@ -416,6 +429,8 @@ function FeedbackTab() {
                     : <b>{r.title}</b>}
                   <label className="fb-check"><input type="checkbox" checked={r.seen} disabled={r.status === "done"} onChange={(e) => update(r, e.target.checked, false)} /> Visto</label>
                   <label className="fb-check"><input type="checkbox" checked={r.status === "done"} onChange={(e) => update(r, r.seen, e.target.checked)} /> Resolvido</label>
+                  <button type="button" className={`btn small fb-del ${confirmDel === r.id ? "warn" : ""}`} onClick={() => remove(r)}
+                    aria-label="Apagar ticket">{confirmDel === r.id ? "Toque de novo para apagar" : "🗑️"}</button>
                 </div>
                 <p className="fb-item-body">{r.body}</p>
                 <div className="muted fb-item-meta">
