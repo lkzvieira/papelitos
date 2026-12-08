@@ -504,16 +504,18 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
           </div>
         )}
       </div>
-      {parked && (
-        <button className="parked clay" onClick={() => tap("swap")}>
-          {L.swapTo} <b>{parked.text}</b>
-        </button>
-      )}
-      {/* Skip and Got it look different and sit apart, so nobody hits one for the other. */}
+      {/* Skip and Got it look different and sit apart, so nobody hits one for the other.
+          With a card already skipped, Skip is off anyway: the swap button takes its place. */}
       <div className="turn-actions">
-        <button className="btn clay btn-skip" disabled={!live || !!parked || shown.upcoming.length === 0} onClick={() => tap("skip")}>
-          ↷ {L.skip}
-        </button>
+        {parked ? (
+          <button className="parked clay" onClick={() => tap("swap")}>
+            {L.swapTo} <b>{parked.text}</b>
+          </button>
+        ) : (
+          <button className="btn clay btn-skip" disabled={!live || shown.upcoming.length === 0} onClick={() => tap("skip")}>
+            ↷ {L.skip}
+          </button>
+        )}
         <button className="btn clay giant btn-got" disabled={!live || !current} onClick={() => tap("correct")}>
           ✓ {L.gotIt}
         </button>

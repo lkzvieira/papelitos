@@ -831,7 +831,18 @@ a.btn { text-decoration: none; text-align: center; }
 .gh-words li { break-inside: avoid; margin-bottom: 2px; }
 @media (max-width: 600px) { .gh-words ul { columns: 1; } .gh-when { margin-left: 0; } }
 /* Turn: Pular (grey, small, top) far from Acertou (yellow, big, bottom). Not green: the green team's phone is green. */
-.turn-actions { display: flex; flex-direction: column; align-items: stretch; gap: 34px; margin-top: 6px; }
+.turn-actions { display: flex; flex-direction: column; align-items: stretch; gap: 22px; margin-top: 2px; }
+.turn-actions .parked { align-self: center; }
 .turn-actions .btn-skip { align-self: center; min-width: 46%; background: #d9d6e0; color: #4a4458; font-size: 20px; padding: 10px 22px; }
 .turn-actions .btn-got { background: var(--primary); }
 .turn-actions .btn-got:disabled, .turn-actions .btn-skip:disabled { opacity: .45; }
+/* Phone during a turn: compact, so the card, Pular and Acertou fit on a phone screen without scrolling */
+.stack.play { gap: 10px; }
+.stack.play .timer { width: 84px; height: 84px; font-size: 20px; }
+.stack.play .round-mini { padding: 7px 14px; font-size: 17px; }
+.stack.play .turn-actions { gap: 16px; }
+.stack.play .btn-skip { padding: 8px 20px; font-size: 18px; }
+.stack.play .btn.giant { padding: 18px 30px; font-size: 32px; }
+.stack.play > .muted { margin: 0; }
+.stack.play .bi-stage { min-height: calc(min(90vw, 380px, 46vh) * .62 + 14px); }
+.stack.play .bi-bubble { transform: translate(-30px, -112px); }
