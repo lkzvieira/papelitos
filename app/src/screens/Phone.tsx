@@ -153,7 +153,12 @@ function Join({ pub, send, busy, me, onDone }: { pub: PublicView; send: Send; bu
         ))}
       </div>
       <button className="btn clay primary huge" disabled={busy || !name.trim() || taken.has(avatar)}>{me ? L.save : L.enter}</button>
-      {onDone && <button type="button" className="btn small corner-back" onClick={onDone}>‹ {L.backPrev}</button>}
+      {/* Back goes up one level: from the character screen that's the main menu (leaving the room), not the lobby. */}
+      <button type="button" className="btn small corner-back" disabled={busy} onClick={async () => {
+        if (me) await send({ type: "leave" })
+        // In the demo the phone stays on the demo (it just shows the join screen again).
+        if (!location.hash.startsWith("#/demo")) location.hash = "#/"
+      }}>‹ {L.backToMenu}</button>
     </form>
   )
 }

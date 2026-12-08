@@ -273,6 +273,8 @@ export type Action =
   | { type: "tbTimeUp" }
   | { type: "tbResult" }
   | { type: "kick"; playerId: string }
+  /** A player leaves the room from the lobby (back to the main menu). */
+  | { type: "leave" }
   | { type: "vote"; picks: string[] }
   | { type: "unvote" }
   | { type: "closeVoting" }
@@ -555,6 +557,15 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.players = s.players.filter((p) => p.id !== action.playerId)
       s.cards = s.cards.filter((c) => c.authorId !== action.playerId)
       if (s.hostId === action.playerId) s.hostId = s.players[0]?.id ?? null
+      break
+    }
+
+    case "leave": {
+      requirePhase(s, "lobby")
+      if (!s.players.some((p) => p.id === actor)) break
+      s.players = s.players.filter((p) => p.id !== actor)
+      s.cards = s.cards.filter((c) => c.authorId !== actor)
+      if (s.hostId === actor) s.hostId = s.players[0]?.id ?? null
       break
     }
 

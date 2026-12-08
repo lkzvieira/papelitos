@@ -75,6 +75,11 @@ describe("lobby", () => {
     expect(err(() => apply(s, "bia", { type: "join", name: "Bia", avatar: "x" }, ctx))).toBe("avatar_taken")
     const s2 = apply(s, "bia", { type: "join", name: "Bia", avatar: "y" }, ctx)
     expect(err(() => apply(s2, "bia", { type: "join", name: "Bia", avatar: "x" }, ctx))).toBe("avatar_taken")
+    // Leaving from the lobby frees the spot and the character; the host passes on.
+    const s3 = apply(s2, "ana", { type: "leave" }, ctx)
+    expect(s3.players.map((p) => p.id)).toEqual(["bia"])
+    expect(s3.hostId).toBe("bia")
+    expect(apply(s3, "cai", { type: "join", name: "Caio", avatar: "x" }, ctx).players).toHaveLength(2)
     expect(apply(s2, "ana", { type: "join", name: "Ana", avatar: "x" }, ctx).players[0].avatar).toBe("x")
     expect(err(() => apply(s, "bia", { type: "updateSettings", settings: { cardsPerPlayer: 3 } }, ctx))).toBe(
       "not_host"
