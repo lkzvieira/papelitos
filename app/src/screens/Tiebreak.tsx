@@ -5,6 +5,7 @@ import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
 import { ding, playerName, Timer, useSend, useTeams } from "../ui/common"
 import { FoldedPaper } from "../ui/FoldedPaper"
+import { SwipeButton } from "../ui/SwipeButton"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -233,7 +234,8 @@ export function PhoneTiebreak({ pub, priv, meId, isHost, send, busy, time }: {
       <div className="stack center play">
         <Timer ms={time.msLeft} total={time.total} />
         {priv?.tbWord ? <FoldedPaper key={priv.tbWord} text={priv.tbWord} /> : <div className="paper-card clay">…</div>}
-        <button className="btn clay primary giant" disabled={busy} onClick={() => send({ type: "tbGot" })}>{L.gotIt}</button>
+        {/* Same slide-to-confirm as in the normal game, so it works the same everywhere. */}
+        <div className="turn-actions"><SwipeButton label={L.gotIt} hint={L.swipeHint} disabled={busy} onDone={() => send({ type: "tbGot" })} /></div>
       </div>
     )
   }
