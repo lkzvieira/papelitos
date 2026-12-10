@@ -393,7 +393,8 @@ function Review({ pub, send }: { pub: PublicView; send: Send }) {
     <div className="center stack">
       <h1 className="title">{t.endReason === "time" ? L.timeUp : L.bowlEmpty}</h1>
       <p className="big-hint">{L.checking(playerName(pub, t.playerId))}</p>
-      <div className="words">
+      {/* Up to 80 papelitos with 20 players: the words shrink so the list still fits the TV. */}
+      <div className="words" style={{ fontSize: crowdScale(words.length, [[60, 0.6], [40, 0.72], [24, 0.86]]) }}>
         {words.length === 0 && <p className="muted">{L.noHits}</p>}
         {words.map((w) => (
           <span key={w.id} className={`word clay ${w.ok ? "" : "off"}`}>{w.text}</span>

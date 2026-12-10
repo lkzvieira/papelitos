@@ -22,6 +22,7 @@ import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { FoldedPaper } from "../ui/FoldedPaper"
 import { BOWL_SCENE_MS, BowlGo, BowlIntro } from "../ui/BowlIntro"
 import { PhoneVoting, useVoteTime } from "./Vote"
+import { SwipeButton } from "../ui/SwipeButton"
 
 type Send = ReturnType<typeof useSend>["send"]
 
@@ -516,9 +517,8 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
             ↷ {L.skip}
           </button>
         )}
-        <button className="btn clay giant btn-got" disabled={!live || !current} onClick={() => tap("correct")}>
-          ✓ {L.gotIt}
-        </button>
+        {/* Got it is a swipe (not a tap), so it can't be hit by mistake when you meant Skip. */}
+        <SwipeButton label={L.gotIt} hint={L.swipeHint} disabled={!live || !current} onDone={() => tap("correct")} />
       </div>
       <p className="muted">{guessed} {L.correctCount} · {shown.upcoming.length} {L.inBowl}</p>
     </div>

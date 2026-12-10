@@ -1,0 +1,68 @@
+import { useRef, useState } from "react"
+
+/**
+ * "Slide to confirm": a wide bar you press and drag to the right.
+ * Fires once the knob passes 55% of the way; then it slides home again, ready for the next card.
+ * A plain tap does nothing but nudge the knob, so a mis-tap can't count as a correct guess.
+ */
+export function SwipeButton({ label, hint, disabled, onDone }: { label: string; hint: string; disabled?: boolean; onDone: () => void }) {
+  const track = useRef<HTMLDivElement>(null)
+  const start = useRef<{ x: number; max: number } | null>(null)
+  const [dx, setDx] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [nudge, setNudge] = useState(0)
+
+  const maxOf = () => {
+    const t = track.current
+    if (!t) return 1
+    const knob = t.querySelector<HTMLElement>(".sw-knob")
+    return Math.max(1, t.clientWidth - (knob?.offsetWidth ?? 64) - 12)
+  }
+  const down = (e: React.PointerEvent) => {
+    if (disabled) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    start.current = { x: e.clientX, max: maxOf() }
+    setDragging(true)
+  }
+  const move = (e: React.PointerEvent) => {
+    if (!start.current) return
+    setDx(Math.min(start.current.max, Math.max(0, e.clientX - start.current.x)))
+  }
+  const up = () => {
+    const s = start.current
+    start.current = null
+    setDragging(false)
+    if (!s) return
+    if (dx >= s.max * 0.55) {
+      setDx(s.max)
+      try { navigator.vibrate?.(15) } catch { /* not supported */ }
+      onDone()
+      setTimeout(() => setDx(0), 160)
+    } else {
+      if (dx < 6) setNudge((n) => n + 1) // a tap: show that it has to be dragged
+      setDx(0)
+    }
+  }
+  const max = start.current?.max ?? maxOf()
+  const p = Math.min(1, dx / max)
+  return (
+    <div
+      ref={track}
+      className={`sw-track clay ${disabled ? "off" : ""} ${dragging ? "dragging" : ""}`}
+      role="button"
+      aria-label={`${label}: ${hint}`}
+      aria-disabled={disabled}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      <div className="sw-fill" style={{ transform: `scaleX(${p})` }} />
+      <span className="sw-label" style={{ opacity: 1 - p * 1.4 }}>
+        {label} <span className="sw-arrows">›››</span>
+      </span>
+      <span className="sw-hint">{hint}</span>
+      <div key={nudge} className={`sw-knob ${nudge ? "nudge" : ""}`} style={{ transform: `translateX(${dx}px)` }}>✓</div>
+    </div>
+  )
+}
