@@ -77,11 +77,41 @@ function History({ pub }: { pub: PublicView }) {
 
 // ---------------- TV ----------------
 
+/** How long the tie-break opening stays on the TV before the role picking shows by itself. */
+const TB_INTRO_MS = 10000
+
 export function TvTiebreak({ pub, send, time }: { pub: PublicView; send: Send; time: ReturnType<typeof useTiebreakTime> }) {
   const L = useT()
   const TEAMS = useTeams()
   const tb = pub.tiebreak!
   const name = (id: string | null) => (id ? playerName(pub, id) : "?")
+  // Opening of the first tie-break: title + 3 steps, then the role picking (auto after a few seconds or "Bora!").
+  const [introDone, setIntroDone] = useState(false)
+  const showIntro = tb.attempt === 1 && tb.stage === "pick" && !introDone
+  useEffect(() => {
+    if (!showIntro) return
+    const t = setTimeout(() => setIntroDone(true), TB_INTRO_MS)
+    return () => clearTimeout(t)
+  }, [showIntro])
+
+  if (showIntro) {
+    return (
+      <div className="round-intro tb-intro">
+        <div className="round-disc" aria-hidden="true"><span style={{ background: "var(--primary)" }} /></div>
+        <div className="ri-label pop-in">{L.tbIntroLabel}</div>
+        <h1 className="ri-name pop-in">{L.tbIntroTitle}</h1>
+        <ol className="tb-steps">
+          {L.tbIntroSteps.map(([icon, text], i) => (
+            <li key={i} className="clay pop-in" style={{ animationDelay: `${0.35 + i * 0.35}s` }}>
+              <span className="tb-step-icon">{icon}</span>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
+        <button className="btn clay primary tb-go" autoFocus onClick={() => setIntroDone(true)}>{L.tbIntroGo}</button>
+      </div>
+    )
+  }
 
   if (tb.stage === "pick" || tb.stage === "write") {
     return (

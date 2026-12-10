@@ -58,10 +58,11 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       onPointerCancel={up}
     >
       <div className="sw-fill" style={{ transform: `scaleX(${p})` }} />
-      <span className="sw-label" style={{ opacity: 1 - p * 1.4 }}>
-        {label} <span className="sw-arrows">›››</span>
+      {/* Label and hint as one block, centred in the free part of the bar (right of the knob). */}
+      <span className="sw-text" style={{ opacity: 1 - p * 1.4 }}>
+        <span className="sw-label">{label} <span className="sw-arrows">›››</span></span>
+        <span className="sw-hint">{hint}</span>
       </span>
-      <span className="sw-hint">{hint}</span>
       <div key={nudge} className={`sw-knob ${nudge ? "nudge" : ""}`} style={{ transform: `translateX(${dx}px)` }}>✓</div>
     </div>
   )
