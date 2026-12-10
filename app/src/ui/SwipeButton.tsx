@@ -43,14 +43,12 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       setDx(0)
     }
   }
-  const max = start.current?.max ?? maxOf()
   const fillTo = (x: number) => {
     const t = track.current
     if (!t) return 0
     const k = t.querySelector<HTMLElement>(".sw-knob")?.offsetWidth ?? 78
     return Math.min(1, (x + k / 2) / Math.max(1, t.clientWidth))
   }
-  const p = Math.min(1, dx / max)
   return (
     <div
       ref={track}
@@ -66,7 +64,8 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       {/* The light fill ends under the middle of the knob, so its edge is always hidden behind it. */}
       <div className="sw-fill" style={{ transform: `scaleX(${fillTo(dx)})` }} />
       {/* Label and hint as one block, centred on the whole bar (so on the screen). */}
-      <span className="sw-text" style={{ opacity: 1 - p * 1.4 }}>
+      {/* The knob covers the text as it passes: everything left of the knob's middle is cut away (no fading). */}
+      <span className="sw-text" style={{ clipPath: dx > 0 ? `inset(0 0 0 ${dx + 39}px)` : undefined }}>
         <span className="sw-label">{label} <span className="sw-arrows">›››</span></span>
         <span className="sw-hint">{hint}</span>
       </span>
