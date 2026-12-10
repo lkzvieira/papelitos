@@ -16,7 +16,7 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
     const t = track.current
     if (!t) return 1
     const knob = t.querySelector<HTMLElement>(".sw-knob")
-    return Math.max(1, t.clientWidth - (knob?.offsetWidth ?? 64) - 12)
+    return Math.max(1, t.clientWidth - (knob?.offsetWidth ?? 76))
   }
   const down = (e: React.PointerEvent) => {
     if (disabled) return
@@ -44,6 +44,12 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
     }
   }
   const max = start.current?.max ?? maxOf()
+  const fillTo = (x: number) => {
+    const t = track.current
+    if (!t) return 0
+    const k = t.querySelector<HTMLElement>(".sw-knob")?.offsetWidth ?? 76
+    return Math.min(1, (x + k / 2) / Math.max(1, t.clientWidth))
+  }
   const p = Math.min(1, dx / max)
   return (
     <div
@@ -57,8 +63,9 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       onPointerUp={up}
       onPointerCancel={up}
     >
-      <div className="sw-fill" style={{ transform: `scaleX(${p})` }} />
-      {/* Label and hint as one block, centred in the free part of the bar (right of the knob). */}
+      {/* The light fill ends under the middle of the knob, so its edge is always hidden behind it. */}
+      <div className="sw-fill" style={{ transform: `scaleX(${fillTo(dx)})` }} />
+      {/* Label and hint as one block, centred on the whole bar (so on the screen). */}
       <span className="sw-text" style={{ opacity: 1 - p * 1.4 }}>
         <span className="sw-label">{label} <span className="sw-arrows">›››</span></span>
         <span className="sw-hint">{hint}</span>
