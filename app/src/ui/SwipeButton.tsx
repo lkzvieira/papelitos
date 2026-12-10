@@ -16,7 +16,7 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
     const t = track.current
     if (!t) return 1
     const knob = t.querySelector<HTMLElement>(".sw-knob")
-    return Math.max(1, t.clientWidth - (knob?.offsetWidth ?? 76))
+    return Math.max(1, t.clientWidth - (knob?.offsetWidth ?? 78))
   }
   const down = (e: React.PointerEvent) => {
     if (disabled) return
@@ -47,7 +47,7 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
   const fillTo = (x: number) => {
     const t = track.current
     if (!t) return 0
-    const k = t.querySelector<HTMLElement>(".sw-knob")?.offsetWidth ?? 76
+    const k = t.querySelector<HTMLElement>(".sw-knob")?.offsetWidth ?? 78
     return Math.min(1, (x + k / 2) / Math.max(1, t.clientWidth))
   }
   const p = Math.min(1, dx / max)

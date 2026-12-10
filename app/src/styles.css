@@ -857,13 +857,15 @@ a.btn { text-decoration: none; text-align: center; }
 .sw-arrows { display: inline-block; letter-spacing: -2px; animation: swArrows 1.2s ease-in-out infinite; }
 .sw-track.off .sw-arrows { animation: none; }
 @keyframes swArrows { 0%, 100% { transform: translateX(0); opacity: .5 } 50% { transform: translateX(6px); opacity: 1 } }
-.sw-knob { position: absolute; left: 0; top: 0; width: 76px; height: 100%; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-sizing: border-box;
+.sw-knob { position: absolute; left: 0; top: 0; width: 78px; height: 100%; border-radius: 50%; background: #fff; border: 0; box-sizing: border-box;
   display: grid; place-items: center; font-size: 30px; font-weight: 900; color: #1f9d55; box-shadow: none; transition: transform .18s ease-out; }
 .sw-track.dragging .sw-knob { transition: none; }
 .sw-knob.nudge { animation: swNudge .5s ease-out; }
 @keyframes swNudge { 0%, 100% { translate: 0 } 35% { translate: 26px } 65% { translate: -4px } }
 .turn-actions { width: 100%; max-width: 380px; align-self: center; }
-.sw-track { width: 100%; box-shadow: 0 5px 0 var(--ink); container-type: inline-size; }
+/* Thin outline on the bar only; the knob has none, so where it touches the ends there is a single line, not a double one. */
+.sw-track { width: 100%; border-width: 3px; box-shadow: 0 4px 0 var(--ink); container-type: inline-size; }
+.sw-knob { box-shadow: 0 2px 6px rgba(43, 29, 58, .3); }
 /* TV: opening of the tie-break (same look as the round opening) */
 .tb-steps { list-style: none; margin: .2em 0 0; padding: 0; display: flex; flex-direction: column; gap: .6em; width: min(34em, 90%); }
 .tb-steps li { display: flex; align-items: center; gap: .7em; background: var(--paper); color: var(--ink); font-size: 1.5em; font-weight: 600; padding: .45em .9em; text-align: left; }
