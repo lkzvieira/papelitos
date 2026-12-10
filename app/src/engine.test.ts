@@ -80,6 +80,8 @@ describe("lobby", () => {
     expect(s3.players.map((p) => p.id)).toEqual(["bia"])
     expect(s3.hostId).toBe("bia")
     expect(apply(s3, "cai", { type: "join", name: "Caio", avatar: "x" }, ctx).players).toHaveLength(2)
+    // The TV's own device can join as a player too (one browser used for the TV and to play).
+    expect(apply(s3, s3.tvId, { type: "join", name: "Tela", avatar: "z" }, ctx).players.some((p) => p.id === s3.tvId)).toBe(true)
     expect(apply(s2, "ana", { type: "join", name: "Ana", avatar: "x" }, ctx).players[0].avatar).toBe("x")
     expect(err(() => apply(s, "bia", { type: "updateSettings", settings: { cardsPerPlayer: 3 } }, ctx))).toBe(
       "not_host"

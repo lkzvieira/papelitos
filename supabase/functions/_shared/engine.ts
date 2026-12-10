@@ -542,7 +542,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
         existing.avatar = action.avatar
         break
       }
-      if (actor === s.tvId) fail("tv_cannot_join")
+      // The device that created the room (the TV) may also join as a player: e.g. testing on one phone,
+      // or a laptop used as the TV in one tab and to play in another. Same browser = same identity.
       if (s.phase !== "lobby") fail("game_started")
       if (s.players.length >= LIMITS.maxPlayers) fail("room_full")
       if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("name_taken")
