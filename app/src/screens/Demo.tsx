@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
@@ -75,6 +75,8 @@ export function Demo({ lang }: { lang: Lang }) {
   }
   const activeId = s.turn?.playerId
 
+  // The phone frame is 390×800 px; on a short screen (a TV or laptop) it shrinks to fit the height.
+  const phoneZoom = usePhoneZoom()
   return (
     <div className="demo">
       <div className="demo-bar">
@@ -106,7 +108,7 @@ export function Demo({ lang }: { lang: Lang }) {
         <div className="demo-tv">
           <TvScreen conn={connFor("tv")} joinUrl="" />
         </div>
-        <div className="demo-phone">
+        <div className="demo-phone" style={{ ["--dz" as string]: phoneZoom }}>
           <div className="device">
             {(() => {
               const id = view === "tv" ? activeId ?? s.hostId ?? "p0" : view
@@ -117,4 +119,16 @@ export function Demo({ lang }: { lang: Lang }) {
       </div>
     </div>
   )
+}
+
+/** Scale for the demo's phone frame so it fits the window height (never bigger than 1). */
+function usePhoneZoom() {
+  const calc = () => Math.max(0.45, Math.min(1, (window.innerHeight - 48 - 32) / 800))
+  const [z, setZ] = useState(calc)
+  useEffect(() => {
+    const on = () => setZ(calc())
+    addEventListener("resize", on)
+    return () => removeEventListener("resize", on)
+  }, [])
+  return z
 }

@@ -269,14 +269,14 @@ a.btn { text-decoration: none; text-align: center; }
 .demo-stage { flex: 1; display: flex; }
 .demo-tv { flex: 1; min-width: 0; }
 .demo-tv .tv { min-height: calc(100vh - 48px); }
-.demo-phone { width: 420px; padding: 16px; background: #1b1226; display: flex; justify-content: center; align-items: flex-start; }
-.device { display: flex; flex-direction: column; width: 390px; height: 780px; border: 10px solid #000; border-radius: 40px; overflow: auto; background: var(--bg); position: sticky; top: 64px; }
+.demo-phone { width: auto; padding: 16px; background: #1b1226; display: flex; justify-content: center; align-items: flex-start; }
+.device { display: flex; flex-direction: column; width: 390px; height: 780px; border: 10px solid #000; border-radius: 40px; overflow: auto; background: var(--bg); position: sticky; top: 64px; zoom: var(--dz, 1); }
 .device .phone { flex: 1; min-height: 0; }
 @media (max-width: 900px) {
   .demo-stage.show-tv .demo-phone { display: none; }
   .demo-stage.show-phone .demo-tv { display: none; }
   .demo-phone { width: 100%; padding: 0; background: none; }
-  .device { width: 100%; height: auto; min-height: calc(100vh - 48px); border: 0; border-radius: 0; position: static; }
+  .device { width: 100%; height: auto; min-height: calc(100vh - 48px); border: 0; border-radius: 0; position: static; zoom: 1; }
   .demo-tv .tv-main { padding: 8px; }
 }
 @media (max-width: 700px) {

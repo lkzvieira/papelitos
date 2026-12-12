@@ -7,7 +7,7 @@ import { useRef, useState } from "react"
  */
 export function SwipeButton({ label, hint, disabled, onDone }: { label: string; hint: string; disabled?: boolean; onDone: () => void }) {
   const track = useRef<HTMLDivElement>(null)
-  const start = useRef<{ x: number; max: number } | null>(null)
+  const start = useRef<{ x: number; max: number; scale: number } | null>(null)
   const [dx, setDx] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [nudge, setNudge] = useState(0)
@@ -21,12 +21,15 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
   const down = (e: React.PointerEvent) => {
     if (disabled) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = { x: e.clientX, max: maxOf() }
+    // When the page is scaled (the demo's phone frame), finger pixels and layout pixels differ.
+    const t = track.current
+    const scale = t && t.offsetWidth ? t.getBoundingClientRect().width / t.offsetWidth : 1
+    start.current = { x: e.clientX, max: maxOf(), scale: scale || 1 }
     setDragging(true)
   }
   const move = (e: React.PointerEvent) => {
     if (!start.current) return
-    setDx(Math.min(start.current.max, Math.max(0, e.clientX - start.current.x)))
+    setDx(Math.min(start.current.max, Math.max(0, (e.clientX - start.current.x) / start.current.scale)))
   }
   const up = () => {
     const s = start.current
