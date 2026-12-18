@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { DEFAULT_ROUNDS } from "../../../supabase/functions/_shared/engine"
+import { DEFAULT_ROUNDS, extrasOf, type Settings } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import { Bowl } from "./avatars"
 import { useRounds } from "./common"
@@ -8,7 +8,7 @@ import { useRounds } from "./common"
 const ORDER = DEFAULT_ROUNDS
 
 /** "How to play" button that opens a short tutorial. */
-export function HowToPlayButton({ variant = "small" }: { variant?: "small" | "icon" }) {
+export function HowToPlayButton({ variant = "small", settings }: { variant?: "small" | "icon"; settings?: Settings }) {
   const L = useT()
   const [open, setOpen] = useState(false)
   return (
@@ -18,12 +18,12 @@ export function HowToPlayButton({ variant = "small" }: { variant?: "small" | "ic
       ) : (
         <button className="btn small" onClick={() => setOpen(true)}>❓ {L.howTo}</button>
       )}
-      {open && createPortal(<HowToPlay onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<HowToPlay settings={settings} onClose={() => setOpen(false)} />, document.body)}
     </>
   )
 }
 
-function HowToPlay({ onClose: done }: { onClose: () => void }) {
+function HowToPlay({ onClose: done, settings }: { onClose: () => void; settings?: Settings }) {
   const L = useT()
   const [closing, setClosing] = useState(false)
   const onClose = useCallback(() => setClosing(true), [])
@@ -72,6 +72,11 @@ function HowToPlay({ onClose: done }: { onClose: () => void }) {
         </div>
         <p className="how-note">{L.roundsHint}</p>
         <p className="how-note"><b>{L.winRule}</b></p>
+        {/* Only the mode and extras this room is using. */}
+        {settings?.mode === "letter" && <p className="how-note how-extra">🔤 <b>{L.modeLetter}:</b> {L.modeLetterDesc}</p>}
+        {settings?.mode === "category" && <p className="how-note how-extra">🏷️ <b>{L.modeCategory}:</b> {L.modeCategoryDesc}</p>}
+        {settings && extrasOf({ settings }).steal && <p className="how-note how-extra">🕵️ <b>{L.extraSteal}:</b> {L.extraStealDesc}</p>}
+        {settings && extrasOf({ settings }).golden && <p className="how-note how-extra">✨ <b>{L.extraGolden}:</b> {L.extraGoldenDesc}</p>}
         <button className="btn clay primary huge" onClick={onClose}>{L.gotItClose}</button>
         </div>
         </div>

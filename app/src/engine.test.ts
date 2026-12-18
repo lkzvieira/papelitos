@@ -14,6 +14,10 @@ import {
   type State,
   type Team,
   TURN_INTRO_MS,
+  votableFor,
+  GOLDEN_POINTS,
+  PRESET_CATEGORIES,
+  categoryLabel,
 } from "../../supabase/functions/_shared/engine"
 
 function seeded(seed = 42) {
@@ -33,18 +37,18 @@ function makeCtx() {
 const TV = "tv"
 const P = ["ana", "bia", "caio", "duda"]
 
-function setup(cardsPerPlayer = 2, secondsPerTurn = 60) {
+function setup(cardsPerPlayer = 2, secondsPerTurn = 60, players = P, extra: Partial<State["settings"]> = {}) {
   const ctx = makeCtx()
-  let s = createRoom("ABCD", TV, { cardsPerPlayer, secondsPerTurn }, ctx)
+  let s = createRoom("ABCD", TV, { cardsPerPlayer, secondsPerTurn, ...extra }, ctx)
   const act = (actor: string, a: Action) => {
     s = apply(s, actor, a, ctx)
     // Skip the bowl's intro: the clock starts TURN_INTRO_MS after "start".
     if (a.type === "startTurn") ctx.now += TURN_INTRO_MS
     return s
   }
-  for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
+  for (const p of players) act(p, { type: "join", name: p, avatar: `av-${p}` })
   act(TV, { type: "startWriting" })
-  P.forEach((p, i) =>
+  players.forEach((p, i) =>
     act(p, { type: "submitCards", texts: Array.from({ length: cardsPerPlayer }, (_, j) => `w${i}-${j}`) })
   )
   act(P[0], { type: "startTeams" })
@@ -297,8 +301,8 @@ describe("turn intro", () => {
 
 describe("best-papelito vote", () => {
   /** Plays the 4 rounds; team 0 ends up 1 point ahead unless `tie`. Stops at the vote. */
-  function toVote(tie = false) {
-    const g = setup()
+  function toVote(tie = false, players = P) {
+    const g = setup(2, 60, players)
     while (g.s.phase !== "voting") {
       const p = g.s.turn!.playerId
       g.act(p, { type: "startTurn" })
@@ -310,56 +314,70 @@ describe("best-papelito vote", () => {
   }
   const cardsBy = (g: ReturnType<typeof setup>, who: string) => g.s.cards.filter((c) => c.authorId === who).map((c) => c.id)
   const teamOf = (g: ReturnType<typeof setup>, who: string) => g.s.players.find((p) => p.id === who)!.team!
+  const members = (g: ReturnType<typeof setup>, t: Team) => g.s.players.filter((p) => p.team === t).map((p) => p.id)
+  const cardsOfTeam = (g: ReturnType<typeof setup>, t: Team) => members(g, t).flatMap((id) => cardsBy(g, id))
 
-  it("starts after round 4, shows every papelito and checks the picks", () => {
+  it("starts after round 4; each player votes only for the other team's papelitos", () => {
     const g = toVote()
     const v = publicView(g.s).voting!
     expect(v.papelitos.length).toBe(8)
     expect(v.durationMs).toBe(60_000)
-    const [own] = cardsBy(g, "ana")
-    const others = g.s.cards.filter((c) => c.authorId !== "ana").map((c) => c.id)
-    expect(err(() => g.act("ana", { type: "vote", picks: [own, others[0], others[1]] }))).toBe("own_papelito")
-    expect(err(() => g.act("ana", { type: "vote", picks: [others[0], others[1]] }))).toBe("bad_vote")
-    expect(err(() => g.act("ana", { type: "vote", picks: [others[0], others[0], others[1]] }))).toBe("bad_vote")
-    g.act("ana", { type: "vote", picks: others.slice(0, 3) })
-    expect(publicView(g.s).voting!.voted).toEqual(["ana"])
-    expect(privateView(g.s, "ana").myVote).toEqual(others.slice(0, 3))
-    g.act("ana", { type: "unvote" })
+    const me = "ana"
+    const mine = teamOf(g, me)
+    const [own] = cardsBy(g, me)
+    const mate = members(g, mine).find((id) => id !== me)!
+    const [mateCard] = cardsBy(g, mate)
+    const theirs = cardsOfTeam(g, mine === 0 ? 1 : 0)
+    expect(votableFor(g.s, me).map((c) => c.id).sort()).toEqual(theirs.slice().sort())
+    expect(err(() => g.act(me, { type: "vote", picks: [own, theirs[0], theirs[1]] }))).toBe("own_papelito")
+    expect(err(() => g.act(me, { type: "vote", picks: [mateCard, theirs[0], theirs[1]] }))).toBe("own_team")
+    expect(err(() => g.act(me, { type: "vote", picks: [theirs[0], theirs[1]] }))).toBe("bad_vote")
+    expect(err(() => g.act(me, { type: "vote", picks: [theirs[0], theirs[0], theirs[1]] }))).toBe("bad_vote")
+    g.act(me, { type: "vote", picks: theirs.slice(0, 3) })
+    expect(publicView(g.s).voting!.voted).toEqual([me])
+    expect(privateView(g.s, me).myVote).toEqual(theirs.slice(0, 3))
+    g.act(me, { type: "unvote" })
     expect(publicView(g.s).voting!.voted).toEqual([])
   })
 
-  it("closes when everyone voted: 3/2/1 to the authors' teams, ties share the place", () => {
+  it("scores are averages over the other team; top 3 give 3/2/1, ties share the place", () => {
     const g = toVote()
-    const [d0] = cardsBy(g, "duda"), [c0] = cardsBy(g, "caio"), [b0] = cardsBy(g, "bia"), [a0] = cardsBy(g, "ana")
-    // duda's card: 3+3+3 = 9 → 1st. caio's and bia's: tie for 2nd. ana's: 3rd.
-    g.act("ana", { type: "vote", picks: [d0, c0, b0] })
-    g.act("bia", { type: "vote", picks: [d0, c0, a0] })
-    g.act("caio", { type: "vote", picks: [d0, b0, a0] })
+    const [x0, x1] = members(g, 0), [y0, y1] = members(g, 1)
+    const t0 = cardsOfTeam(g, 0), t1 = cardsOfTeam(g, 1)
+    // Team 0 votes team 1's papelitos, team 1 votes team 0's.
+    g.act(x0, { type: "vote", picks: [t1[0], t1[1], t1[2]] })
+    g.act(x1, { type: "vote", picks: [t1[0], t1[2], t1[1]] })
+    g.act(y0, { type: "vote", picks: [t0[0], t0[1], t0[2]] })
     expect(g.s.phase).toBe("voting")
-    g.act("duda", { type: "vote", picks: [b0, c0, a0] })
-    // tally: d0 9, c0 2+2+2=6, b0 1+2+3=6, a0 1+1+1=3
+    g.act(y1, { type: "vote", picks: [t0[1], t0[0], t0[3]] })
+    // tallies ÷ 2 voters: t1[0] 6→3, t0[0] 5→2.5, t0[1] 5→2.5, t1[1] 3→1.5, t1[2] 3→1.5, t0[2] 1, t0[3] 1
     const r = publicView(g.s).voteResult!
-    expect(r.podium.map((x) => [x.cardId, x.place, x.votes, x.bonus])).toEqual(
-      expect.arrayContaining([[d0, 1, 9, 3], [c0, 2, 6, 2], [b0, 2, 6, 2], [a0, 3, 3, 1]]),
+    expect(r.podium.map((p) => [p.cardId, p.place, p.votes, p.score, p.bonus])).toEqual(
+      expect.arrayContaining([[t1[0], 1, 6, 3, 3], [t0[0], 2, 5, 2.5, 2], [t0[1], 2, 5, 2.5, 2], [t1[1], 3, 3, 1.5, 1], [t1[2], 3, 3, 1.5, 1]]),
     )
-    expect(r.podium.length).toBe(4)
-    const pts: [number, number] = [0, 0]
-    pts[teamOf(g, "duda")] += 3; pts[teamOf(g, "caio")] += 2; pts[teamOf(g, "bia")] += 2; pts[teamOf(g, "ana")] += 1
-    expect(r.points).toEqual(pts)
-    expect(g.s.scores).toEqual([17 + pts[0], 16 + pts[1]])
-    expect(g.s.phase).toBe(g.s.scores[0] === g.s.scores[1] ? "tiebreak" : "ended")
+    expect(r.podium.length).toBe(5)
+    expect(r.points).toEqual([4, 5])
+    expect(g.s.scores).toEqual([21, 21])
+    expect(g.s.phase).toBe("tiebreak")
+  })
+
+  it("a bigger team doesn't win just by having more voters", () => {
+    const g = toVote(false, ["ana", "bia", "caio", "duda", "edu"])
+    const big = members(g, 0), small = members(g, 1)
+    expect([big.length, small.length]).toEqual([3, 2])
+    const fromBig = cardsOfTeam(g, 1), fromSmall = cardsOfTeam(g, 0)
+    // 3 voters all put the same small-team papelito 1st: 9 ÷ 3 = 3. 2 voters do the same: 6 ÷ 2 = 3.
+    for (const v of big) g.act(v, { type: "vote", picks: [fromBig[0], fromBig[1], fromBig[2]] })
+    for (const v of small) g.act(v, { type: "vote", picks: [fromSmall[0], fromSmall[1], fromSmall[2]] })
+    const first = publicView(g.s).voteResult!.podium.filter((p) => p.place === 1).map((p) => p.cardId).sort()
+    expect(first).toEqual([fromBig[0], fromSmall[0]].sort())
   })
 
   it("the tie check happens after the vote", () => {
     const g = toVote(true)
-    const t1 = g.s.players.filter((p) => p.team === 1).map((p) => p.id)
-    const t0 = g.s.players.filter((p) => p.team === 0).map((p) => p.id)
-    // Only team 0's voters vote, for a team 1 papelito → team 1 gets 3 and wins.
-    const target = cardsBy(g, t1[0])[0]
-    for (const v of t0) {
-      const rest = g.s.cards.filter((c) => c.authorId !== v && c.id !== target).map((c) => c.id)
-      g.act(v, { type: "vote", picks: [target, rest[0], rest[1]] })
-    }
+    const t1cards = cardsOfTeam(g, 1)
+    // Only team 0 votes, for team 1's papelitos → team 1 gets 3+2+1 and wins.
+    for (const v of members(g, 0)) g.act(v, { type: "vote", picks: t1cards.slice(0, 3) })
     g.act(TV, { type: "closeVoting" })
     expect(g.s.phase).toBe("ended")
     expect(g.s.scores[1]).toBeGreaterThan(g.s.scores[0])
@@ -372,6 +390,124 @@ describe("best-papelito vote", () => {
     g.act(TV, { type: "voteTimeUp" })
     expect(g.s.phase).toBe("tiebreak")
     expect(publicView(g.s).voteResult).toEqual({ podium: [], points: [0, 0] })
+  })
+})
+
+describe("category mode", () => {
+  function lobby() {
+    const ctx = makeCtx()
+    let s = createRoom("ABCD", TV, { mode: "category" }, ctx)
+    const act = (actor: string, a: Action) => (s = apply(s, actor, a, ctx))
+    for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
+    return { ctx, get s() { return s }, act }
+  }
+
+  it("anyone sends one idea; one of them is drawn when writing starts", () => {
+    const g = lobby()
+    g.act("ana", { type: "categoryIdea", text: "Coisas da praia" })
+    g.act("bia", { type: "categoryIdea", text: "Novelas" })
+    g.act("bia", { type: "categoryIdea", text: "Séries" }) // changes her idea
+    g.act("caio", { type: "categoryIdea", key: "food" })
+    expect(publicView(g.s).categoryIdeas).toHaveLength(3)
+    g.act("caio", { type: "categoryIdea", text: "" }) // takes it back
+    expect(publicView(g.s).categoryIdeas.map((c) => c.text).sort()).toEqual(["Coisas da praia", "Séries"])
+    g.act(TV, { type: "startWriting" })
+    expect(["Coisas da praia", "Séries"]).toContain(categoryLabel(publicView(g.s).category, "pt"))
+    expect(publicView(g.s).categoryIdeas).toEqual([])
+    // The host can draw another one before anyone sends papelitos.
+    const before = categoryLabel(g.s.category, "pt")
+    g.act(TV, { type: "redrawCategory" })
+    expect(categoryLabel(g.s.category, "pt")).not.toBe(before)
+    g.act("ana", { type: "submitCards", texts: ["a", "b", "c", "d"] })
+    expect(err(() => g.act(TV, { type: "redrawCategory" }))).toBe("cards_already_sent")
+  })
+
+  it("with no ideas it draws a ready-made category", () => {
+    const g = lobby()
+    g.act(TV, { type: "startWriting" })
+    const c = g.s.category!
+    expect(c.key).not.toBeNull()
+    expect(PRESET_CATEGORIES.map((p) => p.key)).toContain(c.key)
+  })
+
+  it("ideas only in category mode", () => {
+    const g = setup()
+    expect(err(() => g.act("ana", { type: "categoryIdea", text: "x" }))).toBe("wrong_phase")
+  })
+})
+
+describe("extras", () => {
+  /** Plays until the first turn of `actor` is running. */
+  function running(extras: { steal?: boolean; golden?: boolean }) {
+    const g = setup(2, 60, P, { extras: { steal: !!extras.steal, golden: !!extras.golden } })
+    const p = g.s.turn!.playerId
+    g.act(p, { type: "startTurn" })
+    return { g, p }
+  }
+
+  it("roubo: time runs out on an open papelito, the other team steals it", () => {
+    const { g, p } = running({ steal: true })
+    g.ctx.now += 100
+    g.act(p, { type: "correct" })
+    const open = g.s.turn!.hand[0]
+    const team = g.s.turn!.team
+    g.ctx.now += 60_000
+    g.act(TV, { type: "timeUp" })
+    expect(g.s.phase).toBe("steal")
+    expect(g.s.bowl).not.toContain(open)
+    // Nobody but the player sees the word yet.
+    expect(publicView(g.s).turn!.steal).toMatchObject({ stolen: null, text: null })
+    expect(privateView(g.s, p).stealCard).toBe(g.s.cards.find((c) => c.id === open)!.text)
+    expect(privateView(g.s, P.find((x) => x !== p)!).stealCard).toBeNull()
+    const bystander = P.find((x) => x !== p && x !== g.s.hostId)!
+    expect(err(() => g.act(bystander, { type: "stealResult", stolen: true }))).toBe("not_your_turn")
+    g.act(p, { type: "stealResult", stolen: true })
+    expect(g.s.phase).toBe("review")
+    // A wrong tap can be fixed in the review.
+    g.act(p, { type: "toggleReview", cardId: open })
+    expect(g.s.bowl).toContain(open)
+    g.act(p, { type: "toggleReview", cardId: open })
+    expect(g.s.bowl).not.toContain(open)
+    g.act(p, { type: "confirmReview" })
+    const other = team === 0 ? 1 : 0
+    expect(g.s.scores[team]).toBe(1)
+    expect(g.s.scores[other]).toBe(1)
+    expect(publicView(g.s).roundScores[0][other]).toBe(1)
+    // A steal isn't anyone's turn.
+    expect(publicView(g.s).turnsThisRound).toBe(1)
+  })
+
+  it("roubo: nobody guessed → the papelito goes back to the bowl", () => {
+    const { g, p } = running({ steal: true })
+    const open = g.s.turn!.hand[0]
+    g.ctx.now += 60_000
+    g.act(p, { type: "timeUp" })
+    g.act(p, { type: "stealResult", stolen: false })
+    expect(g.s.bowl).toContain(open)
+    g.act(p, { type: "confirmReview" })
+    expect(g.s.scores).toEqual([0, 0])
+  })
+
+  it("without roubo, time-up goes straight to the review", () => {
+    const { g, p } = running({})
+    g.ctx.now += 60_000
+    g.act(p, { type: "timeUp" })
+    expect(g.s.phase).toBe("review")
+  })
+
+  it("papelito dourado: one secret papelito per round is worth 3", () => {
+    const { g, p } = running({ golden: true })
+    const gold = g.s.golden!
+    expect(gold).toBeTruthy()
+    expect(JSON.stringify(publicView(g.s))).not.toContain(gold)
+    // Play the whole first round in one turn.
+    while (g.s.phase === "turnActive") { g.ctx.now += 10; g.act(p, { type: "correct" }) }
+    expect(publicView(g.s).turn!.goldenGuessed).toBe(true)
+    expect(publicView(g.s).turn!.review!.filter((r) => r.golden).map((r) => r.id)).toEqual([gold])
+    g.act(p, { type: "confirmReview" })
+    expect(g.s.scores[g.s.log[0].team]).toBe(8 - 1 + GOLDEN_POINTS)
+    expect(g.s.roundIndex).toBe(1)
+    expect(g.s.golden).toBeTruthy()
   })
 })
 

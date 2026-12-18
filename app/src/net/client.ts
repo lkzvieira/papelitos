@@ -16,7 +16,7 @@ import {
   type Settings,
   type State,
 } from "../../../supabase/functions/_shared/engine"
-import { SUGGESTIONS } from "../data/suggestions"
+import { PRESET_CATEGORY_LISTS, SUGGESTIONS } from "../data/suggestions"
 
 export interface Snapshot {
   pub: PublicView | null
@@ -89,6 +89,8 @@ export function rankingLocal(o: RankingOpts): RankRow[] {
 export interface SuggestOpts {
   lang: "pt" | "en"
   letter: string | null
+  /** Category mode: a ready-made category key (suggestions come only from that theme). */
+  category?: string | null
   count: number
   /** Already shown or typed by this player. */
   exclude: string[]
@@ -97,8 +99,9 @@ export interface SuggestOpts {
 /** Local pool (demo, and fallback if the server can't be reached). */
 export function suggestLocal(opts: SuggestOpts, taken: string[] = []): string[] {
   const skip = new Set(opts.exclude.concat(taken).map(normalizeWord))
+  const theme = opts.category ? PRESET_CATEGORY_LISTS[opts.category]?.[opts.lang] ?? "-" : null
   const pool = SUGGESTIONS[opts.lang].filter(
-    (s) => !skip.has(normalizeWord(s.text)) && (!opts.letter || firstLetter(s.text) === opts.letter)
+    (s) => !skip.has(normalizeWord(s.text)) && (!opts.letter || firstLetter(s.text) === opts.letter) && (!theme || s.category === theme)
   )
   const out: string[] = []
   while (out.length < opts.count && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].text)
@@ -234,6 +237,8 @@ export async function connectOnline(code: string): Promise<GameConn> {
     offset: () => serverOffset,
     ranking: (o) => fetchRanking(o),
     suggest: async (o) => {
+      // Category mode: the themes come from the built-in list (the server's list has no theme filter).
+      if (o.category) return suggestLocal(o)
       const { data, error } = await client.rpc("suggest_words", {
         p_lang: o.lang, p_letter: o.letter, p_code: code, p_count: o.count, p_exclude: o.exclude,
       })

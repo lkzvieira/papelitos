@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
+import { extrasOf, firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
 import { Avatar, AVATAR_KEYS } from "../ui/avatars"
@@ -100,6 +100,21 @@ export function Demo({ lang }: { lang: Lang }) {
             {L.demoLetterMode}
           </button>
         )}
+        {s.phase === "lobby" && (
+          <button className={`chip ${s.settings.mode === "category" ? "on" : ""}`}
+            onClick={() => hub.dispatch("tv", { type: "updateSettings", settings: { mode: s.settings.mode === "category" ? "classic" : "category" } })}>
+            {L.demoCategoryMode}
+          </button>
+        )}
+        {s.phase === "lobby" && (["steal", "golden"] as const).map((k) => {
+          const x = extrasOf(s)
+          return (
+            <button key={k} className={`chip ${x[k] ? "on" : ""}`}
+              onClick={() => hub.dispatch("tv", { type: "updateSettings", settings: { extras: { ...x, [k]: !x[k] } } })}>
+              {k === "steal" ? L.demoSteal : L.demoGolden}
+            </button>
+          )
+        })}
         {s.phase === "writing" && <button className="chip" onClick={fillCards}>{L.fillCards}</button>}
         {["turnReady", "ended"].includes(s.phase) && <button className="chip" onClick={() => hub.forceTie()}>{L.forceTie}</button>}
         <a className="chip" href="#/">{L.exit}</a>

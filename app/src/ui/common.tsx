@@ -141,12 +141,25 @@ export function ding(times = 3) {
   }
 }
 
-/** Plays the bell when a turn ends because the time ran out. */
+/** Roubo: milliseconds left for the other team to steal, synced with the server clock (4 updates a second). */
+export function useStealLeft(pub: PublicView | null, conn: GameConn | null) {
+  const [, force] = useState(0)
+  const st = pub?.phase === "steal" ? pub.turn?.steal ?? null : null
+  useEffect(() => {
+    if (!st) return
+    const id = setInterval(() => force((n) => n + 1), 250)
+    return () => clearInterval(id)
+  }, [st?.endsAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!st) return 0
+  return Math.max(0, st.endsAt - (Date.now() + (conn?.offset() ?? 0)))
+}
+
+/** Plays the bell when a turn ends because the time ran out (once per turn, also with Roubo). */
 export function useBellOnTimeUp(pub: PublicView | null) {
   const last = useRef<string | null>(null)
   useEffect(() => {
-    if (pub?.phase !== "review" || pub.turn?.endReason !== "time") return
-    const key = `${pub.version}`
+    if ((pub?.phase !== "review" && pub?.phase !== "steal") || pub.turn?.endReason !== "time") return
+    const key = `${pub.game}-${pub.turn.playerId}-${pub.turn.startedAt}`
     if (last.current === key) return
     last.current = key
     ding()

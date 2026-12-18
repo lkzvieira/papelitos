@@ -190,3 +190,17 @@ function flatten(src: Record<string, string[]>): Suggestion[] {
 }
 
 export const SUGGESTIONS: Record<"pt" | "en", Suggestion[]> = { pt: flatten(pt), en: flatten(en) }
+
+/** Category mode: the suggestion-list category behind each ready-made category (engine PRESET_CATEGORIES). */
+export const PRESET_CATEGORY_LISTS: Record<string, { pt: string; en: string }> = {
+  people: { pt: "pessoas", en: "people" },
+  characters: { pt: "personagens", en: "characters" },
+  movies: { pt: "filmes e cultura pop", en: "movies and pop culture" },
+  objects: { pt: "objetos", en: "objects" },
+  animals: { pt: "bichos", en: "animals" },
+  jobs: { pt: "profissões", en: "jobs" },
+  actions: { pt: "ações e situações", en: "actions and situations" },
+  places: { pt: "lugares", en: "places" },
+  food: { pt: "comida e bebida", en: "food and drink" },
+  sports: { pt: "esportes e brincadeiras", en: "sports and games" },
+}

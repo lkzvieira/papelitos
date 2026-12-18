@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { applyHand, firstLetter, LIMITS, TURN_INTRO_MS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { applyHand, categoryLabel, firstLetter, LIMITS, PRESET_CATEGORIES, TURN_INTRO_MS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
@@ -15,9 +15,10 @@ import {
   useSend,
   useTeams,
   useTimeLeft,
+  useStealLeft,
   useTimeUpReporter,
 } from "../ui/common"
-import { LetterBanner } from "./Tv"
+import { CategoryBanner, GoldenFlash, LetterBanner, ModeTags } from "./Tv"
 import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { FoldedPaper } from "../ui/FoldedPaper"
 import { BOWL_SCENE_MS, BowlGo, BowlIntro } from "../ui/BowlIntro"
@@ -85,7 +86,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
   let body: React.ReactNode
   if (!me) body = <Join pub={pub} send={send} busy={busy} />
   else if (pub.phase === "lobby" && editing) body = <Join pub={pub} send={send} busy={busy} me={me} onDone={() => setEditing(false)} />
-  else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} onEdit={() => setEditing(true)} />
+  else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} onEdit={() => setEditing(true)} meId={me.id} />
   else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
@@ -109,9 +110,10 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
         )}
         <span className="spacer" />
         <span className="muted">{L.room} {pub.code}</span>
-        <HowToPlayButton variant="icon" />
+        <HowToPlayButton variant="icon" settings={pub.settings} />
       </header>
       <main className="phone-main">{body}</main>
+      {me && pub.turn?.playerId === me.id && <GoldenFlash pub={pub} small />}
       <Toast text={error} />
     </div>
   )
@@ -164,15 +166,52 @@ function Join({ pub, send, busy, me, onDone }: { pub: PublicView; send: Send; bu
   )
 }
 
-function LobbyPhone({ pub, isHost, send, busy, onEdit }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean; onEdit: () => void }) {
+/** Category mode, lobby: send one category idea (typed or a ready-made one). */
+function CategoryIdeaPhone({ pub, send, busy, meId }: { pub: PublicView; send: Send; busy: boolean; meId: string }) {
+  const L = useT()
+  const lang = pub.settings.lang
+  const mine = pub.categoryIdeas.find((c) => c.playerId === meId)
+  const [text, setText] = useState("")
+  if (mine) {
+    return (
+      <div className="cat-phone clay">
+        <span className="muted">{L.catIdeaMine}</span>
+        <b className="cat-name">{categoryLabel(mine, lang)}</b>
+        <button className="btn small" disabled={busy} onClick={() => send({ type: "categoryIdea", text: "" })}>{L.catIdeaRemove}</button>
+      </div>
+    )
+  }
+  return (
+    <div className="cat-phone clay">
+      <b>{L.catIdeaTitle}</b>
+      <span className="muted">{L.catIdeaHint}</span>
+      <form className="cat-form" onSubmit={async (e) => {
+        e.preventDefault()
+        if (text.trim() && (await send({ type: "categoryIdea", text }))) setText("")
+      }}>
+        <input className="input clay" placeholder={L.catIdeaPlaceholder} value={text} maxLength={LIMITS.categoryMax} onChange={(e) => setText(e.target.value)} />
+        <button className="btn clay primary" disabled={busy || !text.trim()}>{L.catIdeaSend}</button>
+      </form>
+      <select className="input clay cat-select" value="" disabled={busy} aria-label={L.catReadyTitle}
+        onChange={(e) => e.target.value && send({ type: "categoryIdea", key: e.target.value })}>
+        <option value="">{L.catReadyTitle}</option>
+        {PRESET_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c[lang]}</option>)}
+      </select>
+    </div>
+  )
+}
+
+function LobbyPhone({ pub, isHost, send, busy, onEdit, meId }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean; onEdit: () => void; meId: string }) {
   const L = useT()
   const enough = pub.players.length >= LIMITS.minPlayers
   return (
-    <div className="stack center">
+    <div className={`stack center ${pub.settings.mode === "category" ? "lobby-cat" : ""}`}>
       <Bowl size={140} />
       <h1 className="title small">{L.youreIn}</h1>
       <p className="muted">{L.inRoomLook(pub.players.length)}</p>
       <button className="btn small corner-back" onClick={onEdit}>‹ {L.backPrev}</button>
+      <ModeTags pub={pub} />
+      {pub.settings.mode === "category" && <CategoryIdeaPhone pub={pub} send={send} busy={busy} meId={meId} />}
       {isHost && (
         <>
           <LangPicker value={pub.settings.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
@@ -189,10 +228,11 @@ function LobbyPhone({ pub, isHost, send, busy, onEdit }: { pub: PublicView; isHo
 }
 
 /** "Me dá uma ideia": shows a few suggestions; tapping one fills the next empty papelito. */
-function IdeaBox({ suggest, texts, onPick }: {
+function IdeaBox({ suggest, texts, onPick, noneText }: {
   suggest: (count: number, exclude: string[]) => Promise<string[]>
   texts: string[]
   onPick: (word: string) => void
+  noneText?: string
 }) {
   const L = useT()
   const [ideas, setIdeas] = useState<string[] | null>(null)
@@ -216,7 +256,7 @@ function IdeaBox({ suggest, texts, onPick }: {
   return (
     <div className="idea-box">
       {ideas.length === 0 ? (
-        <span className="idea-empty">{L.ideaNone}</span>
+        <span className="idea-empty">{noneText ?? L.ideaNone}</span>
       ) : (
         ideas.map((w) => (
           <button type="button" key={w} className="idea-chip" disabled={full || texts.includes(w)}
@@ -237,6 +277,7 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
   const L = useT()
   const n = pub.settings.cardsPerPlayer
   const letter = pub.settings.mode === "letter" ? pub.settings.letter : null
+  const category = pub.settings.mode === "category" ? pub.category : null
   const submitted = pub.submitted.includes(meId)
   const [editing, setEditing] = useState(!submitted)
   const [texts, setTexts] = useState<string[]>(() => Array.from({ length: n }, (_, i) => priv?.myCards[i] ?? ""))
@@ -270,7 +311,11 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
       }}
     >
       <h1 className="title small">{L.writeN(n)}</h1>
-      {letter ? <LetterBanner letter={letter} /> : <p className="muted">{L.writeHint}</p>}
+      {letter ? <LetterBanner letter={letter} />
+        : category ? (
+          <CategoryBanner name={categoryLabel(category, pub.settings.lang)} busy={busy}
+            onReroll={isHost && pub.submitted.length === 0 ? () => send({ type: "redrawCategory" }) : undefined} />
+        ) : <p className="muted">{L.writeHint}</p>}
       {texts.map((t, i) => {
         const bad = !!letter && !!t.trim() && firstLetter(t) !== letter
         return (
@@ -281,14 +326,20 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
           </div>
         )
       })}
+      {category && !category.key ? (
+        <p className="muted idea-empty-note">{L.ideaNoneCategory}</p>
+      ) : (
       <IdeaBox
-        suggest={(count, exclude) => suggest({ lang: pub.settings.lang, letter, count, exclude })}
+        key={category?.key ?? "all"}
+        noneText={category ? L.ideaNoneCategory : undefined}
+        suggest={(count, exclude) => suggest({ lang: pub.settings.lang, letter, category: category?.key ?? null, count, exclude })}
         texts={texts}
         onPick={(w) => {
           const i = texts.findIndex((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))
           if (i >= 0) setTexts(texts.map((x, j) => (j === i ? w : x)))
         }}
       />
+      )}
       <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))}>{L.toBowl}</button>
     </form>
   )
@@ -373,6 +424,8 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
     return <ActiveHand key={t.startedAt ?? 0} pub={pub} priv={priv} send={send} msLeft={msLeft} serverNow={serverNow} />
   }
 
+  if (pub.phase === "steal") return <StealPhone pub={pub} priv={priv} meId={meId} isHost={isHost} send={send} busy={busy} offset={serverNow - Date.now()} />
+
   // review
   const words = t.review ?? []
   if (!mine) {
@@ -391,10 +444,17 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
       <p className="muted">{L.uncheck}</p>
       {words.length === 0 && <p className="big-hint">{L.noHits}</p>}
       {words.map((w) => (
-        <button key={w.id} className={`review-item clay ${w.ok ? "ok" : "off"}`} onClick={() => send({ type: "toggleReview", cardId: w.id })}>
-          <span className="check">{w.ok ? "✓" : "✕"}</span> {w.text}
+        <button key={w.id} className={`review-item clay ${w.ok ? "ok" : "off"} ${w.golden ? "golden" : ""}`} onClick={() => send({ type: "toggleReview", cardId: w.id })}>
+          <span className="check">{w.ok ? "✓" : "✕"}</span> {w.text}{w.golden && <span className="golden-tag">{L.goldenTag}</span>}
         </button>
       ))}
+      {t.steal && t.steal.cardId && (
+        // Roubo: fix a wrong answer here (tap to switch between stolen and not stolen).
+        <button className={`review-item clay steal-item ${t.steal.stolen ? "ok" : "off"}`} onClick={() => send({ type: "toggleReview", cardId: t.steal!.cardId! })}>
+          <span className="check">{t.steal.stolen ? "✓" : "✕"}</span>
+          <span>{t.steal.stolen ? L.stolenItem : L.notStolenItem}: <b>{t.steal.text}</b></span>
+        </button>
+      )}
       {t.endReason === "bowlEmpty" && t.remainingMs >= LIMITS.minCarryOverMs && (
         <p className="muted">{L.nextRoundWith(Math.round(t.remainingMs / 1000))}</p>
       )}
@@ -523,4 +583,45 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
       <p className="muted">{guessed} {L.correctCount} · {shown.upcoming.length} {L.inBowl}</p>
     </div>
   )
+}
+
+/** Roubo on the phones: the player whose time ran out says if the other team guessed it. */
+function StealPhone({ pub, priv, meId, isHost, send, busy, offset }: {
+  pub: PublicView; priv: PrivateView | null; meId: string; isHost: boolean; send: Send; busy: boolean; offset: number
+}) {
+  const L = useT()
+  const TEAMS = useTeams()
+  const t = pub.turn!
+  const mine = t.playerId === meId
+  const me = pub.players.find((p) => p.id === meId)!
+  const thief = TEAMS[t.team === 0 ? 1 : 0]
+  const buttons = (
+    <div className="steal-buttons">
+      <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button>
+      <button className="btn clay" disabled={busy} onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button>
+    </div>
+  )
+  if (mine) {
+    return (
+      <div className="stack center">
+        <div className="steal-title small" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+        {priv?.stealCard && <div className="paper-card clay">{priv.stealCard}</div>}
+        <h2 className="title small">{L.stealAsk}</h2>
+        {buttons}
+      </div>
+    )
+  }
+  return (
+    <div className="stack center">
+      <div className="steal-title" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+      <h1 className="title small">{me.team !== t.team ? L.stealPhoneThief : L.stealPhoneVictim(thief.name)}</h1>
+      <StealClock pub={pub} offset={offset} />
+      {isHost && <div className="row host-row"><button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button><button className="btn small" onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button></div>}
+    </div>
+  )
+}
+
+function StealClock({ pub, offset }: { pub: PublicView; offset: number }) {
+  const ms = useStealLeft(pub, { offset: () => offset } as unknown as GameConn)
+  return <Timer ms={ms} total={pub.turn?.steal?.durationMs ?? 5000} big />
 }

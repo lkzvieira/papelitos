@@ -1,6 +1,6 @@
 import { primeKeepAwake } from "../ui/keepAwake"
 import { useState } from "react"
-import { DEFAULT_SETTINGS, LIMITS, type Lang, type Mode } from "../../../supabase/functions/_shared/engine"
+import { DEFAULT_SETTINGS, LIMITS, NO_EXTRAS, type Extras, type Lang, type Mode } from "../../../supabase/functions/_shared/engine"
 import { LangPicker, useT } from "../i18n"
 import { createOnlineRoom, onlineAvailable } from "../net/client"
 import { Bowl } from "../ui/avatars"
@@ -10,7 +10,7 @@ import { Stepper } from "./Tv"
 import { useAppSettings } from "../net/settings"
 import { FeedbackButton } from "../ui/FeedbackButton"
 
-export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null }
+export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null; extras?: Extras }
 const SETUP_KEY = "papelitos.backToSetup"
 
 /** Called by the TV's "‹ Tela anterior": go back to the room setup with these choices filled in. */
@@ -38,6 +38,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
   const [back] = useState(() => takeBackToSetup())
   const [mode, setMode] = useState<"menu" | "create" | "modes" | "letter">(back ? "create" : "menu")
   const [gameMode, setGameMode] = useState<Mode>(back?.mode ?? "classic")
+  const [extras, setExtras] = useState<Extras>({ ...NO_EXTRAS, ...(back?.extras ?? {}) })
   // null = draw at random when the room is created
   const [letter, setLetter] = useState<string | null>(back?.letter ?? null)
   const [code, setCode] = useState("")
@@ -50,7 +51,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
     primeKeepAwake() // this click is the gesture TV browsers need to keep the screen on
     setBusy(true)
     try {
-      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang, mode: gameMode, letter: gameMode === "letter" ? letter ?? "?" : null })
+      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang, mode: gameMode, letter: gameMode === "letter" ? letter ?? "?" : null, extras })
       location.hash = `#/tv/${c}`
     } catch (e) {
       setError(errorCode(e))
@@ -59,7 +60,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
   }
 
   return (
-    <div className="home">
+    <div className={`home ${mode === "modes" ? "home-modes" : ""}`}>
       <div className="home-brand">
         <LangPicker value={lang} onChange={setLang} />
         <Bowl size={180} />
@@ -82,7 +83,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
                   onChange={(e) => setCode(e.target.value.replace(/[^a-z]/gi, "").toUpperCase())} />
                 <button className="btn clay primary huge" disabled={code.length !== 4}>{L.joinRoom}</button>
               </form>
-              <button className="btn clay" onClick={() => { setGameMode("classic"); setMode("create") }}>{L.createTv}</button>
+              <button className="btn clay" onClick={() => { setGameMode("classic"); setExtras(NO_EXTRAS); setMode("create") }}>{L.createTv}</button>
               <button className="btn clay" onClick={() => setMode("modes")}>{L.modesBtn}</button>
             </>
           ) : (
@@ -100,8 +101,14 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
       {mode === "create" && (
         <div className="stack home-box">
           <p className="muted">{L.tvExplain}</p>
-          {gameMode === "letter" && (
-            <button className="mode-chip" onClick={() => setMode("letter")}>{L.modeChip(letter)}</button>
+          {(gameMode !== "classic" || extras.steal || extras.golden) && (
+            <button className="mode-chip" onClick={() => setMode("modes")}>
+              {[
+                gameMode === "letter" ? L.tagLetter(letter) : gameMode === "category" ? L.tagCategory : null,
+                extras.steal ? L.tagSteal : null,
+                extras.golden ? L.tagGolden : null,
+              ].filter(Boolean).join(" · ")}
+            </button>
           )}
           <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={cards} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max} onChange={setCards} />
@@ -113,16 +120,39 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
       )}
 
       {mode === "modes" && (
-        <div className="stack home-box">
+        <div className="stack home-box modes-box">
           <h2 className="home-h2">{L.modesTitle}</h2>
-          <button className="mode-card clay" onClick={() => { setGameMode("classic"); setMode("create") }}>
-            <span className="mode-icon">📝</span>
-            <span><b>{L.modeClassic}</b><span className="mode-desc">{L.modeClassicDesc}</span></span>
-          </button>
-          <button className="mode-card clay" onClick={() => { setGameMode("letter"); setMode("letter") }}>
-            <span className="mode-icon">🔤</span>
-            <span><b>{L.modeLetter}</b><span className="mode-desc">{L.modeLetterDesc}</span></span>
-          </button>
+          <div className="modes-label">{L.modesMode} <span>· {L.modesModeHint}</span></div>
+          <div className="mode-pick">
+            {([
+              ["classic", "📝", L.modeClassic],
+              ["letter", "🔤", L.modeLetter],
+              ["category", "🏷️", L.modeCategory],
+            ] as [Mode, string, string][]).map(([m, icon, name]) => (
+              <button key={m} className={`mode-opt clay ${gameMode === m ? "on" : ""}`} aria-pressed={gameMode === m} onClick={() => setGameMode(m)}>
+                <span className="mode-icon">{icon}</span>
+                <b>{name}</b>
+              </button>
+            ))}
+          </div>
+          <p className="mode-desc-line">
+            {gameMode === "letter" ? L.modeLetterDesc : gameMode === "category" ? L.modeCategoryDesc : L.modeClassicDesc}
+          </p>
+          <div className="modes-label">{L.extrasTitle} <span>· {L.extrasHint}</span></div>
+          {([
+            ["steal", "🕵️", L.extraSteal, L.extraStealDesc],
+            ["golden", "✨", L.extraGolden, L.extraGoldenDesc],
+          ] as [keyof Extras, string, string, string][]).map(([k, icon, name, desc]) => (
+            <div key={k} className="extra-row clay">
+              <span className="mode-icon">{icon}</span>
+              <span className="extra-text"><b>{name}</b><span className="mode-desc">{desc}</span></span>
+              <button type="button" role="switch" aria-checked={extras[k]} aria-label={name}
+                className={`switch ${extras[k] ? "on" : ""}`} onClick={() => setExtras({ ...extras, [k]: !extras[k] })}>
+                <span className="knob" />
+              </button>
+            </div>
+          ))}
+          <button className="btn clay primary huge" onClick={() => setMode(gameMode === "letter" ? "letter" : "create")}>{L.modesContinue}</button>
           <button className="btn small" onClick={() => setMode("menu")}>{L.back}</button>
         </div>
       )}

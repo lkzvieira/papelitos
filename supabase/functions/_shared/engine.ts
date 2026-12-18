@@ -11,6 +11,7 @@ export type Phase =
   | "teams"
   | "turnReady"
   | "turnActive"
+  | "steal"
   | "review"
   | "voting"
   | "tiebreak"
@@ -19,19 +20,74 @@ export type Phase =
 export type Team = 0 | 1
 export type Lang = "pt" | "en"
 
-export type Mode = "classic" | "letter"
+export type Mode = "classic" | "letter" | "category"
+
+/** Game extras ("Adicionais de jogo"): on/off rules that work with any mode. */
+export interface Extras {
+  /** Roubo: when time runs out on a papelito, the other team has 5 s to guess it and steal the point. */
+  steal: boolean
+  /** Papelito dourado: one secret papelito per round is worth GOLDEN_POINTS. */
+  golden: boolean
+}
 
 export interface Settings {
   cardsPerPlayer: number
   secondsPerTurn: number
   lang: Lang
-  /** "letter": every papelito must start with `letter`. */
+  /** "letter": every papelito must start with `letter`. "category": every papelito is about one theme. */
   mode: Mode
   /** A–Z, or null. Send "?" to have the server draw one at random. */
   letter: string | null
+  extras: Extras
 }
 
-export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null }
+export const NO_EXTRAS: Extras = { steal: false, golden: false }
+export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null, extras: NO_EXTRAS }
+
+/** Extras of a room (rooms created before extras existed have none). */
+export function extrasOf(s: { settings: Settings }): Extras {
+  return { ...NO_EXTRAS, ...(s.settings.extras ?? {}) }
+}
+
+/** Roubo: how long the other team has to guess. */
+export const STEAL_MS = 5000
+/** Papelito dourado: what the golden papelito is worth. */
+export const GOLDEN_POINTS = 3
+
+// ---------- category mode ----------
+// In the lobby anyone may send one category idea (or tap a ready-made one). When writing starts the
+// server draws one of the ideas; if nobody sent any, it draws a ready-made category.
+
+export interface CategoryPick {
+  /** What the player typed (empty for a ready-made category). */
+  text: string
+  /** Ready-made category key (see PRESET_CATEGORIES), or null for a player's own idea. */
+  key: string | null
+}
+
+/** Ready-made categories: the themes of the "Me dá uma ideia" list. */
+export const PRESET_CATEGORIES: { key: string; pt: string; en: string }[] = [
+  { key: "people", pt: "Pessoas famosas", en: "Famous people" },
+  { key: "characters", pt: "Personagens", en: "Characters" },
+  { key: "movies", pt: "Filmes e cultura pop", en: "Movies and pop culture" },
+  { key: "objects", pt: "Objetos", en: "Objects" },
+  { key: "animals", pt: "Bichos", en: "Animals" },
+  { key: "jobs", pt: "Profissões", en: "Jobs" },
+  { key: "actions", pt: "Ações e situações", en: "Actions and situations" },
+  { key: "places", pt: "Lugares", en: "Places" },
+  { key: "food", pt: "Comida e bebida", en: "Food and drink" },
+  { key: "sports", pt: "Esportes e brincadeiras", en: "Sports and games" },
+]
+
+/** The name of a category in the room's language. */
+export function categoryLabel(c: CategoryPick | null | undefined, lang: Lang): string {
+  if (!c) return ""
+  if (c.key) {
+    const p = PRESET_CATEGORIES.find((x) => x.key === c.key)
+    if (p) return p[lang]
+  }
+  return c.text
+}
 /** Letters the random draw uses: common starting letters in pt and en (no K, Q, W, X, Y, Z). */
 export const RANDOM_LETTERS = "ABCDEFGHIJLMNOPRSTUV"
 
@@ -47,6 +103,7 @@ export const LIMITS = {
   maxPlayers: 20,
   nameMax: 20,
   cardMax: 60,
+  categoryMax: 40,
   // A leftover shorter than this is not worth carrying into the next round.
   minCarryOverMs: 3000,
   // Tolerance for clock skew when the client reports the timer ran out.
@@ -80,6 +137,8 @@ export interface Turn {
   /** Review decisions: cardId -> counts as correct. */
   review: Record<string, boolean>
   endReason: "time" | "bowlEmpty" | null
+  /** Roubo: the papelito that was open when time ran out, and whether the other team guessed it. */
+  steal?: { cardId: string; endsAt: number; stolen: boolean | null } | null
   remainingMs: number
   /** True when this turn continues a previous turn into a new round. */
   carriedOver: boolean
@@ -94,7 +153,14 @@ export interface TurnLog {
   team: Team
   round: RoundKey
   cardIds: string[]
+  /** Points scored (more than cardIds.length when the golden papelito was among them). */
+  points?: number
+  /** Roubo: a papelito stolen by `team` (not a turn of anyone on that team). */
+  steal?: boolean
 }
+
+/** Points of a log entry. */
+const logPoints = (l: TurnLog) => l.points ?? l.cardIds.length
 
 export interface State {
   code: string
@@ -127,12 +193,20 @@ export interface State {
   voting?: Voting | null
   /** Result of the vote, once it's closed. */
   voteResult?: VoteResult | null
+  /** Category mode: ideas sent in the lobby (playerId -> idea). */
+  categoryIdeas?: Record<string, CategoryPick>
+  /** Category mode: the category drawn for this game. */
+  category?: CategoryPick | null
+  /** Papelito dourado: this round's golden papelito (secret). */
+  golden?: string | null
 }
 
 // ---------- best-papelito vote ----------
-// After round 4 everyone votes for their 3 favourite papelitos (not their own): 1st, 2nd, 3rd.
-// A 1st pick is worth 3, a 2nd 2 and a 3rd 1. The top 3 papelitos (ties share the place) give
-// 3 / 2 / 1 points to their author's team. Only then is the game checked for a tie.
+// After round 4 everyone votes for their 3 favourite papelitos of the OTHER team: 1st, 2nd, 3rd.
+// A 1st pick is worth 3, a 2nd 2 and a 3rd 1. A papelito's score is its vote points divided by
+// how many people could vote for it (the size of the other team), so a bigger team doesn't
+// tip the result. The top 3 scores (ties share the place) give 3 / 2 / 1 points to their
+// author's team. Only then is the game checked for a tie.
 
 export const VOTE_MS = 60_000
 export const VOTE_PICKS = 3
@@ -152,6 +226,8 @@ export interface BestPapelito {
   team: Team | null
   /** Vote points it received (3 per 1st pick, 2 per 2nd, 1 per 3rd). */
   votes: number
+  /** Average: vote points ÷ people on the other team (rounded to 2 decimals). Decides the podium. */
+  score: number
   /** Points it gave its author's team. */
   bonus: number
 }
@@ -162,9 +238,22 @@ export interface VoteResult {
   points: [number, number]
 }
 
-/** How many picks a player has to make: 3, or fewer if there aren't enough papelitos by others. */
-export function votePicksFor(s: { cards: Card[] }, playerId: string) {
-  return Math.min(VOTE_PICKS, s.cards.filter((c) => c.authorId !== playerId).length)
+type VoteInput = { cards: Card[]; players: Pick<Player, "id" | "team">[] }
+
+/** The papelitos a player may vote for: those written by the other team. */
+export function votableFor(s: VoteInput, playerId: string): Card[] {
+  const team = s.players.find((p) => p.id === playerId)?.team ?? null
+  const teamOfAuthor = (id: string) => s.players.find((p) => p.id === id)?.team ?? null
+  return s.cards.filter((c) => {
+    if (c.authorId === playerId) return false
+    const t = teamOfAuthor(c.authorId)
+    return team === null || t === null || t !== team
+  })
+}
+
+/** How many picks a player has to make: 3, or fewer if the other team has fewer papelitos. */
+export function votePicksFor(s: VoteInput, playerId: string) {
+  return Math.min(VOTE_PICKS, votableFor(s, playerId).length)
 }
 
 function closeVoting(s: State, rng: () => number) {
@@ -172,16 +261,26 @@ function closeVoting(s: State, rng: () => number) {
   for (const picks of Object.values(s.voting?.votes ?? {})) {
     picks.forEach((id, i) => { tally[id] = (tally[id] ?? 0) + (VOTE_PICKS - i) })
   }
-  const groups = [...new Set(Object.values(tally).filter((v) => v > 0))].sort((a, b) => b - a).slice(0, 3)
+  const size = (t: Team) => s.players.filter((p) => p.team === t).length
+  // Score in hundredths, as an integer, so equal averages compare equal.
+  const score: Record<string, number> = {}
+  for (const c of s.cards) {
+    const v = tally[c.id] ?? 0
+    if (v <= 0) continue
+    const team = s.players.find((p) => p.id === c.authorId)?.team ?? null
+    const voters = team === null ? s.players.length - 1 : size(team === 0 ? 1 : 0)
+    score[c.id] = Math.round((v / Math.max(1, voters)) * 100)
+  }
+  const groups = [...new Set(Object.values(score))].sort((a, b) => b - a).slice(0, 3)
   const podium: BestPapelito[] = []
   const points: [number, number] = [0, 0]
   groups.forEach((v, g) => {
     for (const c of s.cards) {
-      if (tally[c.id] !== v) continue
+      if (score[c.id] !== v) continue
       const team = s.players.find((p) => p.id === c.authorId)?.team ?? null
       const bonus = PLACE_BONUS[g]
       if (team !== null) points[team] += bonus
-      podium.push({ place: (g + 1) as 1 | 2 | 3, cardId: c.id, text: c.text, authorId: c.authorId, team, votes: v, bonus })
+      podium.push({ place: (g + 1) as 1 | 2 | 3, cardId: c.id, text: c.text, authorId: c.authorId, team, votes: tally[c.id], score: v / 100, bonus })
     }
   })
   s.voteResult = { podium, points }
@@ -279,6 +378,12 @@ export type Action =
   | { type: "unvote" }
   | { type: "closeVoting" }
   | { type: "voteTimeUp" }
+  /** Category mode, lobby: send (or change) my category idea; text "" and no key removes it. */
+  | { type: "categoryIdea"; text?: string; key?: string | null }
+  /** Category mode: the host draws another category (writing phase, before anyone sent papelitos). */
+  | { type: "redrawCategory" }
+  /** Roubo: the player whose time ran out says whether the other team guessed the papelito. */
+  | { type: "stealResult"; stolen: boolean }
 
 export interface Ctx {
   now: number
@@ -420,13 +525,45 @@ function resequence(s: State) {
 
 function endTurn(s: State, reason: "time" | "bowlEmpty", now: number, rng: () => number) {
   const t = s.turn!
+  // Roubo: the papelito that was open when time ran out stays out of the bowl until the
+  // other team has had its chance to guess it.
+  const steal = reason === "time" && extrasOf(s).steal && t.hand.length > 0 ? t.hand[0] : null
   // Cards still in hand go back to the bowl.
-  s.bowl = shuffle(s.bowl.concat(t.hand), rng)
+  s.bowl = shuffle(s.bowl.concat(t.hand.filter((id) => id !== steal)), rng)
   t.hand = []
   t.endReason = reason
   t.remainingMs = reason === "bowlEmpty" && t.endsAt ? Math.max(0, t.endsAt - now) : 0
   t.review = Object.fromEntries(t.guessed.map((id) => [id, true]))
-  s.phase = "review"
+  t.steal = steal ? { cardId: steal, endsAt: now + STEAL_MS, stolen: null } : null
+  s.phase = steal ? "steal" : "review"
+}
+
+/** Points a papelito is worth right now (the golden one is worth more). */
+function cardPoints(s: State, id: string) {
+  return extrasOf(s).golden && s.golden === id ? GOLDEN_POINTS : 1
+}
+
+/** Papelito dourado: draws this round's golden papelito. */
+function drawGolden(s: State, rng: () => number) {
+  s.golden = extrasOf(s).golden && s.cards.length ? s.cards[Math.floor(rng() * s.cards.length)].id : null
+}
+
+/** Category mode: draws one of the players' ideas, or a ready-made category if there are none. */
+function drawCategory(s: State, rng: () => number) {
+  const lang = s.settings.lang
+  const current = categoryLabel(s.category, lang)
+  const seen = new Set<string>()
+  const ideas = Object.values(s.categoryIdeas ?? {}).filter((c) => {
+    const k = normalizeWord(categoryLabel(c, lang))
+    if (!k || seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+  const others = ideas.filter((c) => categoryLabel(c, lang) !== current)
+  const pool: CategoryPick[] = others.length
+    ? others
+    : PRESET_CATEGORIES.filter((p) => p[lang] !== current).map((p) => ({ text: "", key: p.key }))
+  s.category = pool[Math.floor(rng() * pool.length)]
 }
 
 const emptyRun = (): TiebreakRun => ({ startedAt: null, endsAt: null, stoppedAt: null, elapsedMs: null, failed: false })
@@ -501,7 +638,7 @@ export function createRoom(
 }
 
 function sanitizeSettings(x: Settings, rng: () => number): Settings {
-  const mode: Mode = x.mode === "letter" ? "letter" : "classic"
+  const mode: Mode = x.mode === "letter" || x.mode === "category" ? x.mode : "classic"
   let letter: string | null = null
   if (mode === "letter") {
     const l = String(x.letter ?? "?").toUpperCase()
@@ -513,6 +650,7 @@ function sanitizeSettings(x: Settings, rng: () => number): Settings {
     lang: x.lang === "en" ? "en" : "pt",
     mode,
     letter,
+    extras: { steal: !!x.extras?.steal, golden: !!x.extras?.golden },
   }
 }
 
@@ -557,6 +695,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "lobby", "writing")
       s.players = s.players.filter((p) => p.id !== action.playerId)
       s.cards = s.cards.filter((c) => c.authorId !== action.playerId)
+      if (s.categoryIdeas) delete s.categoryIdeas[action.playerId]
       if (s.hostId === action.playerId) s.hostId = s.players[0]?.id ?? null
       break
     }
@@ -566,6 +705,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (!s.players.some((p) => p.id === actor)) break
       s.players = s.players.filter((p) => p.id !== actor)
       s.cards = s.cards.filter((c) => c.authorId !== actor)
+      if (s.categoryIdeas) delete s.categoryIdeas[actor]
       if (s.hostId === actor) s.hostId = s.players[0]?.id ?? null
       break
     }
@@ -581,7 +721,31 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requireHost(s, actor)
       requirePhase(s, "lobby")
       if (s.players.length < LIMITS.minPlayers) fail("not_enough_players")
+      s.category = null
+      if (s.settings.mode === "category") drawCategory(s, rng)
       s.phase = "writing"
+      break
+    }
+
+    case "categoryIdea": {
+      requirePhase(s, "lobby")
+      if (!s.players.some((p) => p.id === actor)) fail("not_a_player")
+      if (s.settings.mode !== "category") fail("wrong_phase")
+      const ideas = (s.categoryIdeas ??= {})
+      const key = action.key && PRESET_CATEGORIES.some((p) => p.key === action.key) ? action.key : null
+      const text = String(action.text ?? "").trim().slice(0, LIMITS.categoryMax)
+      if (key) ideas[actor] = { text: "", key }
+      else if (text) ideas[actor] = { text, key: null }
+      else delete ideas[actor]
+      break
+    }
+
+    case "redrawCategory": {
+      requireHost(s, actor)
+      requirePhase(s, "writing")
+      if (s.settings.mode !== "category") fail("wrong_phase")
+      if (s.cards.length) fail("cards_already_sent")
+      drawCategory(s, rng)
       break
     }
 
@@ -636,6 +800,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.playerScores = Object.fromEntries(s.players.map((p) => [p.id, 0]))
       s.nextIndexByTeam = [0, 0]
       s.log = []
+      drawGolden(s, rng)
       const first = nextPlayerOf(s, 0)
       s.turn = newTurn(first, s.settings.secondsPerTurn * 1000)
       s.phase = "turnReady"
@@ -713,10 +878,27 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       break
     }
 
+    case "stealResult": {
+      requirePhase(s, "steal")
+      if (!isHost(s, actor)) requireActive(s, actor)
+      const t = s.turn!
+      const st = t.steal!
+      st.stolen = !!action.stolen
+      if (!st.stolen) s.bowl = shuffle(s.bowl.concat(st.cardId), rng)
+      s.phase = "review"
+      break
+    }
+
     case "toggleReview": {
       requirePhase(s, "review")
       requireActive(s, actor)
       const t = s.turn!
+      // Roubo: the stolen papelito is in the review too, so a wrong tap can be fixed.
+      if (t.steal && action.cardId === t.steal.cardId) {
+        t.steal.stolen = !t.steal.stolen
+        s.bowl = t.steal.stolen ? s.bowl.filter((id) => id !== t.steal!.cardId) : shuffle(s.bowl.concat(t.steal.cardId), rng)
+        break
+      }
       if (!(action.cardId in t.review)) fail("card_not_in_turn")
       t.review[action.cardId] = !t.review[action.cardId]
       break
@@ -729,9 +911,17 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       const ok = t.guessed.filter((id) => t.review[id])
       const missed = t.guessed.filter((id) => !t.review[id])
       s.bowl = shuffle(s.bowl.concat(missed), rng)
-      s.scores[t.team] += ok.length
-      s.playerScores[t.playerId] = (s.playerScores[t.playerId] ?? 0) + ok.length
-      s.log.push({ playerId: t.playerId, team: t.team, round: s.rounds[s.roundIndex], cardIds: ok })
+      const pts = ok.reduce((n, id) => n + cardPoints(s, id), 0)
+      s.scores[t.team] += pts
+      s.playerScores[t.playerId] = (s.playerScores[t.playerId] ?? 0) + pts
+      s.log.push({ playerId: t.playerId, team: t.team, round: s.rounds[s.roundIndex], cardIds: ok, points: pts })
+      if (t.steal?.stolen) {
+        // Roubo: the other team guessed the open papelito in time.
+        const other: Team = t.team === 0 ? 1 : 0
+        const sp = cardPoints(s, t.steal.cardId)
+        s.scores[other] += sp
+        s.log.push({ playerId: "", team: other, round: s.rounds[s.roundIndex], cardIds: [t.steal.cardId], points: sp, steal: true })
+      }
 
       // Everything shown this turn counts as "seen" for the next player's draw.
       s.recent = t.shown ?? t.guessed.concat(t.hand)
@@ -747,6 +937,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
         }
         s.roundIndex += 1
         s.bowl = shuffle(s.cards.map((c) => c.id), rng)
+        drawGolden(s, rng)
         if (t.endReason === "bowlEmpty" && t.remainingMs >= LIMITS.minCarryOverMs) {
           // Same player keeps going in the next round with the time left over.
           const player = s.players.find((p) => p.id === t.playerId)!
@@ -797,6 +988,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.recent = []
       s.voting = null
       s.voteResult = null
+      s.golden = null
+      if (s.settings.mode === "category") drawCategory(s, rng)
       s.phase = "writing"
       break
     }
@@ -945,10 +1138,12 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (!s.players.some((p) => p.id === actor)) fail("not_a_player")
       const picks = Array.isArray(action.picks) ? action.picks.map(String) : []
       if (picks.length !== votePicksFor(s, actor) || new Set(picks).size !== picks.length) fail("bad_vote")
+      const allowed = new Set(votableFor(s, actor).map((c) => c.id))
       for (const id of picks) {
         const c = s.cards.find((x) => x.id === id)
         if (!c) fail("bad_vote")
         if (c!.authorId === actor) fail("own_papelito")
+        if (!allowed.has(id)) fail("own_team")
       }
       s.voting!.votes[actor] = picks
       if (s.players.every((p) => s.voting!.votes[p.id])) closeVoting(s, rng)
@@ -1011,8 +1206,16 @@ export interface PublicView {
     remainingMs: number
     carriedOver: boolean
     /** Revealed to everyone once the turn is over. */
-    review: { id: string; text: string; ok: boolean }[] | null
+    review: { id: string; text: string; ok: boolean; golden: boolean }[] | null
+    /** Papelito dourado: true once this turn's player got the golden papelito (and it still counts). */
+    goldenGuessed: boolean
+    /** Roubo: the other team's chance at the open papelito. The text shows once it's decided. */
+    steal: null | { endsAt: number; durationMs: number; stolen: boolean | null; cardId: string | null; text: string | null; golden: boolean }
   }
+  /** Category mode: the category of this game (from the writing phase on). */
+  category: CategoryPick | null
+  /** Category mode, lobby: the ideas sent so far. */
+  categoryIdeas: { playerId: string; text: string; key: string | null }[]
   /** All words, revealed at the end of the game. */
   allWords: { text: string; authorId: string }[] | null
   /** End of game: the turn(s) with the most points ("Turno mais quente"). Ties are all listed. */
@@ -1065,10 +1268,13 @@ export interface PrivateView {
   tbWritten: string | null
   /** Tie-break: true when the word being acted out right now is the one this player wrote. */
   tbDontGuess: boolean
+  /** Roubo: the open papelito, for the player whose time ran out (so they can judge the guesses). */
+  stealCard: string | null
 }
 
 export function publicView(s: State): PublicView {
   const text = (id: string) => s.cards.find((c) => c.id === id)?.text ?? ""
+  const isGolden = (id: string) => extrasOf(s).golden && s.golden === id
   const t = s.turn
   return {
     code: s.code,
@@ -1099,18 +1305,33 @@ export function publicView(s: State): PublicView {
       carriedOver: t.carriedOver,
       review:
         s.phase === "review"
-          ? t.guessed.map((id) => ({ id, text: text(id), ok: !!t.review[id] }))
+          ? t.guessed.map((id) => ({ id, text: text(id), ok: !!t.review[id], golden: isGolden(id) }))
           : null,
+      goldenGuessed: !!s.golden && isGolden(s.golden) && t.guessed.includes(s.golden) && (s.phase !== "review" || !!t.review[s.golden]),
+      steal: t.steal
+        ? {
+            endsAt: t.steal.endsAt,
+            durationMs: STEAL_MS,
+            stolen: t.steal.stolen,
+            cardId: t.steal.stolen === null ? null : t.steal.cardId,
+            text: t.steal.stolen === null ? null : text(t.steal.cardId),
+            golden: t.steal.stolen === null ? false : isGolden(t.steal.cardId),
+          }
+        : null,
     },
+    category: s.category ?? null,
+    categoryIdeas: s.phase === "lobby"
+      ? Object.entries(s.categoryIdeas ?? {}).map(([playerId, c]) => ({ playerId, text: c.text, key: c.key }))
+      : [],
     allWords: s.phase === "ended" ? s.cards.map((c) => ({ text: c.text, authorId: c.authorId })) : null,
     hotTurns: s.phase === "ended" ? hotTurns(s) : null,
     roundStars: s.phase === "ended" ? roundStars(s) : null,
     roundScores: s.rounds.slice(0, s.roundIndex + 1).map((r) => {
       const t: [number, number] = [0, 0]
-      for (const l of s.log) if (l.round === r) t[l.team] += l.cardIds.length
+      for (const l of s.log) if (l.round === r) t[l.team] += logPoints(l)
       return t
     }),
-    turnsThisRound: s.log.filter((l) => l.round === s.rounds[s.roundIndex]).length,
+    turnsThisRound: s.log.filter((l) => l.round === s.rounds[s.roundIndex] && !l.steal).length,
     game: s.game,
     tiebreak: s.tiebreak
       ? {
@@ -1141,10 +1362,11 @@ export function publicView(s: State): PublicView {
 }
 
 function hotTurns(s: State): { playerId: string; points: number; round: RoundKey }[] {
-  const best = Math.max(0, ...s.log.map((l) => l.cardIds.length))
+  const turns = s.log.filter((l) => !l.steal)
+  const best = Math.max(0, ...turns.map(logPoints))
   if (best === 0) return []
-  return s.log
-    .filter((l) => l.cardIds.length === best)
+  return turns
+    .filter((l) => logPoints(l) === best)
     .map((l) => ({ playerId: l.playerId, points: best, round: l.round }))
 }
 
@@ -1152,7 +1374,7 @@ function roundStars(s: State): { round: RoundKey; playerIds: string[]; points: n
   const out: { round: RoundKey; playerIds: string[]; points: number }[] = []
   for (const round of s.rounds) {
     const byPlayer: Record<string, number> = {}
-    for (const l of s.log) if (l.round === round) byPlayer[l.playerId] = (byPlayer[l.playerId] ?? 0) + l.cardIds.length
+    for (const l of s.log) if (l.round === round && !l.steal) byPlayer[l.playerId] = (byPlayer[l.playerId] ?? 0) + logPoints(l)
     const best = Math.max(0, ...Object.values(byPlayer))
     if (best > 0) out.push({ round, points: best, playerIds: Object.keys(byPlayer).filter((id) => byPlayer[id] === best) })
   }
@@ -1171,6 +1393,7 @@ export function privateView(s: State, playerId: string): PrivateView {
     upcoming: mine ? s.bowl.map(card) : [],
     actions: mine ? (s.turn!.actions ?? 0) : 0,
     myVote: s.phase === "voting" ? (s.voting?.votes[playerId] ?? null) : null,
+    stealCard: s.phase === "steal" && s.turn?.playerId === playerId && s.turn.steal ? text(s.turn.steal.cardId) : null,
     ...tiebreakPrivate(s, playerId),
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { votePicksFor, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
+import { votableFor, votePicksFor, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar } from "../ui/avatars"
@@ -73,7 +73,12 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
 }) {
   const L = useT()
   const v = pub.voting!
-  const need = votePicksFor({ cards: v.papelitos.map((p) => ({ ...p })) }, meId)
+  const input = { cards: v.papelitos.map((p) => ({ ...p })), players: pub.players }
+  const need = votePicksFor(input, meId)
+  const allowed = new Set(votableFor(input, meId).map((c) => c.id))
+  const myTeam = pub.players.find((p) => p.id === meId)?.team ?? null
+  // Only the other team's papelitos are shown.
+  const list = v.papelitos.filter((w) => allowed.has(w.id))
   const [picks, setPicks] = useState<string[]>([])
   const sent = priv?.myVote ?? null
   const toggle = (id: string) =>
@@ -100,16 +105,15 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
       <div className="vote-phone-top">
         <div>
           <h2 className="vote-phone-title">{L.votePhoneTitle}</h2>
-          <p className="muted">{L.votePhoneHint}</p>
+          <p className="muted">{myTeam !== null ? L.votePhoneHintTeam(myTeam === 0 ? 1 : 0) : L.votePhoneHint}</p>
         </div>
         <Timer ms={time.msLeft} total={time.total} />
       </div>
       <div className="vote-list">
-        {v.papelitos.map((w) => {
+        {list.map((w) => {
           const i = picks.indexOf(w.id)
-          const mine = w.authorId === meId
           return (
-            <button key={w.id} className={`vote-chip ${i >= 0 ? "on" : ""} ${mine ? "mine" : ""}`} disabled={mine} onClick={() => toggle(w.id)}>
+            <button key={w.id} className={`vote-chip ${i >= 0 ? "on" : ""}`} onClick={() => toggle(w.id)}>
               {i >= 0 && <span className="vote-badge">{MEDALS[i]}</span>}
               {w.text}
             </button>

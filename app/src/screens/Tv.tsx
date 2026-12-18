@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useAppSettings } from "../net/settings"
 import { backToSetup } from "./Home"
 import { QRCodeSVG } from "qrcode.react"
-import { LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
+import { categoryLabel, extrasOf, LIMITS, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
@@ -23,6 +23,7 @@ import {
   useSend,
   useTeams,
   useTimeLeft,
+  useStealLeft,
   useTimeUpReporter,
 } from "../ui/common"
 
@@ -40,27 +41,28 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
   useTiebreakTimeUp(conn, tbTime, true)
   const voteTime = useVoteTime(pub, conn)
   useVoteTimeUp(conn, voteTime, true)
+  const stealLeft = useStealLeft(pub, conn)
 
   if (!pub) return <div className="tv center"><Bowl mood="sleepy" /><p>{dict(fallbackLang).connecting}</p></div>
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} tbTime={tbTime} voteTime={voteTime} ranking={conn.ranking} />
+      <TvBody pub={pub} send={send} busy={busy} msLeft={msLeft} joinUrl={joinUrl} error={error} tbTime={tbTime} voteTime={voteTime} ranking={conn.ranking} stealLeft={stealLeft} />
     </LangContext.Provider>
   )
 }
 
 type Send = ReturnType<typeof useSend>["send"]
 
-function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ranking }: {
+function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ranking, stealLeft }: {
   pub: PublicView; send: Send; busy: boolean; msLeft: number; joinUrl: string; error: string | null
   tbTime: ReturnType<typeof useTiebreakTime>; voteTime: ReturnType<typeof useVoteTime>
-  ranking: GameConn["ranking"]
+  ranking: GameConn["ranking"]; stealLeft: number
 }) {
   const L = useT()
   const ROUNDS = useRounds()
   const round = ROUNDS[pub.rounds[pub.roundIndex]]
-  const inGame = ["turnReady", "turnActive", "review"].includes(pub.phase)
+  const inGame = ["turnReady", "turnActive", "steal", "review"].includes(pub.phase)
   // A round is starting: first the scoreboard of the round that just ended (from round 2 on),
   // then the intro of the new round, which stays until the player taps Start.
   const startKey = pub.phase === "turnReady" && pub.turnsThisRound === 0 ? `${pub.game}-${pub.roundIndex}` : null
@@ -89,7 +91,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
             Round {pub.roundIndex + 1}/{pub.rounds.length} · {round.name}
           </div>
         )}
-        <HowToPlayButton />
+        <HowToPlayButton settings={pub.settings} />
         {(pub.phase === "ended" || pub.phase === "tiebreak") && <Scoreboard pub={pub} compact />}
       </header>
       <main className="tv-main">
@@ -100,12 +102,14 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
         {showIntro && <RoundIntro key={startKey} pub={pub} send={send} />}
         {pub.phase === "turnReady" && !startKey && <TurnReady pub={pub} send={send} />}
         {pub.phase === "turnActive" && <TurnActive pub={pub} msLeft={msLeft} />}
+        {pub.phase === "steal" && <StealTv pub={pub} send={send} msLeft={stealLeft} />}
         {pub.phase === "review" && <Review pub={pub} send={send} />}
         {pub.phase === "voting" && pub.voting && <TvVoting pub={pub} send={send} time={voteTime} />}
         {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
         {pub.phase === "ended" && <Ended pub={pub} send={send} ranking={ranking} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
+      <GoldenFlash pub={pub} />
       {showFinal && <FinalScore key={pub.game} pub={pub} winner={winner!} onDone={() => setFinalSeen(pub.game)} />}
       <Toast text={error} />
     </div>
@@ -147,7 +151,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
   }, [confirmBack])
   const back = () => {
     if (pub.players.length > 0 && !confirmBack) return setConfirmBack(true)
-    backToSetup({ cardsPerPlayer: s.cardsPerPlayer, secondsPerTurn: s.secondsPerTurn, mode: s.mode, letter: s.mode === "letter" ? s.letter ?? null : null })
+    backToSetup({ cardsPerPlayer: s.cardsPerPlayer, secondsPerTurn: s.secondsPerTurn, mode: s.mode, letter: s.mode === "letter" ? s.letter ?? null : null, extras: extrasOf(pub) })
   }
   return (
     <div className="lobby">
@@ -178,7 +182,9 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
         <h1 className="title">Papelitos</h1>
         {pub.players.length === 0 ? <p className="big-hint">{L.waitingPeople}</p> : <PlayerCloud pub={pub} />}
         <LangPicker value={s.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
+        <ModeTags pub={pub} />
         {s.mode === "letter" && s.letter && <LetterBanner letter={s.letter} onReroll={() => send({ type: "updateSettings", settings: { letter: "?" } })} busy={busy} />}
+        {s.mode === "category" && <CategoryIdeasTv pub={pub} />}
         <button className="btn clay primary huge" disabled={busy || !enough} onClick={() => send({ type: "startWriting" })}>
           {enough ? L.start : L.missingPlayers(LIMITS.minPlayers - pub.players.length)}
         </button>
@@ -211,6 +217,10 @@ function Writing({ pub, send, busy }: { pub: PublicView; send: Send; busy: boole
       <Bowl size={200} mood={done ? "wow" : "happy"} />
       <h1 className="title">{L.writeYours}</h1>
       {pub.settings.mode === "letter" && pub.settings.letter && <LetterBanner letter={pub.settings.letter} />}
+      {pub.settings.mode === "category" && pub.category && (
+        <CategoryBanner name={categoryLabel(pub.category, pub.settings.lang)} busy={busy}
+          onReroll={pub.submitted.length === 0 ? () => send({ type: "redrawCategory" }) : undefined} />
+      )}
       <p className="big-hint">{L.perPersonReady(pub.settings.cardsPerPlayer, pub.submitted.length, pub.players.length)}</p>
       <PlayerCloud pub={pub} dim={(id) => !pub.submitted.includes(id)} />
       <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
@@ -387,6 +397,7 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
 
 function Review({ pub, send }: { pub: PublicView; send: Send }) {
   const L = useT()
+  const TEAMS = useTeams()
   const t = pub.turn!
   const words = t.review ?? []
   return (
@@ -397,9 +408,14 @@ function Review({ pub, send }: { pub: PublicView; send: Send }) {
       <div className="words" style={{ fontSize: crowdScale(words.length, [[60, 0.6], [40, 0.72], [24, 0.86]]) }}>
         {words.length === 0 && <p className="muted">{L.noHits}</p>}
         {words.map((w) => (
-          <span key={w.id} className={`word clay ${w.ok ? "" : "off"}`}>{w.text}</span>
+          <span key={w.id} className={`word clay ${w.ok ? "" : "off"} ${w.golden ? "golden" : ""}`}>{w.text}</span>
         ))}
       </div>
+      {t.steal?.stolen && (
+        <div className="steal-result clay" style={{ background: TEAMS[t.team === 0 ? 1 : 0].color, color: TEAMS[t.team === 0 ? 1 : 0].dark }}>
+          {L.stolenTv(TEAMS[t.team === 0 ? 1 : 0].name)} <span className={`word clay ${t.steal.golden ? "golden" : ""}`}>{t.steal.text}</span>
+        </div>
+      )}
       <button className="btn small" onClick={() => send({ type: "confirmReview" })}>{L.hostConfirm}</button>
     </div>
   )
@@ -552,7 +568,7 @@ function Podium({ pub }: { pub: PublicView }) {
               })}
               <div className="podium-step" style={{ height: heights[pl], background: pl === 1 ? "#ffd23f" : pl === 2 ? "#dfe3ea" : "#e8a86b" }}>
                 <div className="podium-medal">{medal[pl]}</div>
-                <div className="podium-pts">{L.votePts(these[0].votes)}</div>
+                <div className="podium-pts">{L.votePts(these[0].score ?? these[0].votes)}</div>
               </div>
             </div>
           )
@@ -570,6 +586,103 @@ export function LetterBanner({ letter, onReroll, busy }: { letter: string; onRer
       <span className="letter-big">{letter}</span>
       <span className="letter-text">{L.letterRule(letter)}</span>
       {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{L.newLetter}</button>}
+    </div>
+  )
+}
+
+/** Lobby: the game's mode and extras as small tags ("🔤 Letra R · 🕵️ Roubo · ✨ Dourado"). */
+export function ModeTags({ pub }: { pub: PublicView }) {
+  const L = useT()
+  const s = pub.settings
+  const x = extrasOf(pub)
+  const tags = [
+    s.mode === "letter" ? L.tagLetter(s.letter) : s.mode === "category" ? L.tagCategory : null,
+    x.steal ? L.tagSteal : null,
+    x.golden ? L.tagGolden : null,
+  ].filter(Boolean) as string[]
+  if (!tags.length) return null
+  return (
+    <div className="mode-tags">
+      {tags.map((t) => <span key={t} className="mode-tag clay">{t}</span>)}
+    </div>
+  )
+}
+
+/** Category mode, TV lobby: the ideas sent from the phones. */
+function CategoryIdeasTv({ pub }: { pub: PublicView }) {
+  const L = useT()
+  const ideas = pub.categoryIdeas
+  return (
+    <div className="cat-ideas clay">
+      <b>{L.catIdeasTvTitle}</b>
+      {ideas.length === 0 ? (
+        <span className="muted">{L.catIdeasTvNone}</span>
+      ) : (
+        <>
+          <div className="cat-idea-list">
+            {ideas.map((c) => <span key={c.playerId} className="cat-idea">{categoryLabel(c, pub.settings.lang)}</span>)}
+          </div>
+          <span className="muted">{L.catIdeasTvHint}</span>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Category mode: the drawn category, big (writing screen on the TV and the phone). */
+export function CategoryBanner({ name, onReroll, busy }: { name: string; onReroll?: () => void; busy?: boolean }) {
+  const L = useT()
+  return (
+    <div className="letter-banner cat-banner clay">
+      <span className="cat-icon">🏷️</span>
+      <span className="letter-text">{L.categoryRule} <b className="cat-name">{name}</b></span>
+      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{L.newCategory}</button>}
+    </div>
+  )
+}
+
+/** Roubo: time ran out with a papelito open; the other team has 5 seconds to guess it. */
+function StealTv({ pub, send, msLeft }: { pub: PublicView; send: Send; msLeft: number }) {
+  const L = useT()
+  const TEAMS = useTeams()
+  const t = pub.turn!
+  const thief = TEAMS[t.team === 0 ? 1 : 0]
+  return (
+    <div className="center stack steal-tv">
+      <div className="steal-title pop-in" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+      <Timer ms={msLeft} total={t.steal?.durationMs ?? 5000} big />
+      <p className="big-hint">{L.stealTv(thief.name)}</p>
+      <p className="muted">{L.stealTvWait(playerName(pub, t.playerId))}</p>
+      <div className="row host-row">
+        <button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button>
+        <button className="btn small" onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button>
+      </div>
+    </div>
+  )
+}
+
+/** Papelito dourado: a full-screen flash when the golden papelito is guessed (once per turn). */
+export function GoldenFlash({ pub, small }: { pub: PublicView; small?: boolean }) {
+  const L = useT()
+  const t = pub.turn
+  const key = t?.goldenGuessed && (pub.phase === "turnActive" || pub.phase === "review") ? `${pub.game}-${pub.roundIndex}-${t.playerId}-${t.startedAt}` : null
+  const [shown, setShown] = useState<string | null>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (!key || shown === key) return
+    setShown(key)
+    setVisible(true)
+    const id = setTimeout(() => setVisible(false), 3200)
+    return () => clearTimeout(id)
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!visible) return null
+  return (
+    <div className={`golden-flash ${small ? "small" : ""}`} aria-live="polite">
+      <div className="golden-card">
+        <div className="golden-paper">✨</div>
+        <div className="golden-title">{L.goldenTitle}</div>
+        <div className="golden-pts">{L.goldenPts}</div>
+      </div>
     </div>
   )
 }
