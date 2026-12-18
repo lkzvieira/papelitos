@@ -12,6 +12,7 @@ import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
 import { FinalScore } from "./FinalScore"
 import { RankList, useRanking } from "../ui/Ranking"
+import { FoldedPaper } from "../ui/FoldedPaper"
 import {
   playerName,
   Scoreboard,
@@ -682,7 +683,7 @@ export function GoldenFlash({ pub, small, sound }: { pub: PublicView; small?: bo
   return (
     <div className={`golden-flash ${small ? "small" : ""}`} aria-live="polite">
       <div className="golden-card">
-        <div className="golden-paper">{t?.goldenText && !small ? <span className="golden-word">{t.goldenText}</span> : "✨"}</div>
+        {t?.goldenText ? <FoldedPaper text={t.goldenText} golden seconds={0.9} /> : <div className="golden-paper">✨</div>}
         <div className="golden-title">{L.goldenTitle}</div>
         <div className="golden-pts">{L.goldenPts}</div>
       </div>
