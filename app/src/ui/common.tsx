@@ -141,6 +141,47 @@ export function ding(times = 3) {
   }
 }
 
+/**
+ * Papelito dourado: a short "you found treasure" sound (about 1.6 s), made with Web Audio:
+ * a coin ding (two quick notes), a sparkly run up the scale and a warm chord underneath.
+ */
+export function goldenChime() {
+  try {
+    audio ??= new AudioContext()
+    const a = audio
+    const t0 = a.currentTime + 0.02
+    const master = a.createGain()
+    master.gain.value = 1.1
+    master.connect(a.destination)
+    const note = (freq: number, at: number, dur: number, type: OscillatorType, peak: number, detune = 0) => {
+      const o = a.createOscillator()
+      const g = a.createGain()
+      o.type = type
+      o.frequency.value = freq
+      o.detune.value = detune
+      g.gain.setValueAtTime(0.0001, at)
+      g.gain.exponentialRampToValueAtTime(peak, at + 0.012)
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
+      o.connect(g).connect(master)
+      o.start(at)
+      o.stop(at + dur + 0.05)
+    }
+    // Coin: B5 → E6.
+    note(988, t0, 0.09, "square", 0.12)
+    note(1319, t0 + 0.08, 0.45, "square", 0.12)
+    // Sparkles up the scale, each with a slightly detuned twin for shimmer.
+    ;[1047, 1319, 1568, 2093, 2637, 3136].forEach((f, i) => {
+      const at = t0 + 0.22 + i * 0.065
+      note(f, at, 0.5, "sine", 0.16)
+      note(f, at + 0.01, 0.5, "sine", 0.07, 9)
+    })
+    // Warm C major chord under it.
+    ;[523, 659, 784].forEach((f) => note(f, t0 + 0.2, 1.4, "triangle", 0.09))
+  } catch {
+    /* audio not available */
+  }
+}
+
 /** Roubo: milliseconds left for the other team to steal, synced with the server clock (4 updates a second). */
 export function useStealLeft(pub: PublicView | null, conn: GameConn | null) {
   const [, force] = useState(0)

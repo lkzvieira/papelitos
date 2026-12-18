@@ -23,6 +23,7 @@ import {
   useSend,
   useTeams,
   useTimeLeft,
+  goldenChime,
   useStealLeft,
   useTimeUpReporter,
 } from "../ui/common"
@@ -109,7 +110,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
         {pub.phase === "ended" && <Ended pub={pub} send={send} ranking={ranking} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
-      <GoldenFlash pub={pub} />
+      <GoldenFlash pub={pub} sound />
       {showFinal && <FinalScore key={pub.game} pub={pub} winner={winner!} onDone={() => setFinalSeen(pub.game)} />}
       <Toast text={error} />
     </div>
@@ -662,7 +663,7 @@ function StealTv({ pub, send, msLeft }: { pub: PublicView; send: Send; msLeft: n
 }
 
 /** Papelito dourado: a full-screen flash when the golden papelito is guessed (once per turn). */
-export function GoldenFlash({ pub, small }: { pub: PublicView; small?: boolean }) {
+export function GoldenFlash({ pub, small, sound }: { pub: PublicView; small?: boolean; sound?: boolean }) {
   const L = useT()
   const t = pub.turn
   const key = t?.goldenGuessed && (pub.phase === "turnActive" || pub.phase === "review") ? `${pub.game}-${pub.roundIndex}-${t.playerId}-${t.startedAt}` : null
@@ -672,14 +673,16 @@ export function GoldenFlash({ pub, small }: { pub: PublicView; small?: boolean }
     if (!key || shown === key) return
     setShown(key)
     setVisible(true)
-    const id = setTimeout(() => setVisible(false), 3200)
+    if (sound) goldenChime()
+    if (small) navigator.vibrate?.([60, 40, 60, 40, 160])
+    const id = setTimeout(() => setVisible(false), 4200)
     return () => clearTimeout(id)
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!visible) return null
   return (
     <div className={`golden-flash ${small ? "small" : ""}`} aria-live="polite">
       <div className="golden-card">
-        <div className="golden-paper">✨</div>
+        <div className="golden-paper">{t?.goldenText && !small ? <span className="golden-word">{t.goldenText}</span> : "✨"}</div>
         <div className="golden-title">{L.goldenTitle}</div>
         <div className="golden-pts">{L.goldenPts}</div>
       </div>

@@ -1209,6 +1209,8 @@ export interface PublicView {
     review: { id: string; text: string; ok: boolean; golden: boolean }[] | null
     /** Papelito dourado: true once this turn's player got the golden papelito (and it still counts). */
     goldenGuessed: boolean
+    /** Papelito dourado: its text, once it's been guessed (shown on the TV). */
+    goldenText: string | null
     /** Roubo: the other team's chance at the open papelito. The text shows once it's decided. */
     steal: null | { endsAt: number; durationMs: number; stolen: boolean | null; cardId: string | null; text: string | null; golden: boolean }
   }
@@ -1275,6 +1277,7 @@ export interface PrivateView {
 export function publicView(s: State): PublicView {
   const text = (id: string) => s.cards.find((c) => c.id === id)?.text ?? ""
   const isGolden = (id: string) => extrasOf(s).golden && s.golden === id
+  const goldenHit = !!s.turn && !!s.golden && isGolden(s.golden) && s.turn.guessed.includes(s.golden) && (s.phase !== "review" || !!s.turn.review[s.golden])
   const t = s.turn
   return {
     code: s.code,
@@ -1307,7 +1310,8 @@ export function publicView(s: State): PublicView {
         s.phase === "review"
           ? t.guessed.map((id) => ({ id, text: text(id), ok: !!t.review[id], golden: isGolden(id) }))
           : null,
-      goldenGuessed: !!s.golden && isGolden(s.golden) && t.guessed.includes(s.golden) && (s.phase !== "review" || !!t.review[s.golden]),
+      goldenGuessed: goldenHit,
+      goldenText: goldenHit ? text(s.golden!) : null,
       steal: t.steal
         ? {
             endsAt: t.steal.endsAt,

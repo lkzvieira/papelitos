@@ -927,9 +927,9 @@ a.btn { text-decoration: none; text-align: center; }
 /* Papelito dourado */
 .word.golden, .review-item.golden { background: linear-gradient(135deg, #ffe680, #ffc928 55%, #ffe9a3); }
 .golden-tag { margin-left: 8px; font-size: .75em; font-weight: 700; background: var(--ink); color: #ffd23f; border-radius: 999px; padding: 1px 8px; }
-.golden-flash { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 210, 63, .55), rgba(43, 29, 58, .55) 70%); animation: goldenFade 3.2s ease forwards; }
-.golden-card { display: flex; flex-direction: column; align-items: center; gap: .2em; animation: goldenPop 3.2s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.golden-flash { position: fixed; inset: 0; z-index: 60; overflow: hidden; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 210, 63, .55), rgba(43, 29, 58, .55) 70%); animation: goldenFade 4.2s ease forwards; }
+.golden-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: .2em; animation: goldenPop 4.2s cubic-bezier(.2, 1.4, .4, 1) forwards; }
 .golden-paper { font-size: 5em; width: 1.8em; height: 1.4em; display: grid; place-items: center; border: 5px solid var(--ink); border-radius: 18px;
   background: linear-gradient(135deg, #fff3b0, #ffc928 50%, #fff3b0); box-shadow: 0 8px 0 var(--ink); transform: rotate(-4deg); }
 .golden-title { font-size: 3.4em; font-weight: 800; color: #ffd23f; text-shadow: 0 4px 0 var(--ink), 0 0 24px rgba(255, 210, 63, .8); text-align: center; }
@@ -937,6 +937,11 @@ a.btn { text-decoration: none; text-align: center; }
 .golden-flash.small .golden-paper { font-size: 3em; }
 .golden-flash.small .golden-title { font-size: 30px; }
 .golden-flash.small .golden-pts { font-size: 22px; }
+.golden-word { font-family: "Permanent Marker", cursive; font-size: .38em; color: var(--ink); padding: 0 .5em; text-align: center; line-height: 1.1; }
+.golden-flash:not(.small) .golden-paper { width: auto; min-width: 1.8em; max-width: 80vw; }
+.golden-flash::before { content: ""; position: absolute; width: 140vmax; height: 140vmax; left: 50%; top: 50%; margin: -70vmax 0 0 -70vmax;
+  background: repeating-conic-gradient(rgba(255, 230, 128, .2) 0 10deg, transparent 10deg 20deg); animation: goldenSpin 4.2s linear forwards; }
+@keyframes goldenSpin { from { transform: rotate(0); } to { transform: rotate(60deg); } }
 @keyframes goldenFade { 0% { opacity: 0; } 8% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes goldenPop { 0% { transform: scale(.3) rotate(-12deg); } 18% { transform: scale(1.08) rotate(3deg); } 28% { transform: scale(1) rotate(0); } 85% { transform: scale(1); } 100% { transform: scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .golden-card { animation: none; } }
@@ -945,3 +950,5 @@ a.btn { text-decoration: none; text-align: center; }
   .home-modes .modes-box { font-size: .78em; gap: 1.3vh !important; }
   .home-modes .modes-box .btn.huge { padding: .45em 1.4em; }
 }
+/* Demo: full-screen overlays (golden flash) stay inside their own screen (TV pane or phone frame). */
+.demo-tv, .demo .device { contain: paint; }

@@ -237,10 +237,11 @@ export async function connectOnline(code: string): Promise<GameConn> {
     offset: () => serverOffset,
     ranking: (o) => fetchRanking(o),
     suggest: async (o) => {
-      // Category mode: the themes come from the built-in list (the server's list has no theme filter).
-      if (o.category) return suggestLocal(o)
+      // Category mode: only the theme's part of the suggestion list (p_category = its name there).
+      const theme = o.category ? PRESET_CATEGORY_LISTS[o.category]?.[o.lang] ?? null : null
       const { data, error } = await client.rpc("suggest_words", {
         p_lang: o.lang, p_letter: o.letter, p_code: code, p_count: o.count, p_exclude: o.exclude,
+        ...(theme ? { p_category: theme } : {}),
       })
       if (error || !Array.isArray(data)) return suggestLocal(o)
       return (data as { text: string }[]).map((r) => r.text)

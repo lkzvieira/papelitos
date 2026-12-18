@@ -500,9 +500,11 @@ describe("extras", () => {
     const gold = g.s.golden!
     expect(gold).toBeTruthy()
     expect(JSON.stringify(publicView(g.s))).not.toContain(gold)
+    expect(publicView(g.s).turn!.goldenText).toBeNull()
     // Play the whole first round in one turn.
     while (g.s.phase === "turnActive") { g.ctx.now += 10; g.act(p, { type: "correct" }) }
     expect(publicView(g.s).turn!.goldenGuessed).toBe(true)
+    expect(publicView(g.s).turn!.goldenText).toBe(g.s.cards.find((c) => c.id === gold)!.text)
     expect(publicView(g.s).turn!.review!.filter((r) => r.golden).map((r) => r.id)).toEqual([gold])
     g.act(p, { type: "confirmReview" })
     expect(g.s.scores[g.s.log[0].team]).toBe(8 - 1 + GOLDEN_POINTS)
