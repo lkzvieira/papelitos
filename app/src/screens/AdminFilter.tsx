@@ -119,8 +119,8 @@ function TermList({ terms, call }: { terms: Term[]; call: Call }) {
                 <span className="knob" />
               </button>
             </div>
-            <details>
-              <summary>Ver palavras</summary>
+            <details open>
+              <summary>Palavras deste grupo</summary>
               <div className="filter-terms">
                 {list.map((t) => (
                   <button key={t.id} className={t.active ? "on" : ""} aria-pressed={t.active}
