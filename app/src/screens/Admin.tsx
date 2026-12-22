@@ -3,6 +3,7 @@ import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
 import { HistoryTab } from "./AdminHistory"
 import { FilterTab } from "./AdminFilter"
+import { CodeStep, TwoStepCard } from "./AdminTwoStep"
 import { adminFeedback, adminFeedbackDelete, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
@@ -15,7 +16,7 @@ import { Flag } from "../i18n"
   through admin_* database functions that check is_admin() on the server.
 */
 
-type Stage = "loading" | "login" | "noAccess" | "admin"
+type Stage = "loading" | "login" | "code" | "noAccess" | "admin"
 
 interface Stats { games: number; words: number; words_pt: number; words_en: number; hidden: number; reported: number; last_game: string | null }
 interface Word { id: number; display: string; norm: string; lang: "pt" | "en"; games_count: number; status: "public" | "hidden" | "reported"; reports: number; last_seen: string; total: number }
@@ -37,6 +38,8 @@ export function Admin() {
       return
     }
     setEmail(user.email ?? null)
+    const { data: level } = await sb.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") return setStage("code")
     const { data: ok } = await sb.rpc("is_admin")
     setStage(ok ? "admin" : "noAccess")
   }, [])
@@ -53,6 +56,7 @@ export function Admin() {
   if (!onlineAvailable) return <AdminShell><p>Supabase não configurado neste build.</p></AdminShell>
   if (stage === "loading") return <AdminShell><p>Carregando…</p></AdminShell>
   if (stage === "login") return <AdminShell><Login onDone={check} /></AdminShell>
+  if (stage === "code") return <AdminShell><CodeStep onDone={check} onCancel={signOut} /></AdminShell>
   if (stage === "noAccess")
     return (
       <AdminShell>
@@ -346,7 +350,7 @@ interface AdminRow { user_id: string; email: string; added_at: string; last_sign
 
 const ADMIN_ERRORS: Record<string, string> = {
   bad_email: "Email inválido.",
-  short_password: "A senha precisa ter pelo menos 8 caracteres.",
+  short_password: "A senha precisa ter pelo menos 12 caracteres.",
   email_taken: "Já existe uma conta com esse email.",
   cant_remove_self: "Você não pode remover a si mesmo.",
   last_admin: "Precisa sobrar pelo menos um admin.",
@@ -578,11 +582,12 @@ function AdminsTab() {
 
   const changePass = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (newPass.length < 8) return setMsg({ ok: false, text: ADMIN_ERRORS.short_password })
+    if (newPass.length < 12) return setMsg({ ok: false, text: ADMIN_ERRORS.short_password })
     const { error } = await supabase().auth.updateUser({ password: newPass })
     if (error) return setMsg({ ok: false, text: error.message })
+    await supabase().auth.signOut({ scope: "others" })
     setNewPass("")
-    setMsg({ ok: true, text: "Sua senha foi trocada." })
+    setMsg({ ok: true, text: "Sua senha foi trocada. Os outros aparelhos vão precisar entrar de novo." })
   }
 
   return (
@@ -622,13 +627,15 @@ function AdminsTab() {
             <h2>Novo admin</h2>
             <p className="admin-sub">A conta é criada já confirmada, com a senha que você definir. Só admins conseguem criar contas.</p>
             <input className="input clay" type="email" required placeholder="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className="input clay" type="text" required minLength={8} placeholder="senha provisória (mín. 8)" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
+            <input className="input clay" type="text" required minLength={12} placeholder="senha provisória (mín. 12)" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
             <button className="btn clay primary" disabled={busy}>Criar admin</button>
           </form>
 
+          <TwoStepCard />
+
           <form className="admin-card clay" onSubmit={changePass}>
             <h2>Minha senha</h2>
-            <input className="input clay" type="password" placeholder="nova senha (mín. 8)" autoComplete="new-password" value={newPass} onChange={(e) => setNewPass(e.target.value)} />
+            <input className="input clay" type="password" placeholder="nova senha (mín. 12)" autoComplete="new-password" value={newPass} onChange={(e) => setNewPass(e.target.value)} />
             <button className="btn clay" disabled={!newPass}>Trocar senha</button>
           </form>
         </div>

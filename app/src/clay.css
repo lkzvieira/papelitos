@@ -151,3 +151,6 @@
 .filter-terms button { font: inherit; font-size: 15px; padding: 3px 11px; border: 2px solid var(--ink); border-radius: 999px; background: #e4e0ea; color: var(--ink); opacity: .7; text-decoration: line-through; cursor: pointer; }
 .filter-terms button.on { background: #fff; opacity: 1; text-decoration: none; }
 .toast { width: max-content; box-sizing: border-box; pointer-events: none; }
+.code-input { text-align: center; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.code-qr { background: #fff; padding: 12px; border: 3px solid var(--ink); border-radius: 14px; align-self: center; line-height: 0; }
+.code-secret { overflow-wrap: anywhere; font-weight: 700; }

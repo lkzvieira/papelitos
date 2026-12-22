@@ -16,6 +16,15 @@ const json = (body: unknown, status = 200) =>
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** The token was already validated by getUser; this only reads its level. */
+function assuranceLevel(jwt: string): string {
+  try {
+    return JSON.parse(atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).aal ?? "aal1"
+  } catch {
+    return "aal1"
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
   try {
@@ -25,6 +34,9 @@ Deno.serve(async (req) => {
     const me = auth.user.id
     const { data: isAdmin } = await admin.from("admins").select("user_id").eq("user_id", me).maybeSingle()
     if (!isAdmin) return json({ error: "not_admin" }, 403)
+    // Two-step sign-in on: the password alone is not enough (same rule as is_admin() in the database).
+    const twoStep = (auth.user.factors ?? []).some((f) => f.status === "verified")
+    if (twoStep && assuranceLevel(jwt) !== "aal2") return json({ error: "not_admin" }, 403)
 
     const body = await req.json()
 
@@ -32,7 +44,7 @@ Deno.serve(async (req) => {
       const email = String(body.email ?? "").trim().toLowerCase()
       const password = String(body.password ?? "")
       if (!EMAIL.test(email)) return json({ error: "bad_email" }, 400)
-      if (password.length < 8) return json({ error: "short_password" }, 400)
+      if (password.length < 12) return json({ error: "short_password" }, 400)
 
       await admin.from("admin_invites").upsert({ email, created_at: new Date().toISOString() })
       const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
