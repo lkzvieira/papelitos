@@ -2,7 +2,8 @@ import { useEffect, useState } from "react"
 import type { Lang } from "../../supabase/functions/_shared/engine"
 import { errorMessage, guessLang, LangContext, saveLang, useT } from "./i18n"
 import { connectOnline, type GameConn } from "./net/client"
-import { Admin } from "./screens/Admin"
+import { Admin, AdminShell } from "./screens/Admin"
+import { ResetPassword, resetLink } from "./screens/AdminReset"
 import { Demo } from "./screens/Demo"
 import { Home } from "./screens/Home"
 import { PhoneScreen } from "./screens/Phone"
@@ -99,8 +100,10 @@ export default function App() {
     saveLang(l)
   }
   const m = hash.match(/^#\/(tv|play)\/([A-Za-z]{4})/)
+  const [resetting, setResetting] = useState(resetLink !== null)
   let page: React.ReactNode
-  if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
+  if (resetting) page = <AdminShell><ResetPassword onDone={() => { setResetting(false); location.hash = "#/admin" }} /></AdminShell>
+  else if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
   else if (hash.startsWith("#/demo")) page = <Gate on={(s) => s.demoEnabled}><Demo lang={lang} /></Gate>
   else if (hash.startsWith("#/admin")) page = <Admin />
   else if (hash.startsWith("#/feedback")) page = <FeedbackPage lang={lang} />

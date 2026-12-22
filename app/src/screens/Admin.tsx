@@ -3,6 +3,7 @@ import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
 import { HistoryTab } from "./AdminHistory"
 import { FilterTab } from "./AdminFilter"
+import { ForgotPassword } from "./AdminReset"
 import { CodeStep, TwoStepCard } from "./AdminTwoStep"
 import { adminFeedback, adminFeedbackDelete, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
@@ -70,7 +71,7 @@ export function Admin() {
   return <Dashboard email={email} onSignOut={signOut} />
 }
 
-function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="admin">
       <header className="admin-top">
@@ -87,6 +88,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 function Login({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("")
   const [pass, setPass] = useState("")
+  const [forgot, setForgot] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -101,16 +103,21 @@ function Login({ onDone }: { onDone: () => void }) {
     if (cur.session?.user?.is_anonymous) await sb.auth.signOut()
     const { error } = await sb.auth.signInWithPassword({ email, password: pass })
     setBusy(false)
-    if (error) return setMsg(error.message.toLowerCase().includes("confirm") ? "Confirme o email antes de entrar." : "Email ou senha errados.")
+    if (error) return setMsg(error.message.toLowerCase().includes("confirm") ? "Confirme o email antes de entrar."
+      : error.code === "invalid_credentials" ? "Email ou senha errados."
+      : error.status === 429 ? "Muitas tentativas. Espere alguns minutos."
+      : "Não deu pra entrar agora. Confira a internet e tente de novo.")
     onDone()
   }
 
+  if (forgot) return <ForgotPassword email={email} onBack={() => setForgot(false)} />
   return (
     <form className="admin-card clay stack" onSubmit={submit}>
       <h2>Entrar</h2>
       <input className="input clay" type="email" required placeholder="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <input className="input clay" type="password" required placeholder="senha" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} />
       <button className="btn clay primary" disabled={busy}>Entrar</button>
+      <button type="button" className="btn small" onClick={() => setForgot(true)}>Esqueci a senha</button>
       {msg && <p className="admin-msg">{msg}</p>}
     </form>
   )
