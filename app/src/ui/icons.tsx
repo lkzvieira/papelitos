@@ -35,6 +35,21 @@ const ART: Record<string, ReactNode> = {
   "🙌": <><path d="M14 52 V30 L6 17 Q4 11 9 10 Q13 10 14 14 L18 23 L17 8 Q18 3 22 4 Q25 5 25 9 L27 30 V52Z" fill="#f2c29a" {...o} /><path d="M46 52 V30 L54 17 Q56 11 51 10 Q47 10 46 14 L42 23 L43 8 Q42 3 38 4 Q35 5 35 9 L33 30 V52Z" fill="#f2c29a" {...o} /></>,
   "✍": <><path d="M6 44 H40 V55 H6Z" fill={PAPER} {...o} /><path d="M17 44 L22 31 L45 6 L54 14 L31 39Z" fill={GOLD} {...o} /><path d="M12 50 H28" stroke={INK} strokeWidth="3" strokeLinecap="round" opacity=".55" /></>,
   "✅": <><circle cx="30" cy="30" r="25" fill={GREEN} {...o} /><path d="M18 31 L27 40 L43 21" stroke="#fff" strokeWidth="7" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>,
+  "⭐": <path d="M30 4 L38 21 L56 23 L42.5 36 L46 54 L30 45 L14 54 L17.5 36 L4 23 L22 21Z" fill={GOLD} {...o} />,
+  "📚": <><path d="M6 40 H50 V54 H6Z" fill={BLUE} {...o} /><path d="M11 24 H55 V40 H11Z" fill={RED} {...o} /><path d="M7 9 H46 V24 H7Z" fill={GREEN} {...o} /><path d="M15 9 V24 M20 24 V40 M41 40 V54" {...l} strokeWidth="3" /></>,
+  "🎫": <><path d="M5 15 H55 V25 Q49 30 55 35 V45 H5 V35 Q11 30 5 25Z" fill={GOLD} {...o} /><path d="M39 19 V41" {...l} strokeWidth="3" strokeDasharray="1 6" /><path d="M15 25 H30 M15 34 H26" {...l} strokeWidth="3.4" /></>,
+  "🔑": <><path d="M27 27 L51 51 L55 44 M43 43 L49 36" {...l} strokeWidth="11" /><path d="M27 27 L51 51 L55 44 M43 43 L49 36" stroke={GOLD} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /><circle cx="20" cy="20" r="14" fill={GOLD} {...o} /><circle cx="17" cy="17" r="5" fill={PAPER} stroke={INK} strokeWidth="3" /></>,
+  "📦": <><path d="M6 20 H54 V54 H6Z" fill="#d9a066" {...o} /><path d="M12 6 H48 L54 20 H6Z" fill="#e8b984" {...o} /><path d="M25 6 H35 V33 H25Z" fill={PAPER} stroke={INK} strokeWidth="3" strokeLinejoin="round" /></>,
+  "🔄": <><path d="M12 27 Q15 11 31 11 Q41 11 46 19 M48 33 Q45 49 29 49 Q19 49 14 41" {...l} strokeWidth="13" /><path d="M54 8 L52 27 L35 20Z M6 52 L8 33 L25 40Z" fill={BLUE} {...o} /><path d="M12 27 Q15 11 31 11 Q41 11 46 19 M48 33 Q45 49 29 49 Q19 49 14 41" stroke={BLUE} strokeWidth="6" fill="none" strokeLinecap="round" /></>,
+  "🗑": <><path d="M11 18 H49 L45 55 H15Z" fill="#c9cedb" {...o} /><path d="M6 10 H54 V19 H6Z M23 10 V4 H37 V10" fill="#c9cedb" {...o} /><path d="M23 27 L24 46 M30 27 V46 M37 27 L36 46" {...l} strokeWidth="3.4" /></>,
+  "💤": <><path d="M6 26 H28 L8 52 H30" {...l} strokeWidth="12" /><path d="M35 6 H52 L36 25 H53" {...l} strokeWidth="11" /><path d="M6 26 H28 L8 52 H30" stroke="#8fc9ff" strokeWidth="5.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M35 6 H52 L36 25 H53" stroke="#8fc9ff" strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>,
+  "⏳": <><path d="M14 10 H46 Q46 23 34 30 Q46 37 46 50 H14 Q14 37 26 30 Q14 23 14 10Z" fill={PAPER} {...o} /><path d="M21 18 H39 Q37 24 30 28 Q23 24 21 18Z M19 49 Q22 40 30 38 Q38 40 41 49Z" fill={GOLD} /><path d="M9 5 H51 V12 H9Z M9 48 H51 V55 H9Z" fill="#c98a4b" {...o} /></>,
+  "🤝": <><path d="M8 17 H52 V28 H8Z" fill={RED} {...o} /><path d="M8 34 H52 V45 H8Z" fill={GREEN} {...o} /></>,
+  "💬": <><path d="M6 8 H54 V42 H30 L17 54 V42 H6Z" fill={BLUE} {...o} /><circle cx="19" cy="25" r="3.5" fill="#fff" /><circle cx="30" cy="25" r="3.5" fill="#fff" /><circle cx="41" cy="25" r="3.5" fill="#fff" /></>,
+  "▶": <path d="M14 6 L52 30 L14 54Z" fill={GREEN} {...o} />,
+  "⚠": <><path d="M30 5 L56 53 H4Z" fill={GOLD} {...o} /><path d="M30 22 V36" {...l} strokeWidth="6" /><circle cx="30" cy="45" r="3.4" fill={INK} /></>,
+  "⏱": <><path d="M24 4 H36 V13 H24Z" fill={RED} {...o} /><circle cx="30" cy="34" r="21" fill={PAPER} {...o} /><path d="M30 34 L38 24" {...l} strokeWidth="5" /></>,
+  "🤐": <><circle cx="30" cy="30" r="25" fill={GOLD} {...o} /><circle cx="21" cy="24" r="3.6" fill={INK} /><circle cx="39" cy="24" r="3.6" fill={INK} /><path d="M17 40 H43 M21 36 V44 M27 36 V44 M33 36 V44 M39 36 V44" {...l} strokeWidth="3" /></>,
 }
 
 export function Icon({ e }: { e: string }) {

@@ -141,3 +141,4 @@
 .end-faces { display: flex; gap: .25em; justify-content: flex-end; } .end-head > :last-child.end-faces { justify-content: flex-start; } .end-head > .title:only-child { grid-column: 2; }
 .tv .end-faces .avatar { width: 3.3em; height: 3.3em; }
 .tv .end-faces.many { flex-wrap: wrap; align-content: center; } .tv .end-faces.many .avatar { width: 2.3em; height: 2.3em; }
+.admin .flag { display: inline-block; vertical-align: -.12em; }

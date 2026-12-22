@@ -57,9 +57,9 @@ export function FeedbackPage({ lang }: { lang: Lang }) {
           <span>{L.fbKind}</span>
           <select className="input" value={kind} onChange={(e) => setKind(e.target.value as FeedbackKind)} required>
             <option value="" disabled>{L.fbPick}</option>
-            <option value="bug">🐞 {L.fbBug}</option>
-            <option value="suggestion">💡 {L.fbSuggestion}</option>
-            <option value="feedback">💬 {L.fbFeedback}</option>
+            <option value="bug">{L.fbBug}</option>
+            <option value="suggestion">{L.fbSuggestion}</option>
+            <option value="feedback">{L.fbFeedback}</option>
           </select>
         </label>
         {kind !== "" && <p className="fb-hint">{kind === "bug" ? L.fbHintBug : kind === "suggestion" ? L.fbHintSuggestion : L.fbHintFeedback}</p>}

@@ -56,7 +56,7 @@ function HowToPlay({ onClose: done, settings }: { onClose: () => void; settings?
               <div>
                 <b>{title}</b>
                 <p>{text}</p>
-                {i === 0 && <p className="how-alert">{L.tvSleepAlert}</p>}
+                {i === 0 && <p className="how-alert">{rich(L.tvSleepAlert)}</p>}
               </div>
             </li>
           ))}

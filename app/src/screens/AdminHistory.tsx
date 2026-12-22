@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "../net/client"
 import { Avatar } from "../ui/avatars"
+import { rich } from "../ui/icons"
 
 interface GameRow {
   id: number
@@ -76,16 +77,16 @@ export function HistoryTab() {
   return (
     <main className="admin-main fb-main">
       <section className="admin-card clay">
-        <h2>📜 Histórico de partidas</h2>
+        <h2>{rich("📜 Histórico de partidas")}</h2>
         <p className="muted">
           Toda sala em que entrou pelo menos um jogador, da atividade mais recente para a mais antiga. "Jogar de novo" vira uma partida nova (#2, #3…).
           Uma partida parada há mais de 2 horas sem terminar conta como abandonada.
         </p>
         <div className="fb-tabs">
           {FILTERS.map((f) => (
-            <button key={f.key} className={`chip ${filter === f.key ? "on" : ""}`} onClick={() => setFilter(f.key)}>{f.label}</button>
+            <button key={f.key} className={`chip ${filter === f.key ? "on" : ""}`} onClick={() => setFilter(f.key)}>{rich(f.label)}</button>
           ))}
-          <button className="btn small" onClick={load}>🔄</button>
+          <button className="btn small" onClick={load} aria-label="Atualizar">{rich("🔄")}</button>
         </div>
         {err && <p className="admin-msg">{err}</p>}
         {!rows ? <p className="muted">Carregando…</p> : list.length === 0 ? <p className="muted">Nada por aqui.</p> : (
@@ -94,18 +95,18 @@ export function HistoryTab() {
               <article key={g.id} className={`gh-item ${st.kind}`}>
                 <div className="gh-top">
                   <b className="gh-code">{g.room_code}{g.game_number > 1 && <span> #{g.game_number}</span>}</b>
-                  <span className={`gh-status ${st.kind}`}>{st.label}</span>
+                  <span className={`gh-status ${st.kind}`}>{rich(st.label)}</span>
                   <span className="muted gh-when">
                     {fmt(g.started_at)} · {duration(g.started_at, g.ended_at ?? g.updated_at)} · {g.lang?.toUpperCase()}
                     {g.mode === "letter" && g.letter ? ` · Letra ${g.letter}` : ""}
                   </span>
                 </div>
                 <div className="gh-meta">
-                  <span>👑 Criada por: <b>{g.host_name ?? "—"}</b></span>
+                  <span>{rich("👑")} Criada por: <b>{g.host_name ?? "—"}</b></span>
                   {g.scores && g.phase !== "lobby" && g.phase !== "writing" && (
                     <span className="gh-score">
                       <b style={{ color: TEAM[0].color }}>{TEAM[0].name} {g.scores[0]}</b> × <b style={{ color: TEAM[1].color }}>{g.scores[1]} {TEAM[1].name}</b>
-                      {g.phase === "ended" && <> · {g.winner === null ? "🤝 Empate" : `🏆 ${TEAM[g.winner].name} venceu`}</>}
+                      {g.phase === "ended" && <> · {rich(g.winner === null ? "🤝 Empate" : `🏆 ${TEAM[g.winner].name} venceu`)}</>}
                     </span>
                   )}
                 </div>
@@ -118,7 +119,7 @@ export function HistoryTab() {
                 </div>
                 {g.words.length > 0 && (
                   <details className="gh-words">
-                    <summary>📝 Palavras usadas ({g.words.length})</summary>
+                    <summary>{rich("📝")} Palavras usadas ({g.words.length})</summary>
                     <ul>
                       {[...g.words].sort((a, b) => (a.author ?? "").localeCompare(b.author ?? "")).map((w, i) => (
                         <li key={i}><b>{w.text}</b> <span className="muted">— {w.author ?? "?"}</span></li>

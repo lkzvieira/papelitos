@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
 import { HistoryTab } from "./AdminHistory"
 import { adminFeedback, adminFeedbackDelete, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
+import { rich } from "../ui/icons"
+import { Flag } from "../i18n"
 
 /*
   Admin area (#/admin). Only for the owner: login with email + password, and the
@@ -162,13 +164,13 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <button className="btn small" onClick={onSignOut}>Sair</button>
       </header>
       <nav className="admin-tabs">
-        <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>📚 Palavras</button>
-        <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>📜 Histórico</button>
-        <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>💡 Sugestões</button>
-        <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>🏆 Ranking</button>
-        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>🎫 Bug / feedback</button>
-        <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>🧪 Área de teste</button>
-        <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>🔑 Admins</button>
+        <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>{rich("📚 Palavras")}</button>
+        <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>{rich("📜 Histórico")}</button>
+        <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>{rich("💡 Sugestões")}</button>
+        <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>{rich("🏆 Ranking")}</button>
+        <button className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>{rich("🎫 Bug / feedback")}</button>
+        <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>{rich("🧪 Área de teste")}</button>
+        <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>{rich("🔑 Admins")}</button>
       </nav>
       {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "history" ? <HistoryTab /> : tab === "feedback" ? <FeedbackTab /> : tab === "ideas" ? <IdeasTab /> : (
       <main className="admin-main wide">
@@ -177,8 +179,8 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <section className="admin-stats">
           <Stat label="Partidas" value={stats?.games} />
           <Stat label="Palavras" value={stats?.words} />
-          <Stat label="🇧🇷 Português" value={stats?.words_pt} />
-          <Stat label="🇬🇧 Inglês" value={stats?.words_en} />
+          <Stat label={<><Flag lang="pt" size={18} /> Português</>} value={stats?.words_pt} />
+          <Stat label={<><Flag lang="en" size={18} /> Inglês</>} value={stats?.words_en} />
           <Stat label="Escondidas" value={stats?.hidden} />
           <Stat label="Denunciadas" value={stats?.reported} />
         </section>
@@ -212,7 +214,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
                   {words.map((w) => (
                     <tr key={w.id} className={w.status !== "public" ? "off" : ""}>
                       <td>{w.display}</td>
-                      <td>{w.lang === "pt" ? "🇧🇷" : "🇬🇧"}</td>
+                      <td><Flag lang={w.lang === "pt" ? "pt" : "en"} size={20} /></td>
                       <td>{w.games_count}</td>
                       <td>{STATUS_LABEL[w.status]}{w.reports > 0 ? ` (${w.reports})` : ""}</td>
                       <td>
@@ -238,7 +240,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
               <ul className="admin-games">
                 {games.map((g) => (
                   <li key={g.id}>
-                    <b>{g.room_code}</b>{g.game_number > 1 ? ` #${g.game_number}` : ""} · {g.lang === "pt" ? "🇧🇷" : "🇬🇧"} · {g.players} jogadores · {g.words} palavras
+                    <b>{g.room_code}</b>{g.game_number > 1 ? ` #${g.game_number}` : ""} · <Flag lang={g.lang === "pt" ? "pt" : "en"} size={20} /> · {g.players} jogadores · {g.words} palavras
                     {g.mode === "letter" ? ` · letra ${g.letter}` : ""}
                     <span className="admin-date">{new Date(g.played_at).toLocaleString("pt-BR")}</span>
                   </li>
@@ -318,7 +320,7 @@ function IdeasTab() {
                 <tr key={r.id} className={r.active ? "" : "off"}>
                   <td>{r.text}</td>
                   <td>{r.category}</td>
-                  <td>{r.lang === "pt" ? "🇧🇷" : "🇬🇧"}</td>
+                  <td><Flag lang={r.lang === "pt" ? "pt" : "en"} size={20} /></td>
                   <td><button className="btn small" onClick={() => toggle(r)}>{r.active ? "Desligar" : "Ligar"}</button></td>
                 </tr>
               ))}
@@ -403,18 +405,18 @@ function FeedbackTab() {
   return (
     <main className="admin-main fb-main">
       <section className="admin-card clay">
-        <h2>🎫 Bug / feedback</h2>
-        <p className="muted">O que as pessoas mandaram pelo botão "🐞 Bug / feedback" da tela inicial. Marque "Visto" quando ler; "Resolvido" manda o ticket pro Arquivo.</p>
+        <h2>{rich("🎫 Bug / feedback")}</h2>
+        <p className="muted">O que as pessoas mandaram pelo botão "{rich("🐞")} Bug / feedback" da tela inicial. Marque "Visto" quando ler; "Resolvido" manda o ticket pro Arquivo.</p>
         <div className="fb-tabs">
           {FB_TABS.map((t) => {
             const n = t.key === "archive" ? all.filter((r) => r.status === "done").length : open(t.key).filter((r) => !r.seen).length
             return (
               <button key={t.key} className={`chip ${sub === t.key ? "on" : ""}`} onClick={() => setSub(t.key)}>
-                {t.label}{n > 0 && <span className="fb-count">{n}</span>}
+                {rich(t.label)}{n > 0 && <span className="fb-count">{n}</span>}
               </button>
             )
           })}
-          <button className="btn small" onClick={load}>🔄</button>
+          <button className="btn small" onClick={load} aria-label="Atualizar">{rich("🔄")}</button>
         </div>
         {sub === "feedback" && avg !== null && (
           <p className="fb-avg">Nota média: <b>{"★".repeat(Math.round(avg))}{"☆".repeat(5 - Math.round(avg))} {avg.toFixed(1)}</b> ({rated.length} {rated.length === 1 ? "avaliação" : "avaliações"})</p>
@@ -425,14 +427,14 @@ function FeedbackTab() {
             {list.map((r) => (
               <article key={r.id} className={`fb-item ${r.seen ? "seen" : "unseen"}`}>
                 <div className="fb-item-top">
-                  {sub === "archive" && <span className={`fb-kind ${r.kind}`}>{KIND_LABEL[r.kind]}</span>}
+                  {sub === "archive" && <span className={`fb-kind ${r.kind}`}>{rich(KIND_LABEL[r.kind])}</span>}
                   {r.kind === "feedback"
                     ? <b className="fb-item-stars">{"★".repeat(r.stars ?? 0)}{"☆".repeat(5 - (r.stars ?? 0))}</b>
                     : <b>{r.title}</b>}
                   <label className="fb-check"><input type="checkbox" checked={r.seen} disabled={r.status === "done"} onChange={(e) => update(r, e.target.checked, false)} /> Visto</label>
                   <label className="fb-check"><input type="checkbox" checked={r.status === "done"} onChange={(e) => update(r, r.seen, e.target.checked)} /> Resolvido</label>
                   <button type="button" className={`btn small fb-del ${confirmDel === r.id ? "warn" : ""}`} onClick={() => remove(r)}
-                    aria-label="Apagar ticket">{confirmDel === r.id ? "Toque de novo para apagar" : "🗑️"}</button>
+                    aria-label="Apagar ticket">{confirmDel === r.id ? "Toque de novo para apagar" : rich("🗑️")}</button>
                 </div>
                 <p className="fb-item-body">{r.body}</p>
                 <div className="muted fb-item-meta">
@@ -453,7 +455,7 @@ function RankingTab() {
   return (
     <main className="admin-main fb-main">
       <section className="admin-card clay admin-rank">
-        <h2>🏆 Ranking de palavras</h2>
+        <h2>{rich("🏆 Ranking de palavras")}</h2>
         <p className="muted">
           As palavras públicas mais jogadas, por número de partidas diferentes. É o mesmo ranking que os jogadores veem quando ele está ligado na Área de teste.
           Palavras escondidas ou denunciadas não entram aqui: para ver e moderar todas, use a aba Palavras.
@@ -503,7 +505,7 @@ function TestsTab() {
   return (
     <main className="admin-main">
       <section className="admin-card clay">
-        <h2>🧪 Área de teste</h2>
+        <h2>{rich("🧪 Área de teste")}</h2>
         <p className="muted">O que os jogadores conseguem ver. A mudança vale pra todo mundo assim que a página for aberta de novo.</p>
         {SWITCHES.map((sw) => {
           const on = vals ? vals[sw.field] : null
@@ -511,7 +513,7 @@ function TestsTab() {
             <div className="setting-row" key={sw.key}>
               <div>
                 <div className="setting-name">{sw.name}</div>
-                <div className="muted">{sw.desc}</div>
+                <div className="muted">{rich(sw.desc)}</div>
               </div>
               <span className="setting-state">{on === null ? "…" : on ? "Ativado" : "Desativado"}</span>
               <button
@@ -633,7 +635,7 @@ function AdminsTab() {
   )
 }
 
-function Stat({ label, value }: { label: string; value: number | undefined }) {
+function Stat({ label, value }: { label: ReactNode; value: number | undefined }) {
   return (
     <div className="admin-stat clay">
       <span className="admin-stat-num">{value ?? "–"}</span>

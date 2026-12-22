@@ -286,7 +286,7 @@ function IdeaBox({ suggest, texts, onPick, noneText }: {
           </button>
         ))
       )}
-      <button type="button" className="idea-chip more" disabled={loading} onClick={load} aria-label={L.ideaMore}>🔄</button>
+      <button type="button" className="idea-chip more" disabled={loading} onClick={load} aria-label={L.ideaMore}>{rich("🔄")}</button>
     </div>
   )
 }

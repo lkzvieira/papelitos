@@ -272,7 +272,7 @@ export function PhoneTiebreak({ pub, priv, meId, isHost, send, busy, time }: {
       <h1 className="title small">{myTeam === team ? L.tbGuess : L.tbWatch}</h1>
       {myTeam === team && run.startedAt !== null && amWriter && (
         <p className={`big-hint tb-writer-note ${priv?.tbDontGuess ? "stop" : ""}`}>
-          {priv?.tbDontGuess ? L.tbDontGuess : L.tbCanGuess}
+          {rich(priv?.tbDontGuess ? L.tbDontGuess : L.tbCanGuess)}
         </p>
       )}
       {prevTeam !== null && tb.mimer[prevTeam] === meId && <UndoButton pub={pub} team={prevTeam} send={send} />}
