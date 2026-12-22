@@ -154,3 +154,9 @@
 .code-input { text-align: center; letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .code-qr { background: #fff; padding: 12px; border: 3px solid var(--ink); border-radius: 14px; align-self: center; line-height: 0; }
 .code-secret { overflow-wrap: anywhere; font-weight: 700; }
+/* The player's name gets the titles' full outline, and stays in front of the clock's shadow. */
+.player-big { paint-order: stroke fill; -webkit-text-stroke: .15em var(--ink); text-shadow: 0 .08em 0 var(--ink); }
+.up-next { position: relative; z-index: 1; }
+/* Golden papelito: the words read clearly over whatever screen is behind. */
+.golden-flash:not(.small) { background: radial-gradient(circle, rgba(222, 150, 28, .92), rgba(110, 58, 14, .94) 75%); }
+.golden-title, .golden-pts { paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); text-shadow: 0 .08em 0 var(--ink); }
