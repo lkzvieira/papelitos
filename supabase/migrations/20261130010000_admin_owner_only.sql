@@ -1,6 +1,7 @@
 -- Owner's account is the only admin.
+-- (On a new database, sign up with your email first: the first account that isn't a player becomes the admin.)
 insert into public.admins (user_id, email)
-values ('802500ac-765e-45db-88fc-4473520c3b41', 'lkzvieira@gmail.com')
+select u.id, u.email from auth.users u where u.is_anonymous is not true order by u.created_at limit 1
 on conflict (user_id) do nothing;
 
 -- Only anonymous (player) accounts can be created from now on. Email/password
