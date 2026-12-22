@@ -310,7 +310,7 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
     const done = pub.submitted.length === pub.players.length
     return (
       <div className="stack center">
-        <Bowl size={140} mood="wow" />
+        <Bowl size={140} mood="cheer" />
         <h1 className="title small">{L.inBowlTitle}</h1>
         <p className="muted">{L.ready(pub.submitted.length, pub.players.length)}</p>
         <button className="btn clay" onClick={() => setEditing(true)}>{L.editMine}</button>
@@ -510,7 +510,7 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   if (!revealed) {
     return (
       <div className="stack center">
-        <Bowl size={120} mood="wow" />
+        <Bowl size={120} mood="cheer" />
         <h2 className="title small">{rich(L.lookAtTv)}</h2>
         <button className="btn clay" onClick={() => setRevealed(true)}>{L.seeMyResult}</button>
       </div>
@@ -518,7 +518,7 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   }
   return (
     <div className="stack center">
-      <Bowl size={140} mood="wow" />
+      <Avatar id={me.avatar} size={132} bounce={won} mood={won ? "h" : winner === null ? "n" : "s"} />
       <h1 className="title small">{winner === null ? L.tieShort : won ? L.youWon : L.youLost}</h1>
       <p className="big-hint">{L.yourPoints(pub.playerScores[meId] ?? 0)}</p>
       {myAwards.length > 0 && (

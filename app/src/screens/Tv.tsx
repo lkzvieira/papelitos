@@ -226,7 +226,7 @@ function Writing({ pub, send, busy }: { pub: PublicView; send: Send; busy: boole
   const done = pub.submitted.length === pub.players.length
   return (
     <div className="center stack">
-      <Bowl size={200} mood={done ? "wow" : "happy"} />
+      <Bowl size={200} mood={done ? "cheer" : "happy"} />
       <h1 className="title">{L.writeYours}</h1>
       {pub.settings.mode === "letter" && pub.settings.letter && <LetterBanner letter={pub.settings.letter} />}
       {pub.settings.mode === "category" && pub.category && (
@@ -386,12 +386,20 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
   const TEAMS = useTeams()
   const t = pub.turn!
   const p = pub.players.find((x) => x.id === t.playerId)!
+  // The player cheers for a moment on every hit.
+  const [cheer, setCheer] = useState(false)
+  useEffect(() => {
+    if (!t.guessedCount) return
+    setCheer(true)
+    const id = setTimeout(() => setCheer(false), 1400)
+    return () => clearTimeout(id)
+  }, [t.guessedCount])
   return (
     <div className="turn-tv">
       <div className="turn-left">
       <Timer ms={msLeft} total={t.durationMs} big runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="up-next">
-        <Avatar id={p.avatar} size={96} />
+        <span key={cheer ? t.guessedCount : 0} className={cheer ? "hop" : ""}><Avatar id={p.avatar} size={96} mood={cheer ? "h" : "n"} /></span>
         <div>
           <div className="player-big">{p.name}</div>
           <div className="team-tag" style={{ background: TEAMS[t.team].color, color: TEAMS[t.team].dark }}>
@@ -401,7 +409,7 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
       </div>
       </div>
       <div className="turn-right">
-        <div className="turn-bowl"><div key={t.guessedCount} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={t.guessedCount ? "wow" : "happy"} /></div></div>
+        <div className="turn-bowl"><div key={t.guessedCount} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={cheer ? "cheer" : "happy"} /></div></div>
         <div className="turn-counts">
           <div className="turn-count hit clay"><b>{t.guessedCount}</b> {L.hits(t.guessedCount)}</div>
           <div className="turn-count clay"><b>{pub.bowlCount}</b> {L.inBowl}</div>
@@ -488,15 +496,19 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
 
   return (
     <div className="center stack ended">
-      <h1 className="title">
-        {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
-      </h1>
+      <div className="end-head">
+        {winner !== null && <TeamFaces pub={pub} team={winner} mood="h" />}
+        <h1 className="title">
+          {winner === null ? L.tie : a === b ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)}
+        </h1>
+        {winner !== null && <TeamFaces pub={pub} team={winner === 0 ? 1 : 0} mood="s" />}
+      </div>
       <div className="carousel">
         <button className="car-arrow clay" aria-label={L.prevAward} onClick={() => go(i - 1)}>‹</button>
         <div key={cur.key + i} className="car-slide pop-in">
           {cur.kind === "award" && (
             <div className={`car-award clay ${cur.players.length > 3 ? "crowd" : cur.players.length > 1 ? "duo" : ""}`} style={{ background: cur.bg, color: cur.ink }}>
-              <div className="car-avatars">{cur.players.map((p) => <Avatar key={p.id} id={p.avatar} size={160} bounce />)}</div>
+              <div className="car-avatars">{cur.players.map((p) => <Avatar key={p.id} id={p.avatar} size={160} bounce mood="h" />)}</div>
               <div className="car-text">
                 <div className="car-label">{cur.label}</div>
                 <div className="car-name">{cur.players.length > 2 ? cur.players.slice(0, -1).map((p) => p.name).join(", ") + L.and + cur.players.at(-1)!.name : cur.players.map((p) => p.name).join(L.and)}</div>
@@ -530,6 +542,16 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
         ))}
       </div>
       <button className="btn clay primary" onClick={() => send({ type: "playAgain" })}>{L.playAgain}</button>
+    </div>
+  )
+}
+
+/** End of game: the winners cheer on one side of the title, the others sulk on the other. */
+function TeamFaces({ pub, team, mood }: { pub: PublicView; team: Team; mood: "h" | "s" }) {
+  const people = pub.players.filter((p) => p.team === team)
+  return (
+    <div className={`end-faces ${people.length > 5 ? "many" : ""}`}>
+      {people.map((p) => <Avatar key={p.id} id={p.avatar} bounce={mood === "h"} mood={mood} />)}
     </div>
   )
 }

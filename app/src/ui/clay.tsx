@@ -1,5 +1,7 @@
 import { Children, cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from "react"
 
+import { CHARACTER_DEFS } from "./characters"
+
 // Modelling-clay shading for the SVG art. Every filled, outlined shape gets the same soft light
 // (from the top left) and shadow (bottom right) painted over its colour, so characters, bowl and
 // icons read as one set. It is all vector: sharp on any screen, and nothing to download.
@@ -9,6 +11,7 @@ export const INK = "#2b1d3a"
 export function ClayDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+      <defs dangerouslySetInnerHTML={{ __html: CHARACTER_DEFS }} />
       <defs>
         <radialGradient id="clay-light" cx=".33" cy=".22" r=".95">
           <stop offset="0" stopColor="#fff" stopOpacity=".62" />

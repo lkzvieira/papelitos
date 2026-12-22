@@ -133,3 +133,11 @@
 @keyframes wobbleShadow { 0%, 100% { transform: translateX(-1.6%) scaleX(.97); } 50% { transform: translateX(1.6%) scaleX(1.03); } }
 @keyframes hopShadow { 0%, 100% { transform: none; opacity: 1; } 30% { transform: scaleX(.78); opacity: .6; } 65% { transform: scaleX(1.08); } }
 @media (prefers-reduced-motion: reduce) { .art, .art-shadow { animation: none !important; } }
+
+/* characters (ui/characters.ts) */
+.r { stroke-linejoin: round; stroke-linecap: round; }
+.turn-tv .up-next .hop { display: inline-block; } .turn-tv .up-next .hop .art { animation: hop .45s cubic-bezier(.3,.9,.4,1); } .turn-tv .up-next .hop .art-shadow { animation: hopShadow .45s ease-out; }
+.end-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.2em; width: 100%; padding: 0 1em; box-sizing: border-box; }
+.end-faces { display: flex; gap: .25em; justify-content: flex-end; } .end-head > :last-child.end-faces { justify-content: flex-start; } .end-head > .title:only-child { grid-column: 2; }
+.tv .end-faces .avatar { width: 3.3em; height: 3.3em; }
+.tv .end-faces.many { flex-wrap: wrap; align-content: center; } .tv .end-faces.many .avatar { width: 2.3em; height: 2.3em; }

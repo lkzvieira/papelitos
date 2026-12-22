@@ -141,7 +141,7 @@ export function TvTiebreak({ pub, send, time }: { pub: PublicView; send: Send; t
   if (tb.current === 2) {
     return (
       <div className="center stack">
-        <Bowl size={160} mood="wow" />
+        <Bowl size={160} mood="cheer" />
         <h1 className="title">{L.tbBothPlayed}</h1>
         <RunTimes pub={pub} />
         <button className="btn clay primary huge" onClick={() => send({ type: "tbResult" })}>{L.tbSeeResult}</button>
