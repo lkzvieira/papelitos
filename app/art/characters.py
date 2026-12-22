@@ -37,9 +37,17 @@ b=bri("n"); keep("brigadeiro",bri,b[b.index('<path d="M15 66'):])
 r={m:_r.sub(r'<clipPath.*?</clipPath>','',aba(m)).replace(f"url(#ab{m})","url(#ch-aba)") for m in "nhs"}; i=0
 while r["n"][i]==r["h"][i]==r["s"][i]: i+=1
 i=r["n"].rfind("<",0,i+1); C["abacaxi"]=dict(base=r["n"][:i],**{m:r[m][i:] for m in "nhs"},top="")
-# --- caju: shy
-add("caju",P("M36 74 C26 76 22 92 36 95 C50 98 62 92 58 82 C56 76 50 80 44 79 C40 78 40 73 36 74Z","cast")+gl("M32 88 Q31 82 36 80",3,.45)+P("M22 27 C21 12 41 7 51 11 C64 6 80 14 78 28 C77 44 73 60 69 69 C64 80 36 80 31 69 C26 58 23 42 22 27Z","cajr")+specks(5,13,lambda x,y:26<x<74 and 15<y<72,["#ffd0a8","#c22a3e"],lambda x,y:30<x<70 and 32<y<66 or x<33)+gl("M29 40 Q26 25 36 18"),
- eye(38,45,4.6,5.6,(-2.6,.5))+eye(60,45,4.6,5.6,(-2.6,.5))+l("M32 36 Q37 33 42 36.500 M56 36.500 Q61 33 66 36",3)+l("M43 59 Q46 56 49 59 T55 59",3.2)+EL(30,54,7,4.6,"#ffd0c4",0)+EL(69,54,7,4.6,"#ffd0c4",0)+l("M27 55.500 L29 52.500 M31 55.500 L33 52.500 M66 55.500 L68 52.500 M70 55.500 L72 52.500",1.6,"#c22a3e"),50,44,.86,20)
+# --- padre do balao: a generic, kind little priest (a tribute, not a likeness)
+def ball(x,y,f,r=0,a=10.5,b=12): return f'<g transform="rotate({r} {x} {y})">'+P(f"M{x-2.5} {y+b+3} L{x} {y+b-1} L{x+2.5} {y+b+3}Z",f,2.6)+EL(x,y,a,b,f,3.6)+l(f"M{x-a*.55} {y-1} Q{x-a*.5} {y-b*.55} {x-a*.05} {y-b*.62}",2.6,"#fff",'opacity=".75"')+'</g>'
+strings="".join(l(d,3.6)+l(d,1.4,"#fff8e7") for d in("M19 30 Q17 60 30 84","M81 30 Q83 60 70 84","M35 24 Q34 40 36 60","M65 24 Q66 40 64 60","M50 26 V44"))
+pbase=strings+ball(17,21,"grn",-14)+ball(83,21,"pic",14)+ball(34,13,"redd",-6)+ball(66,13,"gift",6)+ball(50,17,"gold")
+pbase+=P("M22 97 Q21 80 38 78 H62 Q79 80 78 97 Q50 101 22 97Z","#3b3650")+l("M27 92 Q28 86 34 84",3,"#fff",'opacity=".3"')
+pbase+=EL(23.5,62,4.5,5.5,"skin",3.4)+EL(76.5,62,4.5,5.5,"skin",3.4)+EL(50,61,27,23.5,"skin")
+pbase+=P("M23 58 Q20 37 42 35 Q50 32 60 35.500 Q80 38 77 58 Q72 54 70 47 Q58 51 45 46 Q36 45 31 48 Q29 55 23 58Z","cast",3.6)+gl("M31 43 Q35 39 42 38.500",3,.4)
+ptop=P("M39 81 Q50 87 61 81 L60 91 Q50 95 40 91Z","#3b3650",3)+P("M45.500 84 H54.500 V92 H45.500Z","#ffffff",2.4)
+C["padre"]=dict(base=pbase,top=ptop,
+ n=at(50,63,.86,eye(39,56,5,6,(.6,-1.2))+eye(61,56,5,6,(.6,-1.2))+l("M33 46 Q39 42.500 45 46 M55 46 Q61 42.500 67 46",3)+l("M41 67 Q50 76 59 67",3.6)+cheeks(29,71,66)),
+ h=at(50,62,.86,happy(50,57)+cheeks(28,72,65)), s=at(50,62,.86,sad(50,57)))
 # --- chinelo: the stern one
 add("chinelo",P("M50 5 C68 5 77 17 76 34 C75 48 71 56 73 71 C75 88 65 95 50 95 C35 95 25 88 27 71 C29 56 25 48 24 34 C23 17 32 5 50 5Z","chi")+"".join(l(f"M{x} {y} h.1",3,"#1d4fb0",'opacity=".55"') for y in range(14,92,8) for x in range(32+(y//8%2)*4,70,8) if not(48<y<82))+l("M29 45 Q36 24 50 23 Q64 24 71 45",12,INK)+l("M29 45 Q36 24 50 23 Q64 24 71 45",6.6,"#ffd23f")+l("M33 38 Q38 27 47 25",2,"#fff",'opacity=".7"')+EL(50,22,4.4,3.6,"gold",3),
  l("M31 51 L45 56 M69 51 L55 56",4.4)+eye(40,62,4.4,4.8)+eye(60,62,4.4,4.8)+P("M41 75 Q50 71 59 75 L57 81 Q50 78.500 43 81Z","#ffffff",2.6)+l("M47 73.500 V79 M53 73.500 V79",1.4),50,62,.9,20)
@@ -102,12 +110,12 @@ add("bonecoDeNeve",EL(50,57,34,33,"snow")+gl("M23 55 Q24 42 34 35",4.4,1)+P("M20
 # --- presente: can't keep a secret
 add("presente",P("M49 21 Q28 -2 18 8 Q12 21 49 24Z","gold")+P("M51 21 Q72 -2 82 8 Q88 21 51 24Z","gold")+l("M25 12 Q34 13 44 20 M75 12 Q66 13 56 20",2.6,"#a86a00",'opacity=".6"')+P("M17 40 H83 V89 Q83 95 77 95 H23 Q17 95 17 89Z","gift")+"".join(EL(x,y,2.6,2.6,"#ffffff",0).replace("/>",' opacity=".45"/>') for x,y in((25,49),(75,49),(24,88),(76,88),(24,69),(76,69)))+P("M45 40 H55 V95 H45Z","gold",3)+P("M11 27 Q11 22 16 22 H84 Q89 22 89 27 V37 Q89 41 84 41 H16 Q11 41 11 37Z","gift")+P("M45 22 H55 V41 H45Z","gold",3)+EL(50,22,6,5.4,"gold",3)+gl("M18 29 V33",3.6,.6)+EL(50,67,25,19,"#8fd0ff",0).replace("/>",' opacity=".9"/>'),
  EL(39,62,7,8,"#ffffff",3)+EL(61,62,7,8,"#ffffff",3)+EL(39.500,63,4.600,5.400,INK,0)+EL(60.500,63,4.600,5.400,INK,0)+"".join(f'<circle cx="{x}" cy="60.500" r="1.900" fill="#fff"/><circle cx="{x-2.500}" cy="65.500" r="1" fill="#fff"/>' for x in(41.500,62.500))+l("M31 50.500 Q38 46.500 44 50 M56 50 Q62 46.500 69 50.500",3)+l("M41 76.500 Q43.500 73.500 46 76.500 Q50 80 54 76.500 Q56.500 73.500 59 76.500",3.2)+cheeks(29,71,73),50,65,.86,22)
-ORDER="coxinha paoDeQueijo brigadeiro abacaxi caju chinelo coco picole cocozinho cimento miguelangelo cachorro gato papaiNoel vinho macaco rena duende bonecoDeNeve presente".split()
+ORDER="coxinha paoDeQueijo brigadeiro abacaxi padre chinelo coco picole cocozinho cimento miguelangelo cachorro gato papaiNoel vinho macaco rena duende bonecoDeNeve presente".split()
 
 if __name__=="__main__":
     import json,re
     def mini(x): return re.sub(r"(\d\.\d+?)0+(?=\D)",r"\1",x).replace('stroke-linejoin="round" stroke-linecap="round"','class="r"')
-    lab={"coxinha":"Coxinha","paoDeQueijo":"Pão de queijo","brigadeiro":"Brigadeiro","abacaxi":"Abacaxi","caju":"Caju","chinelo":"Chinelo","coco":"Coco","picole":"Picolé","cocozinho":"Cocozinho","cimento":"Saco de cimento","miguelangelo":"Miguelângelo","cachorro":"Cachorrinho","gato":"Gatinho","papaiNoel":"Papai Noel","vinho":"Vinho","macaco":"Macaquinho","rena":"Rena","duende":"Duende","bonecoDeNeve":"Boneco de neve","presente":"Presente"}
+    lab={"coxinha":"Coxinha","paoDeQueijo":"Pão de queijo","brigadeiro":"Brigadeiro","abacaxi":"Abacaxi","padre":"Padre do balão","chinelo":"Chinelo","coco":"Coco","picole":"Picolé","cocozinho":"Cocozinho","cimento":"Saco de cimento","miguelangelo":"Miguelângelo","cachorro":"Cachorrinho","gato":"Gatinho","papaiNoel":"Papai Noel","vinho":"Vinho","macaco":"Macaquinho","rena":"Rena","duende":"Duende","bonecoDeNeve":"Boneco de neve","presente":"Presente"}
     defs=DEFS.replace("<defs>","").replace("</defs>","")+MORE
     out="// Generated by app/art/characters.py (run: python3 characters.py > ../src/ui/characters.ts). Do not edit by hand.\n// Each character: the body once, three faces (n = its own personality, h = happy, s = sad) and what goes over the face.\n"
     out+="export interface Character { label: string; base: string; n: string; h: string; s: string; top: string }\n"
