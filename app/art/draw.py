@@ -24,7 +24,7 @@ def coxinha(m):
     d="M52 7 C54 20 85 45 84 70 C83 88 68 92 50 92 C32 92 17 88 16 70 C15 46 45 24 48 9 Q50 4 52 7Z"
     face={"n":eye(39,60)+eye(62,60)+l("M55 49.5 Q61 45 68 49")+l("M32 52 L43 53.500")+l("M42 73 Q52 80 62 71")+l("M62 71 L65 69.500",3)+cheeks(29,72,69),"h":happy(50,60)+cheeks(27,73,68),"s":sad(50,61)}[m]
     ins=lambda x,y:(x-50)**2/29**2+(y-68)**2/20**2<1 or (abs(x-50)<(y-14)*.62 and 18<y<60 and abs(x-50)<27)
-    return f'<path d="{d}" fill="url(#cox)" {O}/>'+specks(4,34,ins,["#ffe2a6","#ffe2a6","#9c4a10","#b85c17"],lambda x,y:27<x<73 and 46<y<82)+l("M24 62 Q27 44 40 31",5,"#fff",'opacity=".5"')+l("M43.500 26 L45 23.500",5,"#fff",'opacity=".5"')+l("M28 86 Q50 92 74 84",3,"#ffc277",'opacity=".45"')+face
+    return f'<path d="{d}" fill="url(#cox)" {O}/>'+specks(4,34,ins,["#ffe2a6","#ffe2a6","#9c4a10","#b85c17"],lambda x,y:27<x<73 and 46<y<82)+l("M25.500 63 Q28 47 39.500 35",4.600,"#fff",'opacity=".5"')+l("M44.500 28.500 L45.500 27",4.200,"#fff",'opacity=".5"')+l("M31 84.500 Q50 88.500 70 83.500",2.800,"#ffc277",'opacity=".45"')+face
 def pao(m):
     d="M20 46 Q22 28 38 27 Q46 18 58 24 Q74 22 79 38 Q92 48 87 65 Q86 84 68 86 Q50 93 34 87 Q13 86 13 66 Q9 54 20 46Z"
     crat=[(31,37,5.5,3.4,-25),(70,37,6.5,4,25),(52,30,4,2.4,0),(80,58,3,4.6,0),(19,62,2.800,4,0),(66,81,4.500,2.200,-10),(36,82,3.500,1.900,10)]
@@ -37,17 +37,17 @@ def bri(m):
     pl="".join(l(f"M{x} {y1} L{x2} 92",2.2,"#8f1f54",'opacity=".6"') for x,y1,x2 in((25,74,31),(36,78,39),(50,80,50),(64,78,61),(75,74,69)))
     cup=f'<path d="M15 66 L20 72 L26 68 L32 75 L39 71 L45 77 L50 73 L55 77 L61 71 L68 75 L74 68 L80 72 L85 66 L75 93 Q50 97 25 93Z" fill="url(#cup)" {O}/>'+pl
     ins=lambda x,y:(x-50)**2+(y-46)**2<30**2
-    r=random.Random(11); pts=[]; sp=""; cols=["#ffd23f","#7bdff2","#ff6b6b","#fff8e7","#8fe06a"]
-    while len(pts)<19:
+    r=random.Random(11); tries=0; pts=[]; sp=""; cols=["#ffd23f","#7bdff2","#ff6b6b","#fff8e7","#8fe06a"]
+    while len(pts)<11 and (tries:=tries+1)<4000:
         x,y=r.uniform(18,82),r.uniform(14,70)
-        if (x-50)**2+(y-46)**2<29**2 and not(30<x<70 and 37<y<68) and all((x-a)**2+(y-b)**2>62 for a,b in pts):
+        if (x-50)**2+(y-46)**2<27**2 and not(29<x<71 and 32<y<68) and not(52<y<65) and not(x<45 and y<45) and not(30<x<70 and y>50) and all((x-a)**2+(y-b)**2>50 for a,b in pts):
             pts.append((x,y)); a=r.randint(0,180); sp+=f'<rect x="{x-3.400:.1f}" y="{y-1.500:.1f}" width="6.800" height="3" rx="1.500" fill="{cols[len(pts)%5]}" stroke="#2f1612" stroke-width=".9" transform="rotate({a} {x:.1f} {y:.1f})"/>'
     w=lambda x:f'<ellipse cx="{x}" cy="48" rx="6" ry="6.800" fill="#fff8e7"/>'
     nf=w(39)+f'<circle cx="40" cy="48.500" r="4.200" fill="{INK}"/><circle cx="41.600" cy="46.600" r="1.500" fill="#fff"/>'+l("M55 49 L62 46 M55 49 L62.500 51.500",3.400,"#fff8e7")+l("M33 38 Q39 34 44 37.500",3,"#fff8e7")+f'<path d="M41 58 Q51 65 60 57 Q60 66 51 66 Q43 66 41 58Z" fill="#fff8e7" stroke="#2f1612" stroke-width="1.500"/><path d="M49 61.500 Q56 60 57 62 Q58.500 71 53.500 71 Q48.500 71 49 61.500Z" fill="#ff6f86" stroke="#2f1612" stroke-width="1.800"/>'+cheeks(30,69,58,.8)
     inv=lambda s:s.replace(INK,"#fff8e7")
     hf=inv(l("M34 50 Q39 42 44 50",3.600)+l("M56 50 Q61 42 66 50",3.600))+'<path d="M41 56 Q50 59 59 56 Q58 68 50 68 Q42 68 41 56Z" fill="#fff8e7"/><path d="M44 63 Q50 60 56 63 Q54 67.500 50 67.500 Q46 67.500 44 63Z" fill="#ff6f86"/>'+cheeks(30,70,57,.8)
     sf="".join(w(x)+f'<circle cx="{x}" cy="50" r="4" fill="{INK}"/><circle cx="{x+1.400}" cy="48.400" r="1.300" fill="#fff"/>' for x in(39,61))+l("M32 41 L43 36.500 M68 41 L57 36.500",3,"#fff8e7")+l("M44 65 Q50 59 56 65",3.200,"#fff8e7")+tear(68,54)
-    return f'<circle cx="50" cy="46" r="33" fill="url(#bri)" {O}/>'+sp+l("M25 41 Q28 27 40 20.500",5,"#fff",'opacity=".55"')+'<circle cx="46" cy="18.500" r="2" fill="#fff" opacity=".55"/>'+{"n":nf,"h":hf,"s":sf}[m]+cup
+    return f'<circle cx="50" cy="46" r="33" fill="url(#bri)" {O}/>'+sp+l("M25 41 Q28 27 40 20.500",5,"#fff",'opacity=".55"')+{"n":nf,"h":hf,"s":sf}[m]+cup
 def aba(m):
     lv=lambda d,g:f'<path d="{d}" fill="url(#{g})" stroke="{INK}" stroke-width="3.400" stroke-linejoin="round"/>'
     crown=lv("M42 33 Q24 28 20 12 Q36 14 47 30Z","leaf2")+lv("M58 33 Q76 28 80 12 Q64 14 53 30Z","leaf2")+lv("M44 34 Q32 18 36 3 Q48 12 50 32Z","leaf")+lv("M56 34 Q68 18 64 3 Q52 12 50 32Z","leaf")+lv("M45 35 Q42 16 50 1 Q58 16 55 35Z","leaf")
@@ -60,6 +60,6 @@ def aba(m):
     def shades(dy=0,rot=0): return f'<g transform="translate(0 {dy}) rotate({rot} 50 58)"><path d="M29 51 H48 Q48.500 66 38.500 66 Q28.500 66 29 51Z M52 51 H71 Q71.500 66 61.500 66 Q51.500 66 52 51Z" fill="url(#lens)" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'+l("M21.500 50 H78.500 M48 53 H52",4)+l("M33 61 L39 54 M56 61 L62 54",2.600,"#fff",'opacity=".75"')+'</g>'
     pad='<ellipse cx="50" cy="68" rx="21" ry="16" fill="#ffd45c" opacity=".75"/>'
     grin=f'<path d="M40 72 Q50 76 61 70.500 Q60 82 50 82 Q41.500 82 40 72Z" fill="#fff" stroke="{INK}" stroke-width="2.800" stroke-linejoin="round"/>'+l("M41.500 77 Q50 79.500 59.500 76",1.300)
-    f={"n":pad+shades()+grin+cheeks(30,71,72),"h":pad+shades(-15,-6)+happy(50,60)+cheeks(28,72,68),"s":pad+sad(50,58).replace("","")+cheeks(28,72,70,.4)}[m]
+    f={"n":pad+shades()+grin+cheeks(30,71,72),"h":pad+shades(-15,-6)+happy(50,60)+cheeks(28,72,68),"s":pad+sad(50,58).replace("","")}[m]
     return skin+crown+f
 CH=[("Coxinha","coxinha",coxinha),("Pão de queijo","paoDeQueijo",pao),("Brigadeiro","brigadeiro",bri),("Abacaxi","abacaxi",aba)]

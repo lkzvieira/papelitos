@@ -82,11 +82,11 @@ export function BowlBody({ grey = false, papers = true }: { grey?: boolean; pape
         </>
       )}
       <path d="M8 35 Q80 57 152 35 Q147 104 80 104 Q13 104 8 35Z" fill={grey ? "#a7a9b4" : "url(#bowl-body)"} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
-      {/* light along the rim, gloss on the side, bounce of light under the belly */}
-      <path d="M13 41.5 Q80 62 147 41.5" stroke="#fff" strokeOpacity=".5" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M22 56 Q26 76 42 88" stroke="#fff" strokeOpacity=".75" strokeWidth="6" fill="none" strokeLinecap="round" />
-      <path d="M50 93.5 L53 95" stroke="#fff" strokeOpacity=".75" strokeWidth="5" strokeLinecap="round" />
-      <path d="M62 100 Q112 101 137 64" stroke={grey ? "#fff" : "#8fe9ff"} strokeOpacity=".35" strokeWidth="4" fill="none" strokeLinecap="round" />
+      {/* light along the rim, gloss on the side, bounce of light under the belly: all clear of the outline */}
+      <path d="M17 42.5 Q80 60.5 143 42.5" stroke="#fff" strokeOpacity=".5" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <path d="M22 56 Q26 74 39 84.5" stroke="#fff" strokeOpacity=".75" strokeWidth="6" fill="none" strokeLinecap="round" />
+      <path d="M48 90 L50.500 91.3" stroke="#fff" strokeOpacity=".75" strokeWidth="5" strokeLinecap="round" />
+      <path d="M92 96 Q123 92 137 65" stroke={grey ? "#fff" : "#8fe9ff"} strokeOpacity=".35" strokeWidth="4" fill="none" strokeLinecap="round" />
     </>
   )
 }

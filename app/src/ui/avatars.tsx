@@ -51,8 +51,8 @@ export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "ha
         // Celebrating: laughing eyes and a big open smile.
         <>
           <path d="M55 67 Q63 54 71 67 M89 67 Q97 54 105 67" stroke={INK} strokeWidth="5" fill="none" strokeLinecap="round" />
-          <path d="M65 74 Q80 78 95 74 Q94 95 80 95 Q66 95 65 74Z" fill="#5c1023" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
-          <path d="M71 89 Q80 82 89 89 Q86 93 80 93 Q74 93 71 89Z" fill="#ff6f86" />
+          <path d="M66 72.5 Q80 76 94 72.5 Q93 91 80 91 Q67 91 66 72.5Z" fill="#5c1023" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+          <path d="M72 85.5 Q80 79.5 88 85.5 Q85.5 89.2 80 89.2 Q74.5 89.2 72 85.5Z" fill="#ff6f86" />
         </>
       ) : (
         <>
