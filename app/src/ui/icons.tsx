@@ -52,6 +52,7 @@ const ART: Record<string, ReactNode> = {
   "🤐": <><circle cx="30" cy="30" r="25" fill={GOLD} {...o} /><circle cx="21" cy="24" r="3.6" fill={INK} /><circle cx="39" cy="24" r="3.6" fill={INK} /><path d="M17 40 H43 M21 36 V44 M27 36 V44 M33 36 V44 M39 36 V44" {...l} strokeWidth="3" /></>,
 }
 
+export const ICONS = Object.keys(ART)
 export function Icon({ e }: { e: string }) {
   return <svg className="ico" viewBox="0 0 60 60" width="1em" height="1em" aria-hidden="true">{clay(<>{ART[e]}</>)}</svg>
 }
