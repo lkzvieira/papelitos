@@ -1,3 +1,4 @@
+import { BowlBody } from "./clay"
 import { useT } from "../i18n"
 
 /** When the bowl's scene ends and the papelito it threw starts opening (ms from the turn's start). */
@@ -17,14 +18,7 @@ export function BowlIntro() {
         <div className="bi-fade">
           <div className="bi-shake">
             <svg viewBox="0 0 160 124" width="220" height="170">
-              <rect x="30" y="14" width="34" height="24" rx="2" fill="#f5ead2" stroke="#2b1d3a" strokeWidth="2" transform="rotate(-18 47 26)" />
-              <rect x="62" y="6" width="34" height="24" rx="2" fill="#fbf4e4" stroke="#2b1d3a" strokeWidth="2" transform="rotate(8 79 18)" />
-              <rect x="92" y="12" width="34" height="24" rx="2" fill="#f3e7cc" stroke="#2b1d3a" strokeWidth="2" transform="rotate(22 109 24)" />
-              <rect x="48" y="20" width="30" height="22" rx="2" fill="#f8f0dc" stroke="#2b1d3a" strokeWidth="2" transform="rotate(12 63 31)" />
-              <rect x="80" y="20" width="30" height="22" rx="2" fill="#f5ead2" stroke="#2b1d3a" strokeWidth="2" transform="rotate(-10 95 31)" />
-              <path d="M8 46 H152 Q146 116 80 116 Q14 116 8 46Z" fill="#4cc9f0" stroke="#2b1d3a" strokeWidth="5" strokeLinejoin="round" />
-              <path d="M8 46 H152" stroke="#2b1d3a" strokeWidth="5" />
-              <ellipse cx="38" cy="68" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-25 38 68)" />
+              <g transform="translate(0 10)"><BowlBody /></g>
               {/* coming in: normal face */}
               <g className="bi-win" style={{ animationDuration: ".5s", animationDelay: "0s" }}>
                 <circle cx="64" cy="74" r="5.5" fill="#2b1d3a" /><circle cx="96" cy="74" r="5.5" fill="#2b1d3a" />

@@ -513,6 +513,45 @@ describe("extras", () => {
   })
 })
 
+describe("removing a player", () => {
+  it("lets the rest go on, or goes back to the lobby when too few are left", () => {
+    const ctx = makeCtx()
+    let s = createRoom("ABCD", TV, { cardsPerPlayer: 1 }, ctx)
+    const act = (a: string, x: Action) => (s = apply(s, a, x, ctx))
+    const five = [...P, "edu"]
+    for (const p of five) act(p, { type: "join", name: p, avatar: `av-${p}` })
+    act(TV, { type: "startWriting" })
+    for (const p of P) act(p, { type: "submitCards", texts: [`w-${p}`] })
+    expect(err(() => act(TV, { type: "startTeams" }))).toBe("waiting_for_cards")
+    act(TV, { type: "kick", playerId: "edu" })
+    act(TV, { type: "startTeams" })
+    expect(s.phase).toBe("teams")
+  })
+  it("back in the lobby the papelitos are kept, unless the rules change", () => {
+    const g = createRoom("ABCD", TV, { cardsPerPlayer: 1 }, makeCtx())
+    const ctx = makeCtx()
+    let s = g
+    const act = (a: string, x: Action) => (s = apply(s, a, x, ctx))
+    for (const p of P) act(p, { type: "join", name: p, avatar: `av-${p}` })
+    act(TV, { type: "startWriting" })
+    act("ana", { type: "submitCards", texts: ["x"] })
+    act(TV, { type: "kick", playerId: "duda" })
+    expect(s.phase).toBe("lobby")
+    expect(s.cards).toHaveLength(1)
+    act(TV, { type: "updateSettings", settings: { mode: "letter", letter: "B" } })
+    expect(s.cards).toHaveLength(0)
+  })
+})
+
+describe("server clock", () => {
+  it("ignores slow replies, which would throw the clock off", async () => {
+    const { sampleClock, clockOffset } = await import("./net/client")
+    sampleClock(10_050, 0, 100) // fast: offset 10000
+    sampleClock(13_100, 100, 3100) // a server waking up: would say 11500
+    expect(clockOffset()).toBe(10_000)
+  })
+})
+
 describe("views", () => {
   it("never leaks card text to the public or to non-active players", () => {
     const g = setup()

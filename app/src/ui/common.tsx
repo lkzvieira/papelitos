@@ -106,23 +106,64 @@ export function useTimeLeft(pub: PublicView | null, conn: GameConn | null) {
   return t.remainingMs
 }
 
-/** Reports timeUp once when the local timer hits zero. */
-export function useTimeUpReporter(pub: PublicView | null, conn: GameConn | null, msLeft: number, enabled: boolean) {
-  const reported = useRef<number | null>(null)
+/**
+ * Tells the server that a clock hit zero, and keeps telling it until the game moves on: one lost
+ * message (or a "too early" from a clock slightly ahead) must not leave the game stuck at 0:00.
+ */
+export function useReportUntilDone(due: boolean, key: number | null | undefined, report: () => Promise<void>) {
+  const fn = useRef(report)
+  fn.current = report
   useEffect(() => {
-    if (!enabled || !conn || pub?.phase !== "turnActive" || !pub.turn?.endsAt) return
-    if (msLeft > 0 || reported.current === pub.turn.endsAt) return
-    reported.current = pub.turn.endsAt
-    conn.send({ type: "timeUp" }).catch(() => {
-      reported.current = null
-    })
-  }, [msLeft, enabled, conn, pub])
+    if (!due || !key) return
+    let timer = 0
+    let off = false
+    const go = () => {
+      fn.current().catch(() => {}).then(() => { if (!off) timer = window.setTimeout(go, 1500) })
+    }
+    go()
+    return () => { off = true; window.clearTimeout(timer) }
+  }, [due, key])
+}
+
+/** Reports timeUp when the local timer hits zero. */
+export function useTimeUpReporter(pub: PublicView | null, conn: GameConn | null, msLeft: number, enabled: boolean) {
+  const endsAt = pub?.phase === "turnActive" ? pub.turn?.endsAt : null
+  useReportUntilDone(enabled && !!conn && !!endsAt && msLeft <= 0, endsAt, () => conn!.send({ type: "timeUp" }))
+}
+
+/** Keeps the phone's screen on while `active` (it's your turn), so it doesn't lock halfway through a mime. */
+export function useScreenOn(active: boolean) {
+  useEffect(() => {
+    const nav = navigator as any
+    if (!active || !nav.wakeLock?.request) return
+    let lock: any = null
+    let off = false
+    const get = async () => {
+      if (off || document.visibilityState !== "visible" || (lock && !lock.released)) return
+      try {
+        lock = await nav.wakeLock.request("screen")
+        if (off) lock.release()
+      } catch { /* refused (e.g. low battery): the phone just behaves as usual */ }
+    }
+    get()
+    document.addEventListener("visibilitychange", get)
+    return () => { off = true; document.removeEventListener("visibilitychange", get); lock?.release?.().catch?.(() => {}) }
+  }, [active])
 }
 
 let audio: AudioContext | null = null
-export function ding(times = 3) {
+// Browsers only allow sound after a click or key press. After a reload, the first one anywhere turns it on.
+const unlock = () => {
   try {
     audio ??= new AudioContext()
+    if (audio.state === "suspended") audio.resume()
+  } catch { /* audio not available */ }
+}
+if (typeof document !== "undefined") for (const e of ["pointerdown", "keydown"]) document.addEventListener(e, unlock, true)
+export function ding(times = 3) {
+  try {
+    unlock()
+    if (!audio) return
     for (let i = 0; i < times; i++) {
       const o = audio.createOscillator()
       const g = audio.createGain()
@@ -147,7 +188,8 @@ export function ding(times = 3) {
  */
 export function goldenChime() {
   try {
-    audio ??= new AudioContext()
+    unlock()
+    if (!audio) return
     const a = audio
     const t0 = a.currentTime + 0.02
     const master = a.createGain()

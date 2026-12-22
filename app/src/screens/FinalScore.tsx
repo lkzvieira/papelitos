@@ -3,6 +3,8 @@ import type { PublicView, Team } from "../../../supabase/functions/_shared/engin
 import { useT } from "../i18n"
 import { playerName, useRounds, useTeams } from "../ui/common"
 import { planFinale, type BowlPlan, type Piece } from "./finalePhysics"
+import { BowlBody } from "../ui/clay"
+import { rich } from "../ui/icons"
 import "./finale.css"
 
 interface Step { chip: ReactNode; label: ReactNode; gains: [number, number]; detail: string }
@@ -34,8 +36,8 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
     const gains: [number, number] = [0, 0]
     for (const p of these) if (p.team !== null) gains[p.team] += p.bonus
     steps.push({
-      chip: L.bestPlace(place).split(" ").slice(0, 2).join(" "),
-      label: `${L.bestPlace(place)} · ${these.map((p) => p.text).join(" / ")}`,
+      chip: rich(L.bestPlace(place).split(" ").slice(0, 2).join(" ")),
+      label: rich(`${L.bestPlace(place)} · ${these.map((p) => p.text).join(" / ")}`),
       gains,
       detail: these.map((p) => L.writtenBy(playerName(pub, p.authorId), p.team !== null ? TEAMS[p.team].name : "?")).join(" · "),
     })
@@ -138,9 +140,7 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
               <div className={`fz-bowlIn ${b.fromLeft ? "fz-fromL" : ""}`} style={{ animationDelay: s(b.inAt) }}>
                 <div className="fz-gulp" style={{ animationDelay: s(b.suckAt), animationIterationCount: b.gulps }}>
                   <svg viewBox="0 0 160 110" width="320" height="220" style={{ display: "block", filter: "drop-shadow(0 8px 0 rgba(43,29,58,.35))" }}>
-                    <path d="M8 36 H152 Q146 104 80 104 Q14 104 8 36Z" fill="#4cc9f0" stroke="#2b1d3a" strokeWidth="6" strokeLinejoin="round" />
-                    <path d="M8 36 H152" stroke="#2b1d3a" strokeWidth="6" />
-                    <ellipse cx="38" cy="58" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 38 58)" />
+                    <BowlBody papers={false} />
                     <g className="fz-fHappy" style={{ animationDelay: s(b.suckAt), animationDuration: s(b.suckDur) }}>
                       <circle cx="64" cy="64" r="6" fill="#2b1d3a" /><circle cx="96" cy="64" r="6" fill="#2b1d3a" />
                       <circle cx="66" cy="62" r="2" fill="#fff" /><circle cx="98" cy="62" r="2" fill="#fff" />
@@ -187,7 +187,7 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
         </div>
 
         <div ref={label} key={step} className={`fz-ui fz-label ${flip ? "fz-inA" : "fz-inB"}`}>
-          {done ? L.finalScore : curStep ? curStep.label : L.fromZero}
+          {done ? rich(L.finalScore) : curStep ? curStep.label : L.fromZero}
         </div>
         <div className="fz-ui fz-detail">{curStep ? curStep.detail : done ? L.awardsNext : ""}</div>
 

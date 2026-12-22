@@ -697,6 +697,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.cards = s.cards.filter((c) => c.authorId !== action.playerId)
       if (s.categoryIdeas) delete s.categoryIdeas[action.playerId]
       if (s.hostId === action.playerId) s.hostId = s.players[0]?.id ?? null
+      // Too few people left to play: back to the lobby, where someone else can join (papelitos are kept).
+      if (s.phase === "writing" && s.players.length < LIMITS.minPlayers) s.phase = "lobby"
       break
     }
 
@@ -713,7 +715,10 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
     case "updateSettings": {
       requireHost(s, actor)
       requirePhase(s, "lobby")
+      const before = s.settings
       s.settings = sanitizeSettings({ ...s.settings, ...action.settings }, rng)
+      // Papelitos already written (back in the lobby after a removal) may not fit the new rules.
+      if (before.cardsPerPlayer !== s.settings.cardsPerPlayer || before.mode !== s.settings.mode || before.letter !== s.settings.letter) s.cards = []
       break
     }
 
@@ -864,6 +869,10 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requireActive(s, actor)
       const t = s.turn!
       if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
+      if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
+        endTurn(s, "time", now, rng)
+        break
+      }
       if (t.hand.length !== 2) fail("nothing_to_swap")
       t.hand = [t.hand[1], t.hand[0]]
       t.actions = (t.actions ?? 0) + 1

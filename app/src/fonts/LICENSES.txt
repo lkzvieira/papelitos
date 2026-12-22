@@ -1,0 +1,2 @@
+Fredoka and Permanent Marker (latin subsets), self-hosted so the game never waits for Google Fonts.
+Fredoka: SIL Open Font License 1.1. Permanent Marker: Apache License 2.0. Files from @fontsource.

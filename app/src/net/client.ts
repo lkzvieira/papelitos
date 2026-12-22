@@ -193,6 +193,20 @@ async function ensureUser(): Promise<string> {
 }
 
 let serverOffset = 0
+let bestRtt = Infinity
+let sampledAt = 0
+/**
+ * Server clock. The offset is only as good as the round trip is short: a slow reply (a server waking
+ * up) can be off by seconds. So keep the fastest sample, and refresh it every few minutes.
+ */
+export function sampleClock(serverNow: number, t0: number, t1: number) {
+  const rtt = t1 - t0
+  if (rtt > bestRtt * 1.2 && t1 - sampledAt < 5 * 60_000) return
+  bestRtt = rtt
+  sampledAt = t1
+  serverOffset = serverNow - (t0 + t1) / 2
+}
+export const clockOffset = () => serverOffset
 
 async function callGame(body: Record<string, unknown>): Promise<any> {
   const t0 = Date.now()
@@ -208,7 +222,7 @@ async function callGame(body: Record<string, unknown>): Promise<any> {
     }
     throw new ClientError(code)
   }
-  if (data?.serverNow) serverOffset = data.serverNow - (t0 + t1) / 2
+  if (data?.serverNow) sampleClock(data.serverNow, t0, t1)
   if (data?.error) throw new ClientError(data.error)
   return data
 }
@@ -272,6 +286,7 @@ export async function connectOnline(code: string): Promise<GameConn> {
         if (room) setPub(room.public as PublicView)
         if (priv) setPriv(priv.data as PrivateView)
       }
+      let live = false
       const channel = client
         .channel(`room-${code}-${me}`)
         .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `code=eq.${code}` }, (p) =>
@@ -287,15 +302,21 @@ export async function connectOnline(code: string): Promise<GameConn> {
           }
         )
         .subscribe((status) => {
-          if (status === "SUBSCRIBED") load()
+          live = status === "SUBSCRIBED"
+          if (live) load()
         })
       // Re-sync when the phone wakes up or the tab comes back.
       const onVisible = () => document.visibilityState === "visible" && load()
       document.addEventListener("visibilitychange", onVisible)
+      addEventListener("online", onVisible)
+      // While the live connection is down, ask every few seconds instead of standing still.
+      const poll = setInterval(() => { if (!live) onVisible() }, 6000)
       callGame({ code, ping: true }).then((d) => pushPriv(d?.priv)).catch(() => {})
       return () => {
         privListeners.delete(setPriv)
         document.removeEventListener("visibilitychange", onVisible)
+        removeEventListener("online", onVisible)
+        clearInterval(poll)
         client.removeChannel(channel)
       }
     },

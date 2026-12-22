@@ -1,8 +1,9 @@
 import type { RoundKey } from "../../../supabase/functions/_shared/engine"
 
+import { clay, INK } from "./clay"
+
 // Round icons drawn in SVG, so they look the same on every TV and phone (emoji don't).
 // Clay style: thick ink outline, filled with the round's colour. Sized in em, like text.
-const INK = "#2b1d3a"
 const PAPER = "#fff8e7"
 const line = { stroke: INK, strokeWidth: 4, strokeLinejoin: "round" as const, strokeLinecap: "round" as const }
 
@@ -62,7 +63,7 @@ export function RoundIcon({ round, color }: { round: RoundKey; color: string }) 
   const Draw = DRAW[round]
   return (
     <svg className="round-svg" viewBox="0 0 60 60" width="1em" height="1em" aria-hidden="true">
-      <Draw c={color} />
+      {clay(Draw({ c: color }))}
     </svg>
   )
 }

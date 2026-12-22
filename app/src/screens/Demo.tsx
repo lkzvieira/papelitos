@@ -30,6 +30,8 @@ export function Demo({ lang }: { lang: Lang }) {
   const hub = useMemo(() => {
     const h = new LocalHub({ lang })
     NAMES.slice(0, 4).forEach((n, i) => h.dispatch(`p${i}`, { type: "join", name: n, avatar: AVATAR_KEYS[i] }))
+    // Screenshot tests drive the demo build through this (never in the published site).
+    if (import.meta.env.MODE === "demo") (window as any).__hub = h
     return h
   }, [])
   const version = useSyncExternalStore(

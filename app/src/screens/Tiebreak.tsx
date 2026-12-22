@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { TIEBREAK_UNDO_MS, type PrivateView, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
-import { ding, playerName, Timer, useSend, useTeams } from "../ui/common"
+import { ding, playerName, Timer, useReportUntilDone, useSend, useTeams } from "../ui/common"
+import { rich } from "../ui/icons"
 import { FoldedPaper } from "../ui/FoldedPaper"
 import { SwipeButton } from "../ui/SwipeButton"
 
@@ -28,14 +29,9 @@ export function useTiebreakTime(pub: PublicView | null, conn: GameConn | null) {
 
 /** Reports the tie-break timeout once (TV and the mimer both do it; the server ignores repeats). */
 export function useTiebreakTimeUp(conn: GameConn | null, time: ReturnType<typeof useTiebreakTime>, enabled: boolean) {
-  const reported = useRef<number | null>(null)
-  useEffect(() => {
-    if (!enabled || !conn || !time.live || !time.endsAt || time.msLeft > 0) return
-    if (reported.current === time.endsAt) return
-    reported.current = time.endsAt
-    ding()
-    conn.send({ type: "tbTimeUp" }).catch(() => (reported.current = null))
-  }, [enabled, conn, time.live, time.endsAt, time.msLeft])
+  const due = enabled && !!conn && time.live && !!time.endsAt && time.msLeft <= 0
+  useEffect(() => { if (due) ding() }, [due, time.endsAt])
+  useReportUntilDone(due, time.endsAt, () => conn!.send({ type: "tbTimeUp" }))
 }
 
 function RunTimes({ pub }: { pub: PublicView }) {
@@ -103,7 +99,7 @@ export function TvTiebreak({ pub, send, time }: { pub: PublicView; send: Send; t
         <ol className="tb-steps">
           {L.tbIntroSteps.map(([icon, text], i) => (
             <li key={i} className="clay pop-in" style={{ animationDelay: `${0.35 + i * 0.35}s` }}>
-              <span className="tb-step-icon">{icon}</span>
+              <span className="tb-step-icon">{rich(icon)}</span>
               <span>{text}</span>
             </li>
           ))}
@@ -122,9 +118,9 @@ export function TvTiebreak({ pub, send, time }: { pub: PublicView; send: Send; t
           {([0, 1] as Team[]).map((t) => (
             <div key={t} className="team-col clay" style={{ background: TEAMS[t].color, color: TEAMS[t].dark }}>
               <h2>{TEAMS[t].name}</h2>
-              <div className="tb-role">🙌 {L.tbMimer}: <b>{name(tb.mimer[t])}</b></div>
+              <div className="tb-role">{rich("🙌")} {L.tbMimer}: <b>{name(tb.mimer[t])}</b></div>
               <div className="tb-role">
-                ✍️ {L.tbWriter}: <b>{name(tb.writer[t])}</b> {tb.stage === "write" && (tb.written[t] ? "✓" : "…")}
+                {rich("✍️")} {L.tbWriter}: <b>{name(tb.writer[t])}</b> {tb.stage === "write" && (tb.written[t] ? "✓" : "…")}
               </div>
             </div>
           ))}
@@ -201,11 +197,11 @@ export function PhoneTiebreak({ pub, priv, meId, isHost, send, busy, time }: {
         </div>
         <button className={`btn clay ${amMimer ? "primary" : ""}`} disabled={busy || (!!taken(tb.mimer[myTeam]) && !amMimer)}
           onClick={() => send({ type: "tbClaim", role: amMimer ? null : "mimer" })}>
-          🙌 {amMimer ? L.tbYouMime : taken(tb.mimer[myTeam]) ? `${L.tbMimer}: ${taken(tb.mimer[myTeam])}` : L.tbIMime}
+          {rich("🙌")} {amMimer ? L.tbYouMime : taken(tb.mimer[myTeam]) ? `${L.tbMimer}: ${taken(tb.mimer[myTeam])}` : L.tbIMime}
         </button>
         <button className={`btn clay ${amWriter ? "primary" : ""}`} disabled={busy || (!!taken(tb.writer[myTeam]) && !amWriter)}
           onClick={() => send({ type: "tbClaim", role: amWriter ? null : "writer" })}>
-          ✍️ {amWriter ? L.tbYouWrite : taken(tb.writer[myTeam]) ? `${L.tbWriter}: ${taken(tb.writer[myTeam])}` : L.tbIWrite}
+          {rich("✍️")} {amWriter ? L.tbYouWrite : taken(tb.writer[myTeam]) ? `${L.tbWriter}: ${taken(tb.writer[myTeam])}` : L.tbIWrite}
         </button>
         {(amMimer || amWriter) && <p className="muted">{L.tbRelease}</p>}
         {isHost && <button className="btn small" onClick={() => send({ type: "tbRandomRoles" })}>{L.tbRandom}</button>}

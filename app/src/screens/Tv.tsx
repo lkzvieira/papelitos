@@ -13,6 +13,7 @@ import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
 import { FinalScore } from "./FinalScore"
 import { RankList, useRanking } from "../ui/Ranking"
 import { FoldedPaper } from "../ui/FoldedPaper"
+import { rich } from "../ui/icons"
 import {
   playerName,
   Scoreboard,
@@ -108,7 +109,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
         {pub.phase === "review" && <Review pub={pub} send={send} />}
         {pub.phase === "voting" && pub.voting && <TvVoting pub={pub} send={send} time={voteTime} />}
         {pub.phase === "tiebreak" && <TvTiebreak pub={pub} send={send} time={tbTime} />}
-        {pub.phase === "ended" && <Ended pub={pub} send={send} ranking={ranking} />}
+        {pub.phase === "ended" && !showFinal && <Ended pub={pub} send={send} ranking={ranking} />}
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
       <GoldenFlash pub={pub} sound />
@@ -124,17 +125,26 @@ export function crowdScale(n: number, steps: [number, number][]): string | undef
   return undefined
 }
 
-function PlayerCloud({ pub, dim }: { pub: PublicView; dim?: (id: string) => boolean }) {
+function PlayerCloud({ pub, dim, send }: { pub: PublicView; dim?: (id: string) => boolean; send: Send }) {
+  const L = useT()
+  // Click a player to remove them (someone left, or joined twice); a second click confirms.
+  const [armed, setArmed] = useState<string | null>(null)
+  useEffect(() => {
+    if (!armed) return
+    const t = setTimeout(() => setArmed(null), 3500)
+    return () => clearTimeout(t)
+  }, [armed])
   return (
-    <div className="cloud" style={{ fontSize: crowdScale(pub.players.length, [[14, 0.66], [10, 0.78]]) }}>
+    <div className={`cloud ${pub.players.length <= 10 ? "roomy" : ""}`} style={{ fontSize: crowdScale(pub.players.length, [[14, 0.66], [10, 0.78]]) }}>
       {pub.players.map((p) => (
-        <div key={p.id} className={`cloud-item ${dim?.(p.id) ? "dim" : ""}`}>
+        <button key={p.id} title={L.removePlayer} className={`cloud-item ${armed === p.id ? "armed" : dim?.(p.id) ? "dim" : ""}`}
+          onClick={() => { if (armed === p.id) { setArmed(null); send({ type: "kick", playerId: p.id }) } else setArmed(p.id) }}>
           <Avatar id={p.avatar} size={72} bounce />
           <span>
-            {p.name}
-            {p.id === pub.hostId ? " 👑" : ""}
+            {armed === p.id ? L.removeAsk : p.name}
+            {p.id === pub.hostId && <> {rich("👑")}</>}
           </span>
-        </div>
+        </button>
       ))}
     </div>
   )
@@ -182,7 +192,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
       )}
       <div className="lobby-side">
         <h1 className="title">Papelitos</h1>
-        {pub.players.length === 0 ? <p className="big-hint">{L.waitingPeople}</p> : <PlayerCloud pub={pub} />}
+        {pub.players.length === 0 ? <p className="big-hint">{L.waitingPeople}</p> : <PlayerCloud pub={pub} send={send} />}
         <LangPicker value={s.lang} disabled={busy} onChange={(lang) => send({ type: "updateSettings", settings: { lang } })} />
         <ModeTags pub={pub} />
         {s.mode === "letter" && s.letter && <LetterBanner letter={s.letter} onReroll={() => send({ type: "updateSettings", settings: { letter: "?" } })} busy={busy} />}
@@ -224,7 +234,7 @@ function Writing({ pub, send, busy }: { pub: PublicView; send: Send; busy: boole
           onReroll={pub.submitted.length === 0 ? () => send({ type: "redrawCategory" }) : undefined} />
       )}
       <p className="big-hint">{L.perPersonReady(pub.settings.cardsPerPlayer, pub.submitted.length, pub.players.length)}</p>
-      <PlayerCloud pub={pub} dim={(id) => !pub.submitted.includes(id)} />
+      <PlayerCloud pub={pub} send={send} dim={(id) => !pub.submitted.includes(id)} />
       <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
         {done ? L.drawTeams : L.waitingAll}
       </button>
@@ -377,7 +387,8 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
   const t = pub.turn!
   const p = pub.players.find((x) => x.id === t.playerId)!
   return (
-    <div className="center stack">
+    <div className="turn-tv">
+      <div className="turn-left">
       <Timer ms={msLeft} total={t.durationMs} big runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="up-next">
         <Avatar id={p.avatar} size={96} />
@@ -388,10 +399,14 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
           </div>
         </div>
       </div>
-      <RoundCard pub={pub} />
-      <div className="row stats">
-        <div className="stat clay"><b>{t.guessedCount}</b> {L.correctCount}</div>
-        <div className="stat clay"><b>{pub.bowlCount}</b> {L.inBowl}</div>
+      </div>
+      <div className="turn-right">
+        <div className="turn-bowl"><div key={t.guessedCount} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={t.guessedCount ? "wow" : "happy"} /></div></div>
+        <div className="turn-counts">
+          <div className="turn-count hit clay"><b>{t.guessedCount}</b> {L.hits(t.guessedCount)}</div>
+          <div className="turn-count clay"><b>{pub.bowlCount}</b> {L.inBowl}</div>
+        </div>
+        <RoundCard pub={pub} />
       </div>
     </div>
   )
@@ -415,7 +430,7 @@ function Review({ pub, send }: { pub: PublicView; send: Send }) {
       </div>
       {t.steal?.stolen && (
         <div className="steal-result clay" style={{ background: TEAMS[t.team === 0 ? 1 : 0].color, color: TEAMS[t.team === 0 ? 1 : 0].dark }}>
-          {L.stolenTv(TEAMS[t.team === 0 ? 1 : 0].name)} <span className={`word clay ${t.steal.golden ? "golden" : ""}`}>{t.steal.text}</span>
+          {rich(L.stolenTv(TEAMS[t.team === 0 ? 1 : 0].name))} <span className={`word clay ${t.steal.golden ? "golden" : ""}`}>{t.steal.text}</span>
         </div>
       )}
       <button className="btn small" onClick={() => send({ type: "confirmReview" })}>{L.hostConfirm}</button>
@@ -442,10 +457,10 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
   const mvps = pub.players.filter((p) => best > 0 && pub.playerScores[p.id] === best)
   const hot = pub.hotTurns ?? []
   const slides: Slide[] = []
-  if (mvps.length) slides.push({ kind: "award", key: "mvp", label: `🏆 ${L.mvp}`, players: mvps, detail: `${best} ${L.points}`, bg: "#fff8e7", ink: "#2b1d3a" })
+  if (mvps.length) slides.push({ kind: "award", key: "mvp", label: rich(`🏆 ${L.mvp}`), players: mvps, detail: `${best} ${L.points}`, bg: "#fff8e7", ink: "#2b1d3a" })
   if (hot.length) {
     slides.push({
-      kind: "award", key: "hot", label: L.hotTurn, players: pub.players.filter((p) => hot.some((h) => h.playerId === p.id)),
+      kind: "award", key: "hot", label: rich(L.hotTurn), players: pub.players.filter((p) => hot.some((h) => h.playerId === p.id)),
       detail: hot.length === 1 ? L.hotTurnDetail(hot[0].points, ROUNDS[hot[0].round].name) : L.hotTurnTimes(hot[0].points, hot.length),
       bg: "#ff8a3d", ink: "#2b1d3a",
     })
@@ -480,11 +495,11 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
         <button className="car-arrow clay" aria-label={L.prevAward} onClick={() => go(i - 1)}>‹</button>
         <div key={cur.key + i} className="car-slide pop-in">
           {cur.kind === "award" && (
-            <div className="car-award clay" style={{ background: cur.bg, color: cur.ink }}>
+            <div className={`car-award clay ${cur.players.length > 3 ? "crowd" : cur.players.length > 1 ? "duo" : ""}`} style={{ background: cur.bg, color: cur.ink }}>
               <div className="car-avatars">{cur.players.map((p) => <Avatar key={p.id} id={p.avatar} size={160} bounce />)}</div>
               <div className="car-text">
                 <div className="car-label">{cur.label}</div>
-                <div className="car-name">{cur.players.map((p) => p.name).join(L.and)}</div>
+                <div className="car-name">{cur.players.length > 2 ? cur.players.slice(0, -1).map((p) => p.name).join(", ") + L.and + cur.players.at(-1)!.name : cur.players.map((p) => p.name).join(L.and)}</div>
                 <div className="car-detail">{cur.detail}</div>
               </div>
             </div>
@@ -493,7 +508,7 @@ function Ended({ pub, send, ranking }: { pub: PublicView; send: Send; ranking: G
           {cur.kind === "ranking" && <RankingSlide rows={rankRows} texts={texts} demo={pub.code === "DEMO"} />}
           {cur.kind === "words" && (
             <div className="car-words clay">
-              <div className="car-words-title">{L.allPapelitos}</div>
+              <div className="car-words-title">{rich(L.allPapelitos)}</div>
               <div className="words">
                 {(pub.allWords ?? []).map((w, k) => <span key={k} className="word clay" style={{ transform: `rotate(${k % 2 ? 2 : -2}deg)` }}>{w.text}</span>)}
                 {pub.tiebreakHistory.flatMap((h) => h.runs).map((r, k) => (
@@ -526,7 +541,7 @@ function RankingSlide({ rows, texts, demo }: { rows: ReturnType<typeof useRankin
   const outside = rows && rows !== "error" ? rows.filter((r) => !r.inTop).slice(0, 3) : []
   return (
     <div className="car-rank clay">
-      <div className="car-words-title">{L.rankingTitle}</div>
+      <div className="car-words-title">{rich(L.rankingTitle)}</div>
       <div className="car-rank-sub">{L.rankingSub}{demo ? ` ${L.rankingDemo}` : ""}</div>
       {rows === null && <p>{L.loadingDots}</p>}
       {rows === "error" && <p>{L.rankingError}</p>}
@@ -550,7 +565,7 @@ function Podium({ pub }: { pub: PublicView }) {
   const medal: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" }
   return (
     <div className="podium">
-      <div className="podium-title clay">{L.bestPapelitos}</div>
+      <div className="podium-title clay">{rich(L.bestPapelitos)}</div>
       <div className="podium-cols">
         {order.map((pl) => {
           const these = podium.filter((p) => p.place === pl)
@@ -569,7 +584,7 @@ function Podium({ pub }: { pub: PublicView }) {
                 )
               })}
               <div className="podium-step" style={{ height: heights[pl], background: pl === 1 ? "#ffd23f" : pl === 2 ? "#dfe3ea" : "#e8a86b" }}>
-                <div className="podium-medal">{medal[pl]}</div>
+                <div className="podium-medal">{rich(medal[pl])}</div>
                 <div className="podium-pts">{L.votePts(these[0].score ?? these[0].votes)}</div>
               </div>
             </div>
@@ -587,7 +602,7 @@ export function LetterBanner({ letter, onReroll, busy }: { letter: string; onRer
     <div className="letter-banner clay">
       <span className="letter-big">{letter}</span>
       <span className="letter-text">{L.letterRule(letter)}</span>
-      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{L.newLetter}</button>}
+      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{rich(L.newLetter)}</button>}
     </div>
   )
 }
@@ -605,7 +620,7 @@ export function ModeTags({ pub }: { pub: PublicView }) {
   if (!tags.length) return null
   return (
     <div className="mode-tags">
-      {tags.map((t) => <span key={t} className="mode-tag clay">{t}</span>)}
+      {tags.map((t) => <span key={t} className="mode-tag clay">{rich(t)}</span>)}
     </div>
   )
 }
@@ -616,7 +631,7 @@ function CategoryIdeasTv({ pub }: { pub: PublicView }) {
   const ideas = pub.categoryIdeas
   return (
     <div className="cat-ideas clay">
-      <b>{L.catIdeasTvTitle}</b>
+      <b>{rich(L.catIdeasTvTitle)}</b>
       {ideas.length === 0 ? (
         <span className="muted">{L.catIdeasTvNone}</span>
       ) : (
@@ -636,9 +651,9 @@ export function CategoryBanner({ name, onReroll, busy }: { name: string; onRerol
   const L = useT()
   return (
     <div className="letter-banner cat-banner clay">
-      <span className="cat-icon">🏷️</span>
+      <span className="cat-icon">{rich("🏷️")}</span>
       <span className="letter-text">{L.categoryRule} <b className="cat-name">{name}</b></span>
-      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{L.newCategory}</button>}
+      {onReroll && <button className="btn small" disabled={busy} onClick={onReroll}>{rich(L.newCategory)}</button>}
     </div>
   )
 }
@@ -651,12 +666,12 @@ function StealTv({ pub, send, msLeft }: { pub: PublicView; send: Send; msLeft: n
   const thief = TEAMS[t.team === 0 ? 1 : 0]
   return (
     <div className="center stack steal-tv">
-      <div className="steal-title pop-in" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+      <div className="steal-title pop-in" style={{ background: thief.color, color: thief.dark }}>{rich("🕵️")} {L.stealTitle}</div>
       <Timer ms={msLeft} total={t.steal?.durationMs ?? 5000} big />
       <p className="big-hint">{L.stealTv(thief.name)}</p>
       <p className="muted">{L.stealTvWait(playerName(pub, t.playerId))}</p>
       <div className="row host-row">
-        <button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button>
+        <button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{rich(L.stealYes)}</button>
         <button className="btn small" onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button>
       </div>
     </div>
@@ -667,23 +682,31 @@ function StealTv({ pub, send, msLeft }: { pub: PublicView; send: Send; msLeft: n
 export function GoldenFlash({ pub, small, sound }: { pub: PublicView; small?: boolean; sound?: boolean }) {
   const L = useT()
   const t = pub.turn
-  const key = t?.goldenGuessed && (pub.phase === "turnActive" || pub.phase === "review") ? `${pub.game}-${pub.roundIndex}-${t.playerId}-${t.startedAt}` : null
-  const [shown, setShown] = useState<string | null>(null)
-  const [visible, setVisible] = useState(false)
+  const inTurn = pub.phase === "turnActive" || pub.phase === "steal" || pub.phase === "review"
+  const id = t && inTurn ? `${pub.game}-${pub.roundIndex}-${t.playerId}-${t.startedAt}` : null
+  // Got by the player, or stolen by the other team (Roubo).
+  const text = !id ? null : t!.goldenGuessed ? t!.goldenText : pub.phase === "review" && t!.steal?.stolen && t!.steal.golden ? t!.steal.text : null
+  const key = text ? id : null
+  const seen = useRef<string | null>(null)
+  const [flash, setFlash] = useState<{ id: string; text: string } | null>(null)
   useEffect(() => {
-    if (!key || shown === key) return
-    setShown(key)
-    setVisible(true)
+    if (!key || seen.current === key) return
+    seen.current = key
+    setFlash({ id: key, text: text! })
     if (sound) goldenChime()
     if (small) navigator.vibrate?.([60, 40, 60, 40, 160])
-    const id = setTimeout(() => setVisible(false), 4200)
-    return () => clearTimeout(id)
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!visible) return null
+  useEffect(() => {
+    if (!flash) return
+    const timer = setTimeout(() => setFlash(null), 4200)
+    return () => clearTimeout(timer)
+  }, [flash])
+  // Never over the next screen: it goes away with the turn it belongs to.
+  if (!flash || flash.id !== id) return null
   return (
-    <div className={`golden-flash ${small ? "small" : ""}`} aria-live="polite">
+    <div key={flash.id} className={`golden-flash ${small ? "small" : ""}`} aria-live="polite">
       <div className="golden-card">
-        {t?.goldenText ? <FoldedPaper text={t.goldenText} golden seconds={0.9} /> : <div className="golden-paper">✨</div>}
+        <FoldedPaper text={flash.text} golden seconds={0.9} />
         <div className="golden-title">{L.goldenTitle}</div>
         <div className="golden-pts">{L.goldenPts}</div>
       </div>

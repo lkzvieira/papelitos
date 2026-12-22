@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { votableFor, votePicksFor, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar } from "../ui/avatars"
-import { Timer, useSend } from "../ui/common"
+import { Timer, useReportUntilDone, useSend } from "../ui/common"
 import { crowdScale } from "./Tv"
+import { rich } from "../ui/icons"
 
 type Send = ReturnType<typeof useSend>["send"]
 const MEDALS = ["🥇", "🥈", "🥉"]
@@ -24,12 +25,7 @@ export function useVoteTime(pub: PublicView | null, conn: GameConn | null) {
 
 /** The TV closes the vote when time runs out (the server ignores repeats). */
 export function useVoteTimeUp(conn: GameConn | null, time: ReturnType<typeof useVoteTime>, enabled: boolean) {
-  const reported = useRef<number | null>(null)
-  useEffect(() => {
-    if (!enabled || !conn || !time.endsAt || time.msLeft > 0 || reported.current === time.endsAt) return
-    reported.current = time.endsAt
-    conn.send({ type: "voteTimeUp" }).catch(() => (reported.current = null))
-  }, [enabled, conn, time.endsAt, time.msLeft])
+  useReportUntilDone(enabled && !!conn && !!time.endsAt && time.msLeft <= 0, time.endsAt, () => conn!.send({ type: "voteTimeUp" }))
 }
 
 export function TvVoting({ pub, send, time }: { pub: PublicView; send: Send; time: ReturnType<typeof useVoteTime> }) {
@@ -39,8 +35,8 @@ export function TvVoting({ pub, send, time }: { pub: PublicView; send: Send; tim
     <div className="vote-tv">
       <div className="vote-head">
         <div className="vote-kicker">{L.voteKicker}</div>
-        <h1 className="vote-title">{L.voteTitle}</h1>
-        <div className="vote-hint">{L.voteTvHint}</div>
+        <h1 className="vote-title">{rich(L.voteTitle)}</h1>
+        <div className="vote-hint">{rich(L.voteTvHint)}</div>
       </div>
       <div className="vote-cloud" style={{ fontSize: crowdScale(v.papelitos.length, [[60, 0.56], [44, 0.7], [30, 0.85]]) }}>
         {v.papelitos.map((w, i) => (
@@ -89,11 +85,11 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
   if (sent) {
     return (
       <div className="stack center vote-sent">
-        <div className="vote-big">🗳️</div>
+        <div className="vote-big">{rich("🗳️")}</div>
         <h2 className="title">{L.votesSent}</h2>
         <p className="muted">{L.votesSentHint}</p>
         <div className="vote-slots">
-          {sent.map((id, i) => <div key={id} className="vote-slot clay"><span>{MEDALS[i]}</span><b>{text(id)}</b></div>)}
+          {sent.map((id, i) => <div key={id} className="vote-slot clay"><span>{rich(MEDALS[i])}</span><b>{text(id)}</b></div>)}
         </div>
         <button className="btn clay" disabled={busy} onClick={() => { setPicks(sent); send({ type: "unvote" }) }}>{L.changeVotes}</button>
         {close}
@@ -105,7 +101,7 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
       <div className="vote-phone-top">
         <div>
           <h2 className="vote-phone-title">{L.votePhoneTitle}</h2>
-          <p className="muted">{myTeam !== null ? L.votePhoneHintTeam(myTeam === 0 ? 1 : 0) : L.votePhoneHint}</p>
+          <p className="muted">{rich(myTeam !== null ? L.votePhoneHintTeam(myTeam === 0 ? 1 : 0) : L.votePhoneHint)}</p>
         </div>
         <Timer ms={time.msLeft} total={time.total} />
       </div>
@@ -114,7 +110,7 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
           const i = picks.indexOf(w.id)
           return (
             <button key={w.id} className={`vote-chip ${i >= 0 ? "on" : ""}`} onClick={() => toggle(w.id)}>
-              {i >= 0 && <span className="vote-badge">{MEDALS[i]}</span>}
+              {i >= 0 && <span className="vote-badge">{rich(MEDALS[i])}</span>}
               {w.text}
             </button>
           )
@@ -122,7 +118,7 @@ export function PhoneVoting({ pub, priv, meId, isHost, send, busy, time }: {
       </div>
       <div className="vote-slots">
         {MEDALS.slice(0, need).map((m, i) => (
-          <div key={m} className="vote-slot clay"><span>{m}</span><b>{picks[i] ? text(picks[i]) : "…"}</b></div>
+          <div key={m} className="vote-slot clay"><span>{rich(m)}</span><b>{picks[i] ? text(picks[i]) : "…"}</b></div>
         ))}
       </div>
       <button className="btn clay primary huge" disabled={busy || picks.length !== need} onClick={() => send({ type: "vote", picks })}>

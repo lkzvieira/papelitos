@@ -15,6 +15,7 @@ import {
   useSend,
   useTeams,
   useTimeLeft,
+  useScreenOn,
   useStealLeft,
   useTimeUpReporter,
 } from "../ui/common"
@@ -23,6 +24,7 @@ import { PhoneTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { FoldedPaper } from "../ui/FoldedPaper"
 import { BOWL_SCENE_MS, BowlGo, BowlIntro } from "../ui/BowlIntro"
 import { PhoneVoting, useVoteTime } from "./Vote"
+import { rich } from "../ui/icons"
 import { SwipeButton } from "../ui/SwipeButton"
 
 type Send = ReturnType<typeof useSend>["send"]
@@ -52,6 +54,7 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
   const myTurn = pub?.turn?.playerId === conn.me
   useTimeUpReporter(pub, conn, msLeft, myTurn)
   useBellOnTimeUp(myTurn ? pub : null)
+  useScreenOn(!!myTurn && ["turnReady", "turnActive", "steal"].includes(pub?.phase ?? ""))
   const tbTime = useTiebreakTime(pub, conn)
   const tb = pub?.phase === "tiebreak" ? pub.tiebreak : null
   const tbMimerNow = !!tb && tb.current < 2 && tb.mimer[tb.order[tb.current as 0 | 1]] === conn.me
@@ -103,7 +106,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
           <>
             <Avatar id={me.avatar} size={36} />
             <b>{me.name}</b>
-            {isHost && <span className="crown">👑 host</span>}
+            {isHost && <span className="crown">{rich("👑")} host</span>}
           </>
         ) : (
           <b>Papelitos</b>
@@ -201,6 +204,23 @@ function CategoryIdeaPhone({ pub, send, busy, meId }: { pub: PublicView; send: S
   )
 }
 
+/** Host: remove someone who left (or joined twice), so the game can go on. Two taps. */
+function RemovePlayers({ pub, meId, send, busy }: { pub: PublicView; meId: string; send: Send; busy: boolean }) {
+  const L = useT()
+  const [open, setOpen] = useState(false)
+  const others = pub.players.filter((p) => p.id !== meId)
+  if (!others.length) return null
+  if (!open) return <button className="link-btn" onClick={() => setOpen(true)}>{L.removePlayer}</button>
+  return (
+    <div className="remove-list">
+      {others.map((p) => (
+        <ConfirmButton key={p.id} label={p.name} confirmLabel={L.removeAsk} disabled={busy} onConfirm={() => send({ type: "kick", playerId: p.id })} />
+      ))}
+      <button className="link-btn" onClick={() => setOpen(false)}>{L.close}</button>
+    </div>
+  )
+}
+
 function LobbyPhone({ pub, isHost, send, busy, onEdit, meId }: { pub: PublicView; isHost: boolean; send: Send; busy: boolean; onEdit: () => void; meId: string }) {
   const L = useT()
   const enough = pub.players.length >= LIMITS.minPlayers
@@ -221,6 +241,7 @@ function LobbyPhone({ pub, isHost, send, busy, onEdit, meId }: { pub: PublicView
           <button className="btn clay primary huge" disabled={busy || !enough} onClick={() => send({ type: "startWriting" })}>
             {enough ? L.everyoneIn : L.missingPlayers(LIMITS.minPlayers - pub.players.length)}
           </button>
+          <RemovePlayers pub={pub} meId={meId} send={send} busy={busy} />
         </>
       )}
     </div>
@@ -251,7 +272,7 @@ function IdeaBox({ suggest, texts, onPick, noneText }: {
 
   if (!ideas)
     return (
-      <button type="button" className="btn clay idea-btn" disabled={loading || full} onClick={load}>{L.ideaBtn}</button>
+      <button type="button" className="btn clay idea-btn" disabled={loading || full} onClick={load}>{rich(L.ideaBtn)}</button>
     )
   return (
     <div className="idea-box">
@@ -294,9 +315,12 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
         <p className="muted">{L.ready(pub.submitted.length, pub.players.length)}</p>
         <button className="btn clay" onClick={() => setEditing(true)}>{L.editMine}</button>
         {isHost && (
-          <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
-            {done ? L.drawTeams : L.waitingAll}
-          </button>
+          <>
+            <button className="btn clay primary huge" disabled={!done || busy} onClick={() => send({ type: "startTeams" })}>
+              {done ? L.drawTeams : L.waitingAll}
+            </button>
+            <RemovePlayers pub={pub} meId={meId} send={send} busy={busy} />
+          </>
         )}
       </div>
     )
@@ -306,8 +330,7 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
       className="stack"
       onSubmit={async (e) => {
         e.preventDefault()
-        await send({ type: "submitCards", texts })
-        setEditing(false)
+        if (await send({ type: "submitCards", texts })) setEditing(false)
       }}
     >
       <h1 className="title small">{L.writeN(n)}</h1>
@@ -442,6 +465,7 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
     <div className="stack">
       <h1 className="title small">{t.endReason === "time" ? L.timeUp : L.bowlEmpty}</h1>
       <p className="muted">{L.uncheck}</p>
+      <div className="review-list">
       {words.length === 0 && <p className="big-hint">{L.noHits}</p>}
       {words.map((w) => (
         <button key={w.id} className={`review-item clay ${w.ok ? "ok" : "off"} ${w.golden ? "golden" : ""}`} onClick={() => send({ type: "toggleReview", cardId: w.id })}>
@@ -452,9 +476,10 @@ function PlayPhone({ pub, priv, meId, isHost, send, busy, msLeft, serverNow }: {
         // Roubo: fix a wrong answer here (tap to switch between stolen and not stolen).
         <button className={`review-item clay steal-item ${t.steal.stolen ? "ok" : "off"}`} onClick={() => send({ type: "toggleReview", cardId: t.steal!.cardId! })}>
           <span className="check">{t.steal.stolen ? "✓" : "✕"}</span>
-          <span>{t.steal.stolen ? L.stolenItem : L.notStolenItem}: <b>{t.steal.text}</b></span>
+          <span>{rich(t.steal.stolen ? L.stolenItem : L.notStolenItem)}: <b>{t.steal.text}</b></span>
         </button>
       )}
+      </div>
       {t.endReason === "bowlEmpty" && t.remainingMs >= LIMITS.minCarryOverMs && (
         <p className="muted">{L.nextRoundWith(Math.round(t.remainingMs / 1000))}</p>
       )}
@@ -478,15 +503,15 @@ function EndedPhone({ pub, meId, isHost, send }: { pub: PublicView; meId: string
   const ROUNDS = useRounds()
   const best = Math.max(0, ...Object.values(pub.playerScores))
   const myAwards: { key: string; label: ReactNode }[] = [
-    ...(best > 0 && pub.playerScores[meId] === best ? [{ key: "mvp", label: `🏆 ${L.mvp}` }] : []),
-    ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [{ key: "hot", label: L.hotTurn }] : []),
+    ...(best > 0 && pub.playerScores[meId] === best ? [{ key: "mvp", label: rich(`🏆 ${L.mvp}`) }] : []),
+    ...(pub.hotTurns?.some((h) => h.playerId === meId) ? [{ key: "hot", label: rich(L.hotTurn) }] : []),
     ...(pub.roundStars ?? []).filter((r) => r.playerIds.includes(meId)).map((r) => ({ key: r.round, label: <>{ROUNDS[r.round].icon} {L.roundStar[r.round]}</> })),
   ]
   if (!revealed) {
     return (
       <div className="stack center">
         <Bowl size={120} mood="wow" />
-        <h2 className="title small">{L.lookAtTv}</h2>
+        <h2 className="title small">{rich(L.lookAtTv)}</h2>
         <button className="btn clay" onClick={() => setRevealed(true)}>{L.seeMyResult}</button>
       </div>
     )
@@ -520,13 +545,20 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
   const [log, setLog] = useState<HandAction[]>([])
   const chain = useRef<Promise<unknown>>(Promise.resolve())
   const serverActions = useRef(0)
+  const startHits = useRef(0)
+  if (log.length === 0) startHits.current = t.guessedCount
   serverActions.current = priv?.actions ?? 0
 
   const base: LocalHand = { hand: priv?.hand ?? [], upcoming: priv?.upcoming ?? [], guessed: 0 }
   // Replay the taps the server hasn't applied yet on top of its latest view.
+  // `from`: how many taps the server had when this screen opened. After a reload mid-turn the log
+  // starts empty but the server's count doesn't, so the two are compared from that point.
+  const from = useRef(0)
+  if (log.length === 0) from.current = priv?.actions ?? 0
+  const applied = Math.max(0, (priv?.actions ?? 0) - from.current)
   let shown = base
-  for (const a of log.slice(priv?.actions ?? 0)) shown = applyHand(shown, a) ?? shown
-  const guessed = Math.max(t.guessedCount, log.filter((a) => a === "correct").length)
+  for (const a of log.slice(applied)) shown = applyHand(shown, a) ?? shown
+  const guessed = Math.max(t.guessedCount, startHits.current + log.filter((a) => a === "correct").length)
 
   // The bowl's intro runs before the clock starts (startedAt); taps only count from then.
   const since = serverNow - ((t.startedAt ?? 0) - TURN_INTRO_MS)
@@ -542,7 +574,7 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
     chain.current = chain.current.then(async () => {
       const ok = await send({ type: a }, { quiet: true })
       // Refused (e.g. time ran out): drop the taps the server didn't take.
-      if (!ok) setLog((l) => l.slice(0, serverActions.current))
+      if (!ok) setLog((l) => l.slice(0, Math.max(0, serverActions.current - from.current)))
     })
   }
 
@@ -580,7 +612,7 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
         {/* Got it is a swipe (not a tap), so it can't be hit by mistake when you meant Skip. */}
         <SwipeButton label={L.gotIt} hint={L.swipeHint} disabled={!live || !current} onDone={() => tap("correct")} />
       </div>
-      <p className="muted">{guessed} {L.correctCount} · {shown.upcoming.length} {L.inBowl}</p>
+      <p className="muted">{guessed} {L.hits(guessed)} · {shown.upcoming.length} {L.inBowl}</p>
     </div>
   )
 }
@@ -597,14 +629,14 @@ function StealPhone({ pub, priv, meId, isHost, send, busy, offset }: {
   const thief = TEAMS[t.team === 0 ? 1 : 0]
   const buttons = (
     <div className="steal-buttons">
-      <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button>
+      <button className="btn clay primary huge" disabled={busy} onClick={() => send({ type: "stealResult", stolen: true })}>{rich(L.stealYes)}</button>
       <button className="btn clay" disabled={busy} onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button>
     </div>
   )
   if (mine) {
     return (
       <div className="stack center">
-        <div className="steal-title small" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+        <div className="steal-title small" style={{ background: thief.color, color: thief.dark }}>{rich("🕵️")} {L.stealTitle}</div>
         {priv?.stealCard && <div className="paper-card clay">{priv.stealCard}</div>}
         <h2 className="title small">{L.stealAsk}</h2>
         {buttons}
@@ -613,10 +645,10 @@ function StealPhone({ pub, priv, meId, isHost, send, busy, offset }: {
   }
   return (
     <div className="stack center">
-      <div className="steal-title" style={{ background: thief.color, color: thief.dark }}>🕵️ {L.stealTitle}</div>
+      <div className="steal-title" style={{ background: thief.color, color: thief.dark }}>{rich("🕵️")} {L.stealTitle}</div>
       <h1 className="title small">{me.team !== t.team ? L.stealPhoneThief : L.stealPhoneVictim(thief.name)}</h1>
       <StealClock pub={pub} offset={offset} />
-      {isHost && <div className="row host-row"><button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{L.stealYes}</button><button className="btn small" onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button></div>}
+      {isHost && <div className="row host-row"><button className="btn small" onClick={() => send({ type: "stealResult", stolen: true })}>{rich(L.stealYes)}</button><button className="btn small" onClick={() => send({ type: "stealResult", stolen: false })}>{L.stealNo}</button></div>}
     </div>
   )
 }

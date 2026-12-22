@@ -8,6 +8,7 @@ import { HowToPlayButton } from "../ui/HowToPlay"
 import { errorCode, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
 import { useAppSettings } from "../net/settings"
+import { rich } from "../ui/icons"
 import { FeedbackButton } from "../ui/FeedbackButton"
 
 export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null; extras?: Extras }
@@ -84,15 +85,15 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
                 <button className="btn clay primary huge" disabled={code.length !== 4}>{L.joinRoom}</button>
               </form>
               <button className="btn clay" onClick={() => { setGameMode("classic"); setExtras(NO_EXTRAS); setMode("create") }}>{L.createTv}</button>
-              <button className="btn clay" onClick={() => setMode("modes")}>{L.modesBtn}</button>
+              <button className="btn clay" onClick={() => setMode("modes")}>{rich(L.modesBtn)}</button>
             </>
           ) : (
             <p className="note clay">{L.onlineMissing}</p>
           )}
           <div className="home-row">
             <HowToPlayButton />
-            {settings?.demoEnabled && <a className="btn small" href="#/demo">{L.tryDemoShort}</a>}
-            {settings?.rankingEnabled && <a className="btn small" href="#/ranking">{L.rankingButton}</a>}
+            {settings?.demoEnabled && <a className="btn small" href="#/demo">{rich(L.tryDemoShort)}</a>}
+            {settings?.rankingEnabled && <a className="btn small" href="#/ranking">{rich(L.rankingButton)}</a>}
             <FeedbackButton />
           </div>
         </div>
@@ -107,7 +108,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
                 gameMode === "letter" ? L.tagLetter(letter) : gameMode === "category" ? L.tagCategory : null,
                 extras.steal ? L.tagSteal : null,
                 extras.golden ? L.tagGolden : null,
-              ].filter(Boolean).join(" · ")}
+              ].filter(Boolean).map((t, i) => <span key={i}>{i > 0 && " · "}{rich(t as string)}</span>)}
             </button>
           )}
           <div className="stepper-pair">
@@ -130,7 +131,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
               ["category", "🏷️", L.modeCategory],
             ] as [Mode, string, string][]).map(([m, icon, name]) => (
               <button key={m} className={`mode-opt clay ${gameMode === m ? "on" : ""}`} aria-pressed={gameMode === m} onClick={() => setGameMode(m)}>
-                <span className="mode-icon">{icon}</span>
+                <span className="mode-icon">{rich(icon)}</span>
                 <b>{name}</b>
               </button>
             ))}
@@ -144,7 +145,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
             ["golden", "✨", L.extraGolden, L.extraGoldenDesc],
           ] as [keyof Extras, string, string, string][]).map(([k, icon, name, desc]) => (
             <div key={k} className="extra-row clay">
-              <span className="mode-icon">{icon}</span>
+              <span className="mode-icon">{rich(icon)}</span>
               <span className="extra-text"><b>{name}</b><span className="mode-desc">{desc}</span></span>
               <button type="button" role="switch" aria-checked={extras[k]} aria-label={name}
                 className={`switch ${extras[k] ? "on" : ""}`} onClick={() => setExtras({ ...extras, [k]: !extras[k] })}>
