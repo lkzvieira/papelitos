@@ -1,3 +1,4 @@
+import { BowlBody } from "./clay"
 import { useT } from "../i18n"
 
 const INK = "#2b1d3a"
@@ -16,9 +17,7 @@ export function Connecting({ code }: { code: string }) {
         <span className="cn-paper" style={{ animationDelay: ".4s" }} />
         <span className="cn-paper" style={{ animationDelay: ".8s" }} />
         <svg className="cn-bowl" viewBox="0 0 160 110" width="160" height="110">
-          <path d="M8 36 H152 Q146 104 80 104 Q14 104 8 36Z" fill="#4cc9f0" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
-          <path d="M8 36 H152" stroke={INK} strokeWidth="6" />
-          <ellipse cx="38" cy="58" rx="12" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 38 58)" />
+          <BowlBody papers={false} />
           <g className="cn-eyes">
             <circle cx="64" cy="64" r="6" fill={INK} /><circle cx="96" cy="64" r="6" fill={INK} />
             <circle cx="66" cy="62" r="2" fill="#fff" /><circle cx="98" cy="62" r="2" fill="#fff" />

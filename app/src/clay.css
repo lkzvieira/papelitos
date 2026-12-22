@@ -37,8 +37,10 @@
 .turn-tv .player-big { font-size: 3.2em; }
 .turn-tv .team-tag { font-size: 1.05em; }
 .turn-bowl { position: relative; display: grid; place-items: center; }
-.tv .turn-bowl .bowl { width: 15em; animation: none; }
-.turn-bowl .hop { animation: hop .45s cubic-bezier(.3,.9,.4,1); }
+.tv .turn-bowl .bowl { width: 15em; }
+.turn-bowl .bowl .art { animation: none; } .turn-bowl .bowl .art-shadow { animation: none; }
+.turn-bowl .hop .art-shadow { animation: hopShadow .45s ease-out; }
+.turn-bowl .hop .art { animation: hop .45s cubic-bezier(.3,.9,.4,1); }
 @keyframes hop { 0% { transform: none; } 30% { transform: translateY(-12%) scale(.96,1.06); } 65% { transform: translateY(0) scale(1.07,.92); } 100% { transform: none; } }
 .turn-counts { display: flex; gap: .7em; }
 .turn-count { background: var(--paper); padding: .2em .9em .3em; text-align: center; font-weight: 600; min-width: 6em; }
@@ -119,3 +121,15 @@
   .phone-main:has(.lobby-cat) { padding-bottom: 56px; }
   .lobby-cat .link-btn { padding: 2px; }
 }
+
+/* Characters and bowl: the art moves, its shadow stays flat on the ground (light from above).
+   The art rocks on its base; as it rises, the shadow gets smaller and lighter. */
+:where(.avatar, .bowl) { position: relative; display: inline-block; flex: none; width: var(--s); vertical-align: middle; }
+:where(.avatar) { aspect-ratio: 1; } :where(.bowl) { aspect-ratio: 160 / 114; }
+.art, .art-shadow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.art { transform-origin: 50% 96%; }
+.art-shadow { transform-origin: 50% 96%; }
+@keyframes bobShadow { 0%, 100% { transform: translateX(-1.5%); opacity: 1; } 50% { transform: translateX(1.5%) scaleX(.8); opacity: .65; } }
+@keyframes wobbleShadow { 0%, 100% { transform: translateX(-1.6%) scaleX(.97); } 50% { transform: translateX(1.6%) scaleX(1.03); } }
+@keyframes hopShadow { 0%, 100% { transform: none; opacity: 1; } 30% { transform: scaleX(.78); opacity: .6; } 65% { transform: scaleX(1.08); } }
+@media (prefers-reduced-motion: reduce) { .art, .art-shadow { animation: none !important; } }

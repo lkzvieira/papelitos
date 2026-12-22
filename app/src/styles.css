@@ -71,11 +71,13 @@ button { font-family: inherit; }
 .note { background: var(--paper); color: var(--ink); padding: 16px; }
 a.btn { text-decoration: none; text-align: center; }
 
-.avatar.bounce { animation: bob 2.4s ease-in-out infinite; }
-.cloud-item:nth-child(2n) .avatar.bounce { animation-delay: -1.2s; }
-.cloud-item:nth-child(3n) .avatar.bounce { animation-delay: -0.6s; }
+.avatar.bounce .art { animation: bob 2.4s ease-in-out infinite; }
+.avatar.bounce .art-shadow { animation: bobShadow 2.4s ease-in-out infinite; }
+.cloud-item:nth-child(2n) .avatar.bounce > svg { animation-delay: -1.2s; }
+.cloud-item:nth-child(3n) .avatar.bounce > svg { animation-delay: -0.6s; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
-.bowl { animation: wobble 3s ease-in-out infinite; }
+.bowl .art { animation: wobble 3s ease-in-out infinite; }
+.bowl .art-shadow { animation: wobbleShadow 3s ease-in-out infinite; }
 @keyframes wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 /* Timer */

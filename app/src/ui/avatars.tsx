@@ -324,20 +324,24 @@ export const AVATARS: Record<string, { label: string; draw: () => React.ReactNod
 
 export const AVATAR_KEYS = Object.keys(AVATARS)
 
+/** The shadow on the ground is its own picture under the art, so it stays flat and still while the art moves. */
+function Shadow({ box, cx, cy, rx, ry }: { box: string; cx: number; cy: number; rx: number; ry: number }) {
+  return (
+    <svg viewBox={box} className="art-shadow" aria-hidden="true">
+      <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={INK} opacity=".24" />
+    </svg>
+  )
+}
+
 export function Avatar({ id, size = 56, bounce = false }: { id: string; size?: number; bounce?: boolean }) {
   const a = AVATARS[id] ?? AVATARS.coxinha
   return (
-    <svg
-      viewBox="0 0 100 100"
-      width={size}
-      height={size}
-      className={bounce ? "avatar bounce" : "avatar"}
-      role="img"
-      aria-label={a.label}
-    >
-      <ellipse cx="50" cy="96" rx="27" ry="3.6" fill={INK} opacity=".22" />
-      {clay((a.draw() as React.ReactElement<{ children: React.ReactNode }>).props.children)}
-    </svg>
+    <span className={bounce ? "avatar bounce" : "avatar"} style={{ ["--s" as string]: `${size}px` }}>
+      <Shadow box="0 0 100 100" cx={50} cy={96} rx={27} ry={3.6} />
+      <svg viewBox="0 0 100 100" className="art" role="img" aria-label={a.label}>
+        {clay((a.draw() as React.ReactElement<{ children: React.ReactNode }>).props.children)}
+      </svg>
+    </span>
   )
 }
 
@@ -345,7 +349,9 @@ export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "ha
   // "lost": grey, X eyes and a small scared mouth (the room wasn't found).
   const lost = mood === "lost"
   return (
-    <svg viewBox="0 -4 160 114" width={size} height={(size * 114) / 160} role="img" aria-label="Tigela" className="bowl">
+    <span className="bowl" style={{ ["--s" as string]: `${size}px` }}>
+    <Shadow box="0 -4 160 114" cx={80} cy={105} rx={48} ry={4} />
+    <svg viewBox="0 -4 160 114" className="art" role="img" aria-label="Tigela">
       <BowlBody grey={lost} />
       {!lost && <><ellipse cx="53" cy="77" rx="6" ry="4" fill="#ff8fa3" opacity=".75" /><ellipse cx="107" cy="77" rx="6" ry="4" fill="#ff8fa3" opacity=".75" /></>}
       <g transform="translate(0 4)">
@@ -374,5 +380,6 @@ export function Bowl({ size = 160, mood = "happy" }: { size?: number; mood?: "ha
       )}
       </g>
     </svg>
+    </span>
   )
 }

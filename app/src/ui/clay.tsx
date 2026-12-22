@@ -68,7 +68,6 @@ function Slip({ x, y, r, s = 1 }: { x: number; y: number; r: number; s?: number 
 export function BowlBody({ grey = false, papers = true }: { grey?: boolean; papers?: boolean }) {
   return (
     <>
-      <ellipse cx="80" cy="106" rx="50" ry="4" fill={INK} opacity=".28" />
       <ellipse cx="80" cy="35" rx="72" ry="10" fill={grey ? "#5b5c68" : "url(#bowl-in)"} stroke={INK} strokeWidth="5" />
       {papers && (
         <>
