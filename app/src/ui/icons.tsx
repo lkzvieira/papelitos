@@ -49,6 +49,7 @@ const ART: Record<string, ReactNode> = {
   "▶": <path d="M14 6 L52 30 L14 54Z" fill={GREEN} {...o} />,
   "⚠": <><path d="M30 5 L56 53 H4Z" fill={GOLD} {...o} /><path d="M30 22 V36" {...l} strokeWidth="6" /><circle cx="30" cy="45" r="3.4" fill={INK} /></>,
   "⏱": <><path d="M24 4 H36 V13 H24Z" fill={RED} {...o} /><circle cx="30" cy="34" r="21" fill={PAPER} {...o} /><path d="M30 34 L38 24" {...l} strokeWidth="5" /></>,
+  "🛡": <><path d="M30 4 L52 12 V30 Q50 47 30 56 Q10 47 8 30 V12Z" fill={BLUE} {...o} /><path d="M20 30 L27 38 L41 22" {...l} strokeWidth="6" /></>,
   "🤐": <><circle cx="30" cy="30" r="25" fill={GOLD} {...o} /><circle cx="21" cy="24" r="3.6" fill={INK} /><circle cx="39" cy="24" r="3.6" fill={INK} /><path d="M17 40 H43 M21 36 V44 M27 36 V44 M33 36 V44 M39 36 V44" {...l} strokeWidth="3" /></>,
 }
 

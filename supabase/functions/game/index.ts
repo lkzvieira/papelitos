@@ -73,6 +73,29 @@ async function recordGame(s: State) {
   }
 }
 
+/** The word filter refused something the player wrote (see the word_filter migration). */
+class BlockedError extends GameError {
+  constructor(readonly words: string[]) {
+    super("word_blocked")
+  }
+}
+
+/** What this action would put on screen in the player's own words. */
+function writtenTexts(a: Action): string[] {
+  if (a.type === "submitCards") return (a.texts ?? []).map(String)
+  if (a.type === "tbWrite" || a.type === "categoryIdea") return a.text ? [String(a.text)] : []
+  return []
+}
+
+/** Refuses offensive words. If the check itself fails, the game goes on. */
+async function checkWords(s: State, action: Action) {
+  const texts = writtenTexts(action).slice(0, 30).map((t) => t.trim().slice(0, 80)).filter(Boolean)
+  if (!texts.length) return
+  const { data, error } = await admin.rpc("check_words", { p_texts: texts, p_lang: s.settings.lang })
+  if (error) return console.error("check_words", error)
+  if (data?.length) throw new BlockedError(data.map((r: { blocked: string }) => r.blocked))
+}
+
 /** Applies the action and returns the caller's private view, so their phone doesn't wait for Realtime. */
 async function act(userId: string, code: string, action: Action | null) {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -82,6 +105,7 @@ async function act(userId: string, code: string, action: Action | null) {
     const prev = data.state as State
     if (!action) return privateView(prev, userId) // ping: checks the room exists
     const next = apply(prev, userId, action, ctx())
+    if (attempt === 0) await checkWords(prev, action)
     if (next.version === prev.version) return privateView(prev, userId)
     const { data: ok, error: e2 } = await admin.rpc("commit_room", {
       p_code: code,
@@ -116,6 +140,7 @@ Deno.serve(async (req) => {
     const priv = await act(userId, code, body.ping ? null : (body.action as Action))
     return json({ ok: true, priv })
   } catch (e) {
+    if (e instanceof BlockedError) return json({ error: e.code, words: e.words }, 400)
     if (e instanceof GameError) return json({ error: e.code }, 400)
     console.error(e)
     return json({ error: "server_error" }, 500)

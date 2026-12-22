@@ -27,6 +27,7 @@ const pt = {
   letterRule: (l: string) => `Todo papelito começa com\u00a0${l}`,
   letterBadge: (l: string) => `Só vale com ${l}!`,
   newLetter: "🎲 Outra letra",
+  blockedHint: "Palavra bloqueada. Troque por outra.",
   wrongLetterHint: (l: string) => `Tem que começar com ${l}`,
   demoLetterMode: "🔤 Modo letra",
   // modes and extras
@@ -374,6 +375,7 @@ const en: Dict = {
   letterRule: (l: string) => `Every papelito starts with\u00a0${l}`,
   letterBadge: (l: string) => `Only ${l} words!`,
   newLetter: "🎲 Another letter",
+  blockedHint: "Blocked word. Try another one.",
   wrongLetterHint: (l: string) => `Must start with ${l}`,
   demoLetterMode: "🔤 Letter mode",
   // modes and extras
@@ -715,6 +717,7 @@ export const ERROR_TEXT: Record<Lang, Record<string, string>> = {
     room_full: "A sala está cheia.",
     cards_incomplete: "Preencha todos os papelitos.",
     waiting_for_cards: "Ainda tem gente escrevendo.",
+    word_blocked: "Essa palavra foi bloqueada pelas políticas de palavras do Papelitos: nada de racismo, homofobia, misoginia ou outras ofensas. Troque por outra.",
     wrong_letter: "Todos os papelitos têm que começar com a letra da rodada.",
     own_papelito: "Não dá pra votar nos seus papelitos.",
     own_team: "Só dá pra votar nos papelitos do time adversário.",
@@ -739,6 +742,7 @@ export const ERROR_TEXT: Record<Lang, Record<string, string>> = {
     room_full: "The room is full.",
     cards_incomplete: "Fill in all your papelitos.",
     waiting_for_cards: "Some people are still writing.",
+    word_blocked: "This word was blocked under the Papelitos word policy: no racism, homophobia, misogyny or other abuse. Try another one.",
     wrong_letter: "Every papelito has to start with the round's letter.",
     own_papelito: "You can't vote for your own papelitos.",
     own_team: "You can only vote for the other team's papelitos.",

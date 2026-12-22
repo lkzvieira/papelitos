@@ -49,7 +49,7 @@ function ConfirmButton({ label, confirmLabel, onConfirm, disabled }: {
 
 export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fallbackLang?: Lang }) {
   const { pub, priv } = useRoom(conn)
-  const { send, error, busy } = useSend(conn)
+  const { send, error, busy, blocked } = useSend(conn)
   const msLeft = useTimeLeft(pub, conn)
   const myTurn = pub?.turn?.playerId === conn.me
   useTimeUpReporter(pub, conn, msLeft, myTurn)
@@ -65,12 +65,13 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
 
   return (
     <LangContext.Provider value={pub.settings.lang}>
-      <PhoneBody pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} serverNow={Date.now() + conn.offset()} error={error} tbTime={tbTime} voteTime={voteTime} suggest={conn.suggest} />
+      <PhoneBody blocked={blocked} pub={pub} priv={priv} meId={conn.me} send={send} busy={busy} msLeft={msLeft} serverNow={Date.now() + conn.offset()} error={error} tbTime={tbTime} voteTime={voteTime} suggest={conn.suggest} />
     </LangContext.Provider>
   )
 }
 
-function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTime, voteTime, suggest }: {
+function PhoneBody({ blocked, pub, priv, meId, send, busy, msLeft, serverNow, error, tbTime, voteTime, suggest }: {
+  blocked: string[]
   pub: PublicView; priv: PrivateView | null; meId: string; send: Send; busy: boolean; msLeft: number; serverNow: number; error: string | null
   tbTime: ReturnType<typeof useTiebreakTime>
   voteTime: ReturnType<typeof useVoteTime>
@@ -90,7 +91,7 @@ function PhoneBody({ pub, priv, meId, send, busy, msLeft, serverNow, error, tbTi
   if (!me) body = <Join pub={pub} send={send} busy={busy} />
   else if (pub.phase === "lobby" && editing) body = <Join pub={pub} send={send} busy={busy} me={me} onDone={() => setEditing(false)} />
   else if (pub.phase === "lobby") body = <LobbyPhone pub={pub} isHost={isHost} send={send} busy={busy} onEdit={() => setEditing(true)} meId={me.id} />
-  else if (pub.phase === "writing") body = <WritePhone pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
+  else if (pub.phase === "writing") body = <WritePhone blocked={blocked} pub={pub} priv={priv} send={send} busy={busy} meId={me.id} isHost={isHost} suggest={suggest} />
   else if (pub.phase === "teams") body = <TeamsPhone pub={pub} isHost={isHost} send={send} busy={busy} meTeam={me.team} />
   else if (pub.phase === "ended") body = <EndedPhone pub={pub} meId={me.id} isHost={isHost} send={send} />
   else if (pub.phase === "voting" && pub.voting)
@@ -291,7 +292,9 @@ function IdeaBox({ suggest, texts, onPick, noneText }: {
   )
 }
 
-function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
+function WritePhone({ pub, priv, send, busy, meId, isHost, suggest, blocked }: {
+  /** Texts the word filter refused; marked until the player changes them. */
+  blocked: string[]
   pub: PublicView; priv: PrivateView | null; send: Send; busy: boolean; meId: string; isHost: boolean
   suggest: GameConn["suggest"]
 }) {
@@ -340,12 +343,13 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
             onReroll={isHost && pub.submitted.length === 0 ? () => send({ type: "redrawCategory" }) : undefined} />
         ) : <p className="muted">{L.writeHint}</p>}
       {texts.map((t, i) => {
-        const bad = !!letter && !!t.trim() && firstLetter(t) !== letter
+        const refused = blocked.includes(t.trim())
+        const bad = refused || (!!letter && !!t.trim() && firstLetter(t) !== letter)
         return (
           <div key={i} className="paper-wrap">
             <input className={`input clay paper ${bad ? "bad" : ""}`} placeholder={letter ? `${letter}…` : L.paperN(i + 1)} value={t} maxLength={LIMITS.cardMax}
               onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))} />
-            {bad && <span className="bad-hint">{L.wrongLetterHint(letter!)}</span>}
+            {bad && <span className="bad-hint">{refused ? L.blockedHint : L.wrongLetterHint(letter!)}</span>}
           </div>
         )
       })}
@@ -363,7 +367,7 @@ function WritePhone({ pub, priv, send, busy, meId, isHost, suggest }: {
         }}
       />
       )}
-      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim() || (!!letter && firstLetter(t) !== letter))}>{L.toBowl}</button>
+      <button className="btn clay primary huge" disabled={busy || texts.some((t) => !t.trim() || blocked.includes(t.trim()) || (!!letter && firstLetter(t) !== letter))}>{L.toBowl}</button>
     </form>
   )
 }

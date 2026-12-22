@@ -110,9 +110,12 @@ export function suggestLocal(opts: SuggestOpts, taken: string[] = []): string[] 
 
 export class ClientError extends Error {
   code: string
-  constructor(code: string) {
+  /** word_blocked: the texts the filter refused. */
+  words: string[]
+  constructor(code: string, words: string[] = []) {
     super(code)
     this.code = code
+    this.words = words
   }
 }
 
@@ -214,13 +217,18 @@ async function callGame(body: Record<string, unknown>): Promise<any> {
   const t1 = Date.now()
   if (error) {
     let code = "network"
+    let words: string[] = []
     try {
       const ctx = (error as any).context
-      if (ctx?.json) code = (await ctx.json()).error ?? code
+      if (ctx?.json) {
+        const reply = await ctx.json()
+        code = reply.error ?? code
+        words = reply.words ?? []
+      }
     } catch {
       /* keep generic code */
     }
-    throw new ClientError(code)
+    throw new ClientError(code, words)
   }
   if (data?.serverNow) sampleClock(data.serverNow, t0, t1)
   if (data?.error) throw new ClientError(data.error)

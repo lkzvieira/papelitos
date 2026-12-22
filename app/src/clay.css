@@ -142,3 +142,12 @@
 .tv .end-faces .avatar { width: 3.3em; height: 3.3em; }
 .tv .end-faces.many { flex-wrap: wrap; align-content: center; } .tv .end-faces.many .avatar { width: 2.3em; height: 2.3em; }
 .admin .flag { display: inline-block; vertical-align: -.12em; }
+/* Admin > Filtro */
+.admin-scroll { overflow-x: auto; }
+.filter-group { border-top: 1px solid rgba(43,29,58,.15); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.filter-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .filter-head .muted { color: inherit; opacity: .8; }
+.filter-group summary { cursor: pointer; font-weight: 600; }
+.filter-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.filter-terms button { font: inherit; font-size: 15px; padding: 3px 11px; border: 2px solid var(--ink); border-radius: 999px; background: #e4e0ea; color: var(--ink); opacity: .7; text-decoration: line-through; cursor: pointer; }
+.filter-terms button.on { background: #fff; opacity: 1; text-decoration: none; }
+.toast { width: max-content; box-sizing: border-box; pointer-events: none; }

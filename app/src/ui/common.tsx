@@ -48,9 +48,10 @@ export function useRoom(conn: GameConn | null): Snapshot {
 export function useSend(conn: GameConn | null) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [blocked, setBlocked] = useState<string[]>([])
   useEffect(() => {
     if (!error) return
-    const t = setTimeout(() => setError(null), 3500)
+    const t = setTimeout(() => setError(null), error === "word_blocked" ? 7000 : 3500)
     return () => clearTimeout(t)
   }, [error])
   /** Sends an action; resolves to false (and shows a toast) if it was refused. */
@@ -59,15 +60,17 @@ export function useSend(conn: GameConn | null) {
     if (!opts.quiet) setBusy(true)
     try {
       await conn.send(action)
+      setBlocked([])
       return true
     } catch (e) {
       setError(errorCode(e))
+      if (e instanceof ClientError && e.words.length) setBlocked(e.words)
       return false
     } finally {
       if (!opts.quiet) setBusy(false)
     }
   }
-  return { send, error, busy }
+  return { send, error, busy, blocked }
 }
 
 /**

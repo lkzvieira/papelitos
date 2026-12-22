@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { onlineAvailable, supabase } from "../net/client"
 import { RankingBrowser } from "./RankingPage"
 import { HistoryTab } from "./AdminHistory"
+import { FilterTab } from "./AdminFilter"
 import { adminFeedback, adminFeedbackDelete, adminFeedbackUpdate, type FeedbackRow } from "../net/feedback"
 import { getAppSettingsFresh, setAppSetting, type AppSettings, type SettingKey } from "../net/settings"
 import { Bowl } from "../ui/avatars"
@@ -120,7 +121,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
   const [lang, setLang] = useState<"" | "pt" | "en">("")
   const [status, setStatus] = useState<"" | Word["status"]>("")
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<"words" | "history" | "ideas" | "ranking" | "feedback" | "tests" | "admins">("words")
+  const [tab, setTab] = useState<"words" | "filter" | "history" | "ideas" | "ranking" | "feedback" | "tests" | "admins">("words")
 
   const loadStats = useCallback(async () => {
     const sb = supabase()
@@ -165,6 +166,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
       </header>
       <nav className="admin-tabs">
         <button className={tab === "words" ? "on" : ""} onClick={() => setTab("words")}>{rich("📚 Palavras")}</button>
+        <button className={tab === "filter" ? "on" : ""} onClick={() => setTab("filter")}>{rich("🛡️ Filtro")}</button>
         <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>{rich("📜 Histórico")}</button>
         <button className={tab === "ideas" ? "on" : ""} onClick={() => setTab("ideas")}>{rich("💡 Sugestões")}</button>
         <button className={tab === "ranking" ? "on" : ""} onClick={() => setTab("ranking")}>{rich("🏆 Ranking")}</button>
@@ -172,7 +174,7 @@ function Dashboard({ email, onSignOut }: { email: string | null; onSignOut: () =
         <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>{rich("🧪 Área de teste")}</button>
         <button className={tab === "admins" ? "on" : ""} onClick={() => setTab("admins")}>{rich("🔑 Admins")}</button>
       </nav>
-      {tab === "admins" ? <AdminsTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "history" ? <HistoryTab /> : tab === "feedback" ? <FeedbackTab /> : tab === "ideas" ? <IdeasTab /> : (
+      {tab === "admins" ? <AdminsTab /> : tab === "filter" ? <FilterTab /> : tab === "tests" ? <TestsTab /> : tab === "ranking" ? <RankingTab /> : tab === "history" ? <HistoryTab /> : tab === "feedback" ? <FeedbackTab /> : tab === "ideas" ? <IdeasTab /> : (
       <main className="admin-main wide">
         {error && <p className="admin-msg">{error}</p>}
 
