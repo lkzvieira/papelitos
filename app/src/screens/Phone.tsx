@@ -1,3 +1,4 @@
+import { goFullscreen } from "../ui/appShell"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { applyHand, categoryLabel, firstLetter, LIMITS, PRESET_CATEGORIES, TURN_INTRO_MS, type HandAction, type Lang, type LocalHand, type PrivateView, type PublicView } from "../../../supabase/functions/_shared/engine"
 import { dict, LangContext, LangPicker, useT } from "../i18n"
@@ -145,6 +146,7 @@ function Join({ pub, send, busy, me, onDone }: { pub: PublicView; send: Send; bu
       onSubmit={async (e) => {
         e.preventDefault()
         localStorage.setItem("papelitos.name", name.trim())
+        goFullscreen()
         const ok = await send({ type: "join", name, avatar })
         if (ok) onDone?.()
       }}

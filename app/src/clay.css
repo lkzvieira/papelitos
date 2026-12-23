@@ -232,3 +232,14 @@
 .on-team .vote-phone-title, .on-team .link-btn { color: var(--ink); opacity: 1; }
 /* A touch darker than the ink, so it also reads on the pink of Barulho (4.7:1). */
 .phone .round-mini { color: #1c1028; text-shadow: none; }
+
+/* The phone holds still like an app (ui/appShell.ts): the page is pinned and only #root scrolls, if a screen doesn't fit. */
+html.app-lock, html.app-lock body { overflow: hidden; overscroll-behavior: none; }
+html.app-lock body { position: fixed; inset: 0; width: 100%; height: auto; min-height: 0; }
+html.app-lock #root { height: var(--app-h, 100dvh); min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
+html.app-lock :is(.phone, .home, .not-found, .connecting) { min-height: var(--app-h, 100dvh); touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.app-lock :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+html.app-lock :is(.vote-list, .review-list, .remove-list, .modal-back, .modal) { overscroll-behavior: contain; }
+/* Opened from the home screen there's no browser bar: keep clear of the clock and the home line. */
+html.app-lock .phone { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+html.app-lock .corner-back { bottom: calc(12px + env(safe-area-inset-bottom)); }
