@@ -224,3 +224,11 @@
 .help-btn, .phone .lang-btn, .home .lang-btn, .phone .link-btn { position: relative; }
 .help-btn::after, .phone .lang-btn::after, .home .lang-btn::after, .phone .link-btn::after, .modal-x::after { content: ""; position: absolute; inset: -9px -3px; }
 .help-btn::after, .modal-x::after { inset: -8px; }
+
+/* Small text straight on a bright colour (team or round) is dark, never cream: cream is too faint on them. */
+.on-team .phone-top { background: rgba(255,255,255,.22); color: var(--ink); }
+.on-team .phone-top .muted { opacity: 1; }
+.on-team .phone-main .muted, .on-team .phone-main .big-hint { color: var(--ink); opacity: 1; font-weight: 500; }
+.on-team .vote-phone-title, .on-team .link-btn { color: var(--ink); opacity: 1; }
+/* A touch darker than the ink, so it also reads on the pink of Barulho (4.7:1). */
+.phone .round-mini { color: #1c1028; text-shadow: none; }

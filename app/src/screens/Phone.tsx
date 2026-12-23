@@ -102,7 +102,7 @@ function PhoneBody({ blocked, pub, priv, meId, send, busy, msLeft, serverNow, er
   else body = <PlayPhone pub={pub} priv={priv} meId={me.id} isHost={isHost} send={send} busy={busy} msLeft={msLeft} serverNow={serverNow} />
 
   return (
-    <div className="phone" style={{ ["--team" as any]: color }}>
+    <div className={`phone ${me?.team != null ? "on-team" : ""}`} style={{ ["--team" as any]: color }}>
       <header className="phone-top">
         {me ? (
           <>

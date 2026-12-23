@@ -156,7 +156,8 @@ a.btn { text-decoration: none; text-align: center; }
 .cloud { display: flex; flex-wrap: wrap; gap: .9em; justify-content: center; max-width: 42em; }
 .cloud-item { display: flex; flex-direction: column; align-items: center; color: var(--paper); font-weight: 600; font-size: 1em; gap: .15em; }
 .cloud-item .avatar { width: 3.3em; height: 3.3em; }
-.cloud-item.dim { opacity: .35; filter: grayscale(.6); }
+/* Still writing: only the character fades; the name stays sharp, so the room can call them. */
+.cloud-item.dim .avatar { opacity: .4; filter: grayscale(.6); }
 
 .teams { display: flex; gap: 1.2em; flex-wrap: wrap; justify-content: center; }
 .team-col { padding: .8em 1em; min-width: 12em; display: flex; flex-direction: column; gap: .45em; }
