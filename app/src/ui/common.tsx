@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import type { PublicView, RoundKey, Team } from "../../../supabase/functions/_shared/engine"
+import type { EndSound, PublicView, RoundKey, Team } from "../../../supabase/functions/_shared/engine"
 import type { GameConn, Snapshot } from "../net/client"
 import { ClientError } from "../net/client"
 import { errorMessage, ROUND_TEXT, TEAM_NAMES, useLang } from "../i18n"
+import { PLAY_END_SOUND } from "./endSounds"
 import { RoundIcon } from "./roundIcons"
 
 // Each round's colour stands clearly apart from the brand purple (#5b4bc4) and from the others.
@@ -165,23 +166,11 @@ const unlock = () => {
   } catch { /* audio not available */ }
 }
 if (typeof document !== "undefined") for (const e of ["pointerdown", "keydown"]) document.addEventListener(e, unlock, true)
-export function ding(times = 3) {
+/** Time's up: plays the sound the host picked for the room. */
+export function timeUpSound(kind: EndSound = "beep") {
   try {
     unlock()
-    if (!audio) return
-    for (let i = 0; i < times; i++) {
-      const o = audio.createOscillator()
-      const g = audio.createGain()
-      o.type = "triangle"
-      o.frequency.value = 880
-      const t = audio.currentTime + i * 0.22
-      g.gain.setValueAtTime(0.0001, t)
-      g.gain.exponentialRampToValueAtTime(0.4, t + 0.02)
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2)
-      o.connect(g).connect(audio.destination)
-      o.start(t)
-      o.stop(t + 0.21)
-    }
+    if (audio) (PLAY_END_SOUND[kind] ?? PLAY_END_SOUND.beep)(audio, audio.destination, audio.currentTime + 0.02)
   } catch {
     /* audio not available */
   }
@@ -286,7 +275,7 @@ export function useBellOnTimeUp(pub: PublicView | null) {
     const key = `${pub.game}-${pub.turn.playerId}-${pub.turn.startedAt}`
     if (last.current === key) return
     last.current = key
-    ding()
+    timeUpSound(pub.settings.sound)
     navigator.vibrate?.([200, 100, 200])
   }, [pub])
 }

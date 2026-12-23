@@ -150,6 +150,11 @@ const pt = {
   // settings
   cardsPerPlayer: "Papelitos por pessoa",
   secondsPerTurn: "Segundos por turno",
+  endSound: "Som do fim do tempo",
+  endSounds: { beep: "Pi, pi, pi", horn: "Buzina de auditório", whistle: "Apito de juiz", marimba: "Marimba", bell: "Sino de boxe" },
+  prevSound: "Som anterior",
+  nextSound: "Próximo som",
+  hearSound: "Ouvir",
   decrease: "Diminuir",
   increase: "Aumentar",
   // lobby
@@ -508,6 +513,11 @@ const en: Dict = {
   backConfirm: "People are in the room. Tap again to leave",
   cardsPerPlayer: "Papelitos per person",
   secondsPerTurn: "Seconds per turn",
+  endSound: "Time's up sound",
+  endSounds: { beep: "Beep, beep, beep", horn: "Game show horn", whistle: "Referee whistle", marimba: "Marimba", bell: "Boxing bell" },
+  prevSound: "Previous sound",
+  nextSound: "Next sound",
+  hearSound: "Play",
   decrease: "Decrease",
   increase: "Increase",
   joinByPhone: "Join on your phone",

@@ -42,7 +42,7 @@ export function TvScreen({ conn, joinUrl, fallbackLang = "pt" }: { conn: GameCon
   // Keeps the TV awake in the background (wake lock + silent video); no button on screen.
   useKeepAwake()
   const tbTime = useTiebreakTime(pub, conn)
-  useTiebreakTimeUp(conn, tbTime, true)
+  useTiebreakTimeUp(conn, tbTime, true, pub?.settings.sound)
   const voteTime = useVoteTime(pub, conn)
   useVoteTimeUp(conn, voteTime, true)
   const stealLeft = useStealLeft(pub, conn)
@@ -165,7 +165,7 @@ function Lobby({ pub, joinUrl, send, busy }: { pub: PublicView; joinUrl: string;
   }, [confirmBack])
   const back = () => {
     if (pub.players.length > 0 && !confirmBack) return setConfirmBack(true)
-    backToSetup({ cardsPerPlayer: s.cardsPerPlayer, secondsPerTurn: s.secondsPerTurn, mode: s.mode, letter: s.mode === "letter" ? s.letter ?? null : null, extras: extrasOf(pub) })
+    backToSetup({ cardsPerPlayer: s.cardsPerPlayer, secondsPerTurn: s.secondsPerTurn, mode: s.mode, letter: s.mode === "letter" ? s.letter ?? null : null, extras: extrasOf(pub), sound: s.sound })
   }
   return (
     <div className="lobby">

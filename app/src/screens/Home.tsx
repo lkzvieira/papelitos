@@ -1,17 +1,17 @@
 import { primeKeepAwake } from "../ui/keepAwake"
 import { useState } from "react"
-import { DEFAULT_SETTINGS, LIMITS, NO_EXTRAS, type Extras, type Lang, type Mode } from "../../../supabase/functions/_shared/engine"
+import { DEFAULT_SETTINGS, END_SOUNDS, LIMITS, NO_EXTRAS, type EndSound, type Extras, type Lang, type Mode } from "../../../supabase/functions/_shared/engine"
 import { LangPicker, useT } from "../i18n"
 import { createOnlineRoom, onlineAvailable } from "../net/client"
 import { Bowl } from "../ui/avatars"
 import { HowToPlayButton } from "../ui/HowToPlay"
-import { errorCode, Toast } from "../ui/common"
+import { errorCode, timeUpSound, Toast } from "../ui/common"
 import { Stepper } from "./Tv"
 import { useAppSettings } from "../net/settings"
 import { rich } from "../ui/icons"
 import { FeedbackButton } from "../ui/FeedbackButton"
 
-export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null; extras?: Extras }
+export interface SetupChoices { cardsPerPlayer: number; secondsPerTurn: number; mode: Mode; letter: string | null; extras?: Extras; sound?: EndSound }
 const SETUP_KEY = "papelitos.backToSetup"
 
 /** Called by the TV's "‹ Tela anterior": go back to the room setup with these choices filled in. */
@@ -31,6 +31,10 @@ function takeBackToSetup(): SetupChoices | null {
   return c ?? { ...DEFAULT_SETTINGS, mode: "classic", letter: null }
 }
 
+function Chevron({ left }: { left?: boolean }) {
+  return <svg viewBox="0 0 24 24" width="0.9em" height="0.9em" aria-hidden="true"><path d={left ? "M15 5 L8 12 L15 19" : "M9 5 L16 12 L9 19"} stroke="currentColor" strokeWidth="3.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
+}
+
 export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   // Demo and ranking buttons only show when the admin turned them on (Admin > Área de teste).
   const settings = useAppSettings()
@@ -45,6 +49,12 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
   const [code, setCode] = useState("")
   const [cards, setCards] = useState(back?.cardsPerPlayer ?? DEFAULT_SETTINGS.cardsPerPlayer)
   const [secs, setSecs] = useState(back?.secondsPerTurn ?? DEFAULT_SETTINGS.secondsPerTurn)
+  const [sound, setSound] = useState<EndSound>(back?.sound ?? "beep")
+  const pickSound = (step: number) => {
+    const next = END_SOUNDS[(END_SOUNDS.indexOf(sound) + step + END_SOUNDS.length) % END_SOUNDS.length]
+    setSound(next)
+    timeUpSound(next)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -52,7 +62,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
     primeKeepAwake() // this click is the gesture TV browsers need to keep the screen on
     setBusy(true)
     try {
-      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang, mode: gameMode, letter: gameMode === "letter" ? letter ?? "?" : null, extras })
+      const c = await createOnlineRoom({ cardsPerPlayer: cards, secondsPerTurn: secs, lang, mode: gameMode, letter: gameMode === "letter" ? letter ?? "?" : null, extras, sound })
       location.hash = `#/tv/${c}`
     } catch (e) {
       setError(errorCode(e))
@@ -115,6 +125,18 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           <div className="stepper-pair">
           <Stepper label={L.cardsPerPlayer} value={cards} min={LIMITS.cardsPerPlayer.min} max={LIMITS.cardsPerPlayer.max} onChange={setCards} />
           <Stepper label={L.secondsPerTurn} value={secs} step={10} min={LIMITS.secondsPerTurn.min} max={LIMITS.secondsPerTurn.max} onChange={setSecs} />
+          </div>
+          {/* Changing it plays it, and so does tapping its name. */}
+          <div className="stepper clay sound-pick">
+            <div className="muted">{L.endSound}</div>
+            <div className="stepper-row">
+              <button className="btn round" aria-label={L.prevSound} onClick={() => pickSound(-1)}><Chevron left /></button>
+              <button className="sound-name" aria-label={`${L.hearSound}: ${L.endSounds[sound]}`} onClick={() => timeUpSound(sound)}>
+                <svg viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true"><path d="M3.5 9.5 H7.5 L13 5 V19 L7.5 14.5 H3.5Z" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M16.5 9 Q18.5 12 16.5 15 M19.5 6.5 Q23 12 19.5 17.5" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" /></svg>
+                <b aria-live="polite">{L.endSounds[sound]}</b>
+              </button>
+              <button className="btn round" aria-label={L.nextSound} onClick={() => pickSound(1)}><Chevron /></button>
+            </div>
           </div>
           <button className="btn clay primary huge" disabled={busy} onClick={create}>{L.createRoom}</button>
           <button className="btn small home-back" onClick={() => setMode("menu")}>‹ {L.backToMenu}</button>

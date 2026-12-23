@@ -59,7 +59,7 @@ export function PhoneScreen({ conn, fallbackLang = "pt" }: { conn: GameConn; fal
   const tbTime = useTiebreakTime(pub, conn)
   const tb = pub?.phase === "tiebreak" ? pub.tiebreak : null
   const tbMimerNow = !!tb && tb.current < 2 && tb.mimer[tb.order[tb.current as 0 | 1]] === conn.me
-  useTiebreakTimeUp(conn, tbTime, tbMimerNow)
+  useTiebreakTimeUp(conn, tbTime, tbMimerNow, pub?.settings.sound)
   const voteTime = useVoteTime(pub, conn)
 
   if (!pub) return <div className="phone center"><Bowl mood="sleepy" size={120} /><p>{dict(fallbackLang).connecting}</p></div>

@@ -32,6 +32,10 @@ export interface Extras {
   curse: boolean
 }
 
+/** What plays when time runs out ("beep" is the original). To add one: here, app/src/ui/endSounds.ts and i18n. */
+export const END_SOUNDS = ["beep", "horn", "whistle", "marimba", "bell"] as const
+export type EndSound = (typeof END_SOUNDS)[number]
+
 export interface Settings {
   cardsPerPlayer: number
   secondsPerTurn: number
@@ -41,10 +45,12 @@ export interface Settings {
   /** A–Z, or null. Send "?" to have the server draw one at random. */
   letter: string | null
   extras: Extras
+  /** Sound of the end of the time. Rooms created before it existed have none: "beep". */
+  sound?: EndSound
 }
 
 export const NO_EXTRAS: Extras = { steal: false, golden: false, curse: false }
-export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null, extras: NO_EXTRAS }
+export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null, extras: NO_EXTRAS, sound: "beep" }
 
 /** Extras of a room (rooms created before extras existed have none). */
 export function extrasOf(s: { settings: Settings }): Extras {
@@ -720,6 +726,7 @@ function sanitizeSettings(x: Settings, rng: () => number): Settings {
     mode,
     letter,
     extras: { steal: !!x.extras?.steal, golden: !!x.extras?.golden, curse: !!x.extras?.curse },
+    sound: END_SOUNDS.find((k) => k === x.sound) ?? "beep",
   }
 }
 

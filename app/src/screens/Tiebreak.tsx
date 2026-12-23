@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react"
-import { TIEBREAK_UNDO_MS, type PrivateView, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
+import { TIEBREAK_UNDO_MS, type EndSound, type PrivateView, type PublicView, type Team } from "../../../supabase/functions/_shared/engine"
 import { useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
-import { ding, playerName, Timer, useReportUntilDone, useSend, useTeams } from "../ui/common"
+import { playerName, Timer, timeUpSound, useReportUntilDone, useSend, useTeams } from "../ui/common"
 import { rich } from "../ui/icons"
 import { FoldedPaper } from "../ui/FoldedPaper"
 import { SwipeButton } from "../ui/SwipeButton"
@@ -28,9 +28,9 @@ export function useTiebreakTime(pub: PublicView | null, conn: GameConn | null) {
 }
 
 /** Reports the tie-break timeout once (TV and the mimer both do it; the server ignores repeats). */
-export function useTiebreakTimeUp(conn: GameConn | null, time: ReturnType<typeof useTiebreakTime>, enabled: boolean) {
+export function useTiebreakTimeUp(conn: GameConn | null, time: ReturnType<typeof useTiebreakTime>, enabled: boolean, sound?: EndSound) {
   const due = enabled && !!conn && time.live && !!time.endsAt && time.msLeft <= 0
-  useEffect(() => { if (due) ding() }, [due, time.endsAt])
+  useEffect(() => { if (due) timeUpSound(sound) }, [due, time.endsAt])
   useReportUntilDone(due, time.endsAt, () => conn!.send({ type: "tbTimeUp" }))
 }
 

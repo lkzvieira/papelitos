@@ -210,3 +210,12 @@
   .home-modes .modes-box .extra-row { padding: .35em 1em; } .home-modes .modes-box .mode-opt { padding: .4em; } .home-modes .modes-box .mode-desc-line { min-height: 0; }
 }
 @media (max-width: 500px) and (max-height: 720px) { .home.home-modes .home-box { gap: 5px !important; } .home-modes .modes-box .extra-row { padding: 5px 10px; } .home-modes .modes-box .mode-desc { font-size: 12.5px; } }
+
+/* Time's up sound (room setup): arrows change it, tapping the name plays it again. */
+.home .sound-pick { width: 100%; padding: 10px 12px 12px; }
+.home .sound-pick .stepper-row { justify-content: space-between; margin-top: 4px; gap: 8px; }
+.home .sound-pick .btn.round { width: 40px; height: 40px; font-size: 22px; flex: none; }
+.sound-name { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: .45em; border: 0; background: none; color: inherit; font: inherit; font-size: 20px; cursor: pointer; }
+.sound-name svg { flex: none; } .sound-name b { min-width: 0; }
+@media (orientation: landscape) and (min-width: 600px) { .home .sound-pick .stepper-row { font-size: 1.35em; } .home .sound-pick .btn.round { width: 1.7em; height: 1.7em; font-size: .8em; } .home .sound-name { font-size: .85em; min-height: 0; } }
+@media (max-width: 380px) { .home .sound-pick { padding: 7px 10px 9px; } .home .sound-pick .stepper-row { margin-top: 0; } .home .sound-name { font-size: 17px; white-space: nowrap; } }

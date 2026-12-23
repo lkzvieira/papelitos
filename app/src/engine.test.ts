@@ -514,6 +514,15 @@ describe("extras", () => {
   })
 })
 
+describe("time's up sound", () => {
+  it("keeps the host's pick and falls back to the original", () => {
+    const made = (sound?: unknown) => createRoom("ABCD", TV, { sound } as never, makeCtx()).settings.sound
+    expect(made("bell")).toBe("bell")
+    expect(made("nope")).toBe("beep")
+    expect(made()).toBe("beep")
+  })
+})
+
 describe("maldição", () => {
   const start = (extras = {}) => {
     const g = setup(2, 60, P, { extras: { steal: false, golden: false, curse: true, ...extras } })
