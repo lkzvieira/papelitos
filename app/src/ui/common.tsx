@@ -166,11 +166,18 @@ const unlock = () => {
   } catch { /* audio not available */ }
 }
 if (typeof document !== "undefined") for (const e of ["pointerdown", "keydown"]) document.addEventListener(e, unlock, true)
+/** Volume of all the time's up sounds (Lucas asked for 6% less than the original level). */
+const END_SOUND_VOLUME = 0.94
+
 /** Time's up: plays the sound the host picked for the room. */
 export function timeUpSound(kind: EndSound = "beep") {
   try {
     unlock()
-    if (audio) (PLAY_END_SOUND[kind] ?? PLAY_END_SOUND.beep)(audio, audio.destination, audio.currentTime + 0.02)
+    if (!audio) return
+    const out = audio.createGain()
+    out.gain.value = END_SOUND_VOLUME
+    out.connect(audio.destination)
+    ;(PLAY_END_SOUND[kind] ?? PLAY_END_SOUND.beep)(audio, out, audio.currentTime + 0.02)
   } catch {
     /* audio not available */
   }
