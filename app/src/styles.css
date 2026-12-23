@@ -81,12 +81,14 @@ a.btn { text-decoration: none; text-align: center; }
 @keyframes wobble { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 
 /* Timer */
-/* The ring is one SVG circle drawn as a pie (r 25, stroke 50); it empties by itself with one
-   Web Animation per turn (ui/common.tsx Timer), so nothing redraws it every tick. */
+/* The ring is two half discs, each behind its own half window, that only rotate (ui/common.tsx Timer),
+   so the clock is never repainted while it runs. */
 .timer { width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center; position: relative; overflow: hidden;
   background: rgba(255,255,255,.25); border: 5px solid var(--ink); box-shadow: 0 6px 0 var(--ink); font-weight: 700; font-size: 30px; flex: none; }
-.timer-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.timer-ring circle { fill: none; stroke: var(--primary); stroke-width: 50; stroke-dasharray: 157.08px; }
+.timer-ring { position: absolute; inset: 0; display: flex; border-radius: 50%; overflow: hidden; }
+.timer-ring div { flex: 1; overflow: hidden; }
+.timer-ring i { display: block; width: 100%; height: 100%; background: var(--primary); transform-origin: 100% 50%; will-change: transform; }
+.timer-ring div + div i { transform-origin: 0 50%; }
 .timer span { position: relative; background: var(--paper); border-radius: 50%; width: 76%; height: 76%; display: grid; place-items: center; border: 4px solid var(--ink); font-variant-numeric: tabular-nums; }
 .timer.big { width: 190px; height: 190px; font-size: 54px; }
 .timer.danger { animation: shake 0.5s ease-in-out infinite; --primary: #ff5a5f; }
@@ -855,7 +857,7 @@ a.btn { text-decoration: none; text-align: center; }
 .sw-fill { position: absolute; inset: 0; background: #ffe58a; transform-origin: left center; transform: scaleX(0); }
 .sw-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
 .sw-label { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: min(30px, 8cqw); line-height: 1.05; color: var(--ink); }
-.sw-hint { font-size: 13px; font-weight: 600; color: var(--ink); opacity: .65; }
+.sw-hint { font-size: 16px; font-weight: 600; color: var(--ink); opacity: .75; }
 .sw-arrows { display: inline-block; letter-spacing: -2px; animation: swArrows 1.2s ease-in-out infinite; }
 .sw-track.off .sw-arrows { animation: none; }
 @keyframes swArrows { 0%, 100% { transform: translateX(0); opacity: .5 } 50% { transform: translateX(6px); opacity: 1 } }

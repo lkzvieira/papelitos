@@ -219,3 +219,8 @@
 .sound-name svg { flex: none; } .sound-name b { min-width: 0; }
 @media (orientation: landscape) and (min-width: 600px) { .home .sound-pick .stepper-row { font-size: 1.35em; } .home .sound-pick .btn.round { width: 1.7em; height: 1.7em; font-size: .8em; } .home .sound-name { font-size: .85em; min-height: 0; } }
 @media (max-width: 380px) { .home .sound-pick { padding: 7px 10px 9px; } .home .sound-pick .stepper-row { margin-top: 0; } .home .sound-name { font-size: 17px; white-space: nowrap; } }
+
+/* Touch area: small phone buttons keep their look but answer to a finger at least 44px tall. */
+.help-btn, .phone .lang-btn, .home .lang-btn, .phone .link-btn { position: relative; }
+.help-btn::after, .phone .lang-btn::after, .home .lang-btn::after, .phone .link-btn::after, .modal-x::after { content: ""; position: absolute; inset: -9px -3px; }
+.help-btn::after, .modal-x::after { inset: -8px; }

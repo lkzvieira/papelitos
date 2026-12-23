@@ -287,12 +287,17 @@ export function useBellOnTimeUp(pub: PublicView | null) {
   }, [pub])
 }
 
-const RING = 157.08 // circumference of the ring's circle (r = 25)
+/** Turn of each half of the ring when `p` (0..1) of the time is left: the left half empties first, then the right. */
+export const ringTurn = (p: number) => {
+  const gone = (1 - p) * 360
+  return { left: -Math.min(180, gone), right: -Math.min(180, Math.max(0, gone - 180)) }
+}
 
 /**
  * Round clock: a ring that empties and the seconds in the middle.
- * With runKey (the turn's end time), the ring empties by itself with one animation
- * from now until zero, so the screen doesn't have to redraw it every tick.
+ * The ring is two half discs, each behind its own half window, that only rotate: the graphics chip
+ * does it alone, so a TV doesn't repaint the clock 60 times a second.
+ * With runKey (the turn's end time), one animation per half runs from now until zero.
  * Without it, the ring just shows ms / total.
  */
 export function Timer({ ms, total, big = false, runKey }: { ms: number; total: number; big?: boolean; runKey?: number | null }) {
@@ -300,24 +305,37 @@ export function Timer({ ms, total, big = false, runKey }: { ms: number; total: n
   const pct = total > 0 ? Math.min(1, ms / total) : 0
   const danger = s <= 10
   const running = runKey != null && ms > 0 && ms < total
-  const circle = useRef<SVGCircleElement>(null)
+  const left = useRef<HTMLElement>(null)
+  const right = useRef<HTMLElement>(null)
   // Where the ring starts and how long it runs, fixed when the clock starts running.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const run = useMemo(() => (running ? { from: pct, ms } : null), [running, runKey])
   useLayoutEffect(() => {
-    const el = circle.current
-    if (!run || !el || !el.animate) return
-    const anim = el.animate(
-      [{ strokeDashoffset: `${RING * (1 - run.from)}px` }, { strokeDashoffset: `${RING}px` }],
-      { duration: run.ms, easing: "linear", fill: "forwards" },
-    )
-    return () => anim.cancel()
+    if (!run || !left.current?.animate || !right.current?.animate) return
+    const start = ringTurn(run.from)
+    // The moment half the clock is left: the left half is empty and the right one starts.
+    const half = Math.max(0, (run.from - 0.5) / run.from)
+    const deg = (d: number) => `rotate(${d}deg)`
+    const time: KeyframeAnimationOptions = { duration: run.ms, easing: "linear", fill: "forwards" }
+    const anims = [
+      // Once empty the left half disappears, or a hairline of it would show along the middle.
+      left.current.animate([
+        { transform: deg(start.left), opacity: half > 0 ? 1 : 0 },
+        { transform: deg(-180), opacity: half > 0 ? 1 : 0, offset: half },
+        { transform: deg(-180), opacity: 0, offset: half },
+        { transform: deg(-180), opacity: 0 },
+      ], time),
+      right.current.animate([{ transform: deg(start.right) }, { transform: deg(start.right), offset: half }, { transform: deg(-180) }], time),
+    ]
+    return () => anims.forEach((a) => a.cancel())
   }, [run])
+  const at = ringTurn(pct)
   return (
     <div className={`timer ${big ? "big" : ""} ${danger && ms > 0 ? "danger" : ""}`}>
-      <svg className="timer-ring" viewBox="0 0 100 100" aria-hidden="true">
-        <circle ref={circle} cx="50" cy="50" r="25" style={run ? undefined : { strokeDashoffset: `${RING * (1 - pct)}px` }} />
-      </svg>
+      <div className="timer-ring" aria-hidden="true">
+        <div><i ref={left} style={{ transform: `rotate(${at.left}deg)`, opacity: at.left > -180 ? 1 : 0 }} /></div>
+        <div><i ref={right} style={{ transform: `rotate(${at.right}deg)` }} /></div>
+      </div>
       <span>
         {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
       </span>
