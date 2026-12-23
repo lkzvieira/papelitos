@@ -29,7 +29,10 @@ export function useAppLock(on: boolean) {
     const hold = (e: TouchEvent) => {
       if (e.touches.length > 1 || (vv && vv.scale > 1.01) || !e.cancelable) return
       for (let el = e.target as Element | null; el && el !== document.body; el = el.parentElement)
-        if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return
+        if (
+          (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) ||
+          (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+        ) return
       e.preventDefault()
     }
     fit()

@@ -243,3 +243,14 @@ html.app-lock :is(.vote-list, .review-list, .remove-list, .modal-back, .modal) {
 /* Opened from the home screen there's no browser bar: keep clear of the clock and the home line. */
 html.app-lock .phone { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 html.app-lock .corner-back { bottom: calc(12px + env(safe-area-inset-bottom)); }
+/* Demo on a phone: the bar stays on top (slides sideways only) and the game takes the rest of the screen. */
+html.app-lock .demo { height: var(--app-h, 100dvh); min-height: 0; padding-top: env(safe-area-inset-top); }
+html.app-lock .demo-bar { flex: none; touch-action: pan-x; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
+html.app-lock .demo-stage { min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
+html.app-lock .device .phone { min-height: 0; padding-top: 0; }
+@media (max-width: 900px) {
+  html.app-lock .demo-tv { display: flex; flex-direction: column; } html.app-lock .demo-tv .tv { flex: 1; height: auto; min-height: 0; }
+  html.app-lock .demo-stage.show-phone .demo-tv { display: none; }
+  html.app-lock .demo-phone { align-items: stretch; }
+  html.app-lock .device { min-height: 0; overflow: visible; }
+}

@@ -102,8 +102,8 @@ export default function App() {
   }
   const m = hash.match(/^#\/(tv|play)\/([A-Za-z]{4})/)
   const [resetting, setResetting] = useState(resetLink !== null)
-  // The player's phone and the start page hold still; the TV and the long pages (admin, ranking, feedback) don't need it.
-  useAppLock(!resetting && (m ? m[1] === "play" : !/^#\/(demo|admin|feedback|ranking)/.test(hash)))
+  // The player's phone and the start page hold still; the demo too. The TV and the long pages (admin, ranking, feedback) don't need it.
+  useAppLock(!resetting && (m ? m[1] === "play" : !/^#\/(admin|feedback|ranking)/.test(hash)))
   let page: React.ReactNode
   if (resetting) page = <AdminShell><ResetPassword onDone={() => { setResetting(false); location.hash = "#/admin" }} /></AdminShell>
   else if (m) page = <Online key={hash} kind={m[1] as "tv" | "play"} code={m[2].toUpperCase()} lang={lang} />
