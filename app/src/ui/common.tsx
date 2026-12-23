@@ -158,26 +158,41 @@ export function useScreenOn(active: boolean) {
 }
 
 let audio: AudioContext | null = null
-// Browsers only allow sound after a click or key press. After a reload, the first one anywhere turns it on.
+// iPhone: by default Safari treats Web Audio as "ambient", so the ring/silent switch mutes it.
+// "playback" (Safari 16.4+) makes our sounds play like a video does. Other browsers ignore it.
+try {
+  const nav = navigator as Navigator & { audioSession?: { type: string } }
+  if (nav.audioSession) nav.audioSession.type = "playback"
+} catch { /* not supported */ }
+// Browsers only allow sound after a tap or key press. On a touch screen a press only counts when the
+// finger lifts (pointerup / touchend / click), not on pointerdown, so all of them turn it on.
 const unlock = () => {
   try {
     audio ??= new AudioContext()
-    if (audio.state === "suspended") audio.resume()
+    if (audio.state === "suspended") void audio.resume()
   } catch { /* audio not available */ }
 }
-if (typeof document !== "undefined") for (const e of ["pointerdown", "keydown"]) document.addEventListener(e, unlock, true)
+if (typeof document !== "undefined") for (const e of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) document.addEventListener(e, unlock, true)
+/** Runs `play` once the audio is really running (right after a tap it may still be waking up). */
+function whenRunning(play: (a: AudioContext) => void) {
+  unlock()
+  const a = audio
+  if (!a) return
+  if (a.state === "running") play(a)
+  else a.resume().then(() => play(a)).catch(() => { /* still blocked: no sound */ })
+}
 /** Volume of all the time's up sounds (Lucas asked for 6% less than the original level). */
 const END_SOUND_VOLUME = 0.94
 
 /** Time's up: plays the sound the host picked for the room. */
 export function timeUpSound(kind: EndSound = "beep") {
   try {
-    unlock()
-    if (!audio) return
-    const out = audio.createGain()
-    out.gain.value = END_SOUND_VOLUME
-    out.connect(audio.destination)
-    ;(PLAY_END_SOUND[kind] ?? PLAY_END_SOUND.beep)(audio, out, audio.currentTime + 0.02)
+    whenRunning((a) => {
+      const out = a.createGain()
+      out.gain.value = END_SOUND_VOLUME
+      out.connect(a.destination)
+      ;(PLAY_END_SOUND[kind] ?? PLAY_END_SOUND.beep)(a, out, a.currentTime + 0.02)
+    })
   } catch {
     /* audio not available */
   }
