@@ -102,12 +102,13 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
       {mode === "create" && (
         <div className="stack home-box">
           <p className="muted">{L.tvExplain}</p>
-          {(gameMode !== "classic" || extras.steal || extras.golden) && (
+          {(gameMode !== "classic" || extras.steal || extras.golden || extras.curse) && (
             <button className="mode-chip" onClick={() => setMode("modes")}>
               {[
                 gameMode === "letter" ? L.tagLetter(letter) : gameMode === "category" ? L.tagCategory : null,
                 extras.steal ? L.tagSteal : null,
                 extras.golden ? L.tagGolden : null,
+                extras.curse ? L.tagCurse : null,
               ].filter(Boolean).map((t, i) => <span key={i}>{i > 0 && " · "}{rich(t as string)}</span>)}
             </button>
           )}
@@ -143,6 +144,7 @@ export function Home({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void
           {([
             ["steal", "🕵️", L.extraSteal, L.extraStealDesc],
             ["golden", "✨", L.extraGolden, L.extraGoldenDesc],
+            ["curse", "💀", L.extraCurse, L.extraCurseDesc],
           ] as [keyof Extras, string, string, string][]).map(([k, icon, name, desc]) => (
             <div key={k} className="extra-row clay">
               <span className="mode-icon">{rich(icon)}</span>

@@ -106,6 +106,8 @@ export function useTimeLeft(pub: PublicView | null, conn: GameConn | null) {
   // During the bowl's intro (before startedAt) the clock stays full.
   if (pub!.phase === "turnActive" && t.endsAt) return Math.min(t.durationMs, Math.max(0, t.endsAt - (Date.now() + (conn?.offset() ?? 0))))
   if (pub!.phase === "turnReady") return t.durationMs
+  // Maldição: the clock is stopped where it was.
+  if (pub!.phase === "turnActive" && t.curse?.open) return t.curse.leftMs
   return t.remainingMs
 }
 
@@ -222,6 +224,42 @@ export function goldenChime() {
     })
     // Warm C major chord under it.
     ;[523, 659, 784].forEach((f) => note(f, t0 + 0.2, 1.4, "triangle", 0.09))
+  } catch {
+    /* audio not available */
+  }
+}
+
+/**
+ * Maldição, made with Web Audio. "drop": a whistle falling, a thud when the papelito lands and a low
+ * wobble. "reveal": two low bells a tritone apart over a dark drone.
+ */
+export function curseSound(kind: "drop" | "reveal") {
+  try {
+    unlock()
+    if (!audio) return
+    const a = audio
+    const t0 = a.currentTime + 0.02
+    const note = (from: number, to: number, at: number, dur: number, type: OscillatorType, peak: number) => {
+      const o = a.createOscillator()
+      const g = a.createGain()
+      o.type = type
+      o.frequency.setValueAtTime(from, at)
+      o.frequency.exponentialRampToValueAtTime(to, at + dur)
+      g.gain.setValueAtTime(0.0001, at)
+      g.gain.exponentialRampToValueAtTime(peak, at + 0.03)
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur)
+      o.connect(g).connect(a.destination)
+      o.start(at)
+      o.stop(at + dur + 0.05)
+    }
+    if (kind === "drop") {
+      note(1100, 220, t0 + 1.45, 0.6, "sine", 0.16)
+      note(150, 48, t0 + 2.05, 0.35, "triangle", 0.5)
+      ;[0, 1, 2, 3].forEach((i) => note(175, 156, t0 + 2.4 + i * 0.16, 0.18, "triangle", 0.14))
+    } else {
+      ;[[392, 0], [277, 0.32], [196, 0.64]].forEach(([f, d]) => { note(f, f, t0 + d, 1.5, "triangle", 0.26); note(f * 2.01, f * 2.01, t0 + d, 0.7, "sine", 0.08) })
+      note(98, 65, t0 + 0.6, 1.8, "sawtooth", 0.07)
+    }
   } catch {
     /* audio not available */
   }

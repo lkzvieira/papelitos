@@ -68,7 +68,7 @@ function Slip({ x, y, r, s = 1 }: { x: number; y: number; r: number; s?: number 
 }
 
 /** The bowl without its face: papelitos inside, rim, body, gloss. Drawn in a 160×110 box (rim at y 36). */
-export function BowlBody({ grey = false, papers = true }: { grey?: boolean; papers?: boolean }) {
+export function BowlBody({ grey = false, papers = true, inside }: { grey?: boolean; papers?: boolean; inside?: ReactNode }) {
   return (
     <>
       <ellipse cx="80" cy="35" rx="72" ry="10" fill={grey ? "#5b5c68" : "url(#bowl-in)"} stroke={INK} strokeWidth="5" />
@@ -81,6 +81,7 @@ export function BowlBody({ grey = false, papers = true }: { grey?: boolean; pape
           <Slip x={98} y={32} r={-11} />
         </>
       )}
+      {inside}
       <path d="M8 35 Q80 57 152 35 Q147 104 80 104 Q13 104 8 35Z" fill={grey ? "#a7a9b4" : "url(#bowl-body)"} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
       {/* light along the rim, gloss on the side, bounce of light under the belly: all clear of the outline */}
       <path d="M17 42.5 Q80 60.5 143 42.5" stroke="#fff" strokeOpacity=".5" strokeWidth="2.6" fill="none" strokeLinecap="round" />

@@ -16,6 +16,7 @@ import {
   TURN_INTRO_MS,
   votableFor,
   GOLDEN_POINTS,
+  CURSES,
   PRESET_CATEGORIES,
   categoryLabel,
 } from "../../supabase/functions/_shared/engine"
@@ -438,8 +439,8 @@ describe("category mode", () => {
 
 describe("extras", () => {
   /** Plays until the first turn of `actor` is running. */
-  function running(extras: { steal?: boolean; golden?: boolean }) {
-    const g = setup(2, 60, P, { extras: { steal: !!extras.steal, golden: !!extras.golden } })
+  function running(extras: { steal?: boolean; golden?: boolean; curse?: boolean }) {
+    const g = setup(2, 60, P, { extras: { steal: !!extras.steal, golden: !!extras.golden, curse: !!extras.curse } })
     const p = g.s.turn!.playerId
     g.act(p, { type: "startTurn" })
     return { g, p }
@@ -510,6 +511,78 @@ describe("extras", () => {
     expect(g.s.scores[g.s.log[0].team]).toBe(8 - 1 + GOLDEN_POINTS)
     expect(g.s.roundIndex).toBe(1)
     expect(g.s.golden).toBeTruthy()
+  })
+})
+
+describe("maldição", () => {
+  const start = (extras = {}) => {
+    const g = setup(2, 60, P, { extras: { steal: false, golden: false, curse: true, ...extras } })
+    const p = g.s.turn!.playerId
+    g.act(p, { type: "startTurn" })
+    return { g, p }
+  }
+
+  it("stops the clock once per round, gives a forfeit for that round and goes on", () => {
+    const { g, p } = start()
+    const other = P.find((x) => x !== p)!
+    const cursed = g.s.curse!.cardId!
+    expect(cursed).not.toBe(g.s.turn!.hand[0])
+    // Only the active player's phone knows where it is.
+    expect(JSON.stringify(publicView(g.s))).not.toContain(cursed)
+    expect(privateView(g.s, p).cursed).toBe(cursed)
+    expect(privateView(g.s, other).cursed).toBeNull()
+    while (!g.s.turn!.curse) { g.ctx.now += 1000; g.act(p, { type: "correct" }) }
+    const t = g.s.turn!
+    const left = t.curse!.leftMs
+    expect(t.hand[0]).toBe(cursed)
+    expect(t.endsAt).toBeNull()
+    expect(CURSES.find((c) => c.key === t.curse!.key)!.rounds).toContain("descrever")
+    expect(privateView(g.s, p).cursed).toBe(cursed)
+    // Stopped: no taps, no time up, however long they take to read it.
+    g.ctx.now += 120_000
+    for (const a of ["correct", "skip", "swap"] as const) expect(err(() => g.act(p, { type: a }))).toBe("curse_open")
+    expect(err(() => g.act(p, { type: "timeUp" }))).toBe("too_early")
+    expect(err(() => g.act(other === g.s.hostId ? P.find((x) => x !== p && x !== other)! : other, { type: "curseGo" }))).toBe("not_your_turn")
+    g.act(p, { type: "curseGo" })
+    expect(g.s.turn!.endsAt).toBe(g.ctx.now + left)
+    expect(privateView(g.s, p).cursed).toBeNull()
+    const endsAt = g.s.turn!.endsAt
+    g.ctx.now += 500
+    g.act(TV, { type: "curseGo" }) // a second tap changes nothing
+    expect(g.s.turn!.endsAt).toBe(endsAt)
+    // No second one in the same round; the forfeit stays on screen until the turn ends.
+    while (g.s.phase === "turnActive") { g.ctx.now += 10; g.act(p, { type: "correct" }) }
+    expect(publicView(g.s).turn!.curse).toMatchObject({ open: false })
+    g.act(p, { type: "confirmReview" })
+    expect(g.s.roundIndex).toBe(1)
+    expect(g.s.turn!.curse ?? null).toBeNull()
+    expect(g.s.curse).toEqual({ cardId: null, used: false })
+  })
+
+  it("also comes out on a skip, and never right after the golden papelito", () => {
+    const { g, p } = start()
+    g.s.curse!.cardId = g.s.bowl[0]
+    g.act(p, { type: "skip" })
+    expect(g.s.turn!.curse!.open).toBe(true)
+    for (let i = 0; i < 40; i++) {
+      const x = start({ golden: true }).g.s
+      const all = [x.turn!.hand[0], ...x.bowl]
+      expect(all[all.indexOf(x.curse!.cardId!) - 1]).not.toBe(x.golden)
+    }
+  })
+
+  it("waits for another turn when the time is nearly over, and is off by default", () => {
+    const { g, p } = start()
+    g.s.curse!.cardId = g.s.bowl[0]
+    g.ctx.now += 58_500
+    g.act(p, { type: "correct" })
+    expect(g.s.turn!.curse ?? null).toBeNull()
+    expect(g.s.curse!.used).toBe(false)
+    expect(setup().s.curse ?? null).toBeNull()
+  })
+
+  it("has enough forfeits for every round", () => {
+    for (const r of ["descrever", "mimica", "umaPalavra", "barulho"] as const) expect(CURSES.filter((c) => c.rounds.includes(r)).length).toBeGreaterThan(5)
   })
 })
 

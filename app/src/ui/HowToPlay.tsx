@@ -78,6 +78,7 @@ function HowToPlay({ onClose: done, settings }: { onClose: () => void; settings?
         {settings?.mode === "category" && <p className="how-note how-extra">{rich("🏷️")} <b>{L.modeCategory}:</b> {L.modeCategoryDesc}</p>}
         {settings && extrasOf({ settings }).steal && <p className="how-note how-extra">{rich("🕵️")} <b>{L.extraSteal}:</b> {L.extraStealDesc}</p>}
         {settings && extrasOf({ settings }).golden && <p className="how-note how-extra">{rich("✨")} <b>{L.extraGolden}:</b> {L.extraGoldenDesc}</p>}
+        {settings && extrasOf({ settings }).curse && <p className="how-note how-extra">{rich("💀")} <b>{L.extraCurse}:</b> {L.extraCurseDesc}</p>}
         <button className="btn clay primary huge" onClick={onClose}>{L.gotItClose}</button>
         </div>
         </div>

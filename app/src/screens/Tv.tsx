@@ -8,6 +8,7 @@ import type { GameConn } from "../net/client"
 import { Avatar, Bowl } from "../ui/avatars"
 import { useKeepAwake } from "../ui/keepAwake"
 import { HowToPlayButton } from "../ui/HowToPlay"
+import { CurseDrop, CurseNote, CurseReveal } from "../ui/Curse"
 import { TvTiebreak, useTiebreakTime, useTiebreakTimeUp } from "./Tiebreak"
 import { TvVoting, useVoteTime, useVoteTimeUp } from "./Vote"
 import { FinalScore } from "./FinalScore"
@@ -113,6 +114,7 @@ function TvBody({ pub, send, busy, msLeft, joinUrl, error, tbTime, voteTime, ran
       </main>
       {pub.phase !== "lobby" && joinUrl && <footer className="tv-foot">{L.footer(shortUrl(joinUrl), pub.code)}</footer>}
       <GoldenFlash pub={pub} sound />
+      <CurseReveal pub={pub} onGo={() => send({ type: "curseGo" })} />
       {showFinal && <FinalScore key={pub.game} pub={pub} winner={winner!} onDone={() => setFinalSeen(pub.game)} />}
       <Toast text={error} />
     </div>
@@ -290,8 +292,16 @@ function RoundIntro({ pub, send }: { pub: PublicView; send: Send }) {
   const r = useRounds()[pub.rounds[pub.roundIndex]]
   const t = pub.turn!
   const p = pub.players.find((x) => x.id === t.playerId)!
+  // Maldição: after the round's name, the purple papelito falls into the bowl.
+  const [drop, setDrop] = useState<"wait" | "on" | "done">(extrasOf(pub).curse ? "wait" : "done")
+  useEffect(() => {
+    if (drop !== "wait") return
+    const id = setTimeout(() => setDrop("on"), 2200)
+    return () => clearTimeout(id)
+  }, [drop])
   return (
     <div className="round-intro">
+      {drop === "on" && <CurseDrop onDone={() => setDrop("done")} />}
       <div className="ri-label pop-in">{L.roundOf(pub.roundIndex + 1, pub.rounds.length)}</div>
       <div className="ri-icon pop-in"><span className="wiggle">{r.icon}</span></div>
       <h1 className="ri-name pop-in">{r.name}</h1>
@@ -407,6 +417,7 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
           </div>
         </div>
       </div>
+      <CurseNote pub={pub} />
       </div>
       <div className="turn-right">
         <div className="turn-bowl"><div key={t.guessedCount} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={cheer ? "cheer" : "happy"} /></div></div>
@@ -638,6 +649,7 @@ export function ModeTags({ pub }: { pub: PublicView }) {
     s.mode === "letter" ? L.tagLetter(s.letter) : s.mode === "category" ? L.tagCategory : null,
     x.steal ? L.tagSteal : null,
     x.golden ? L.tagGolden : null,
+    x.curse ? L.tagCurse : null,
   ].filter(Boolean) as string[]
   if (!tags.length) return null
   return (

@@ -1,3 +1,4 @@
+import { rich } from "../ui/icons"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { extrasOf, firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
@@ -108,12 +109,12 @@ export function Demo({ lang }: { lang: Lang }) {
             {L.demoCategoryMode}
           </button>
         )}
-        {s.phase === "lobby" && (["steal", "golden"] as const).map((k) => {
+        {s.phase === "lobby" && (["steal", "golden", "curse"] as const).map((k) => {
           const x = extrasOf(s)
           return (
             <button key={k} className={`chip ${x[k] ? "on" : ""}`}
               onClick={() => hub.dispatch("tv", { type: "updateSettings", settings: { extras: { ...x, [k]: !x[k] } } })}>
-              {k === "steal" ? L.demoSteal : L.demoGolden}
+              {rich(k === "steal" ? L.demoSteal : k === "golden" ? L.demoGolden : L.tagCurse)}
             </button>
           )
         })}

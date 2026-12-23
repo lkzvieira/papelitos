@@ -3,6 +3,7 @@ import { applyHand, categoryLabel, firstLetter, LIMITS, PRESET_CATEGORIES, TURN_
 import { dict, LangContext, LangPicker, useT } from "../i18n"
 import type { GameConn } from "../net/client"
 import { Avatar, AVATAR_KEYS, AVATARS, Bowl } from "../ui/avatars"
+import { CurseNote, CurseReveal } from "../ui/Curse"
 import { HowToPlayButton } from "../ui/HowToPlay"
 import {
   playerName,
@@ -571,8 +572,11 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
   // Coming back to the screen in the middle of the intro: skip the scene, just wait for the word.
   const [skipScene] = useState(() => since > 400)
 
+  // Maldição: the next card is under the purple papelito. It stays hidden until the player reads the forfeit.
+  const cursed = !!t.curse?.open || (!!priv?.cursed && shown.hand[0]?.id === priv.cursed)
+
   const tap = (a: HandAction) => {
-    if (!live || !priv || !applyHand(shown, a)) return
+    if (!live || !priv || cursed || !applyHand(shown, a)) return
     navigator.vibrate?.(15)
     setLog((l) => [...l, a])
     chain.current = chain.current.then(async () => {
@@ -586,14 +590,16 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
   const parked = shown.hand[1]
   return (
     <div className="stack center play">
+      <CurseReveal pub={pub} small waiting={cursed} onGo={() => send({ type: "curseGo" }, { quiet: true })} />
       <Timer ms={msLeft} total={t.durationMs} runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
+      <CurseNote pub={pub} />
       <div className="bi-stage">
         {!revealed && !skipScene && <BowlIntro />}
         {revealed && !skipScene && since < BOWL_SCENE_MS + 1300 && <BowlGo />}
         {revealed && (
           <div className="bi-card">
-            {current ? (
+            {current && !cursed ? (
               <FoldedPaper key={current.id} text={current.text} fromBowl={!skipScene && log.length === 0} />
             ) : (
               <div className="paper-card clay">…</div>

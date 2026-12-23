@@ -28,6 +28,8 @@ export interface Extras {
   steal: boolean
   /** Papelito dourado: one secret papelito per round is worth GOLDEN_POINTS. */
   golden: boolean
+  /** Maldição: once per round a purple papelito stops the clock and gives whoever drew it a forfeit. */
+  curse: boolean
 }
 
 export interface Settings {
@@ -41,13 +43,42 @@ export interface Settings {
   extras: Extras
 }
 
-export const NO_EXTRAS: Extras = { steal: false, golden: false }
+export const NO_EXTRAS: Extras = { steal: false, golden: false, curse: false }
 export const DEFAULT_SETTINGS: Settings = { cardsPerPlayer: 4, secondsPerTurn: 60, lang: "pt", mode: "classic", letter: null, extras: NO_EXTRAS }
 
 /** Extras of a room (rooms created before extras existed have none). */
 export function extrasOf(s: { settings: Settings }): Extras {
   return { ...NO_EXTRAS, ...(s.settings.extras ?? {}) }
 }
+
+/**
+ * Maldição: the forfeits. `rounds` says where each one can be done (no singing in the mime round),
+ * and none of them stops the player from playing. To add one: a new key, its texts and its rounds.
+ */
+export const CURSES: { key: string; pt: string; en: string; rounds: RoundKey[] }[] = [
+  { key: "oneFoot", pt: "Num pé só", en: "Standing on one foot", rounds: ["descrever", "mimica", "umaPalavra", "barulho"] },
+  { key: "slowMotion", pt: "Em câmera lenta", en: "In slow motion", rounds: ["descrever", "mimica", "umaPalavra", "barulho"] },
+  { key: "squat", pt: "Agachado", en: "Squatting", rounds: ["descrever", "mimica", "umaPalavra", "barulho"] },
+  { key: "back", pt: "De costas pro seu time", en: "With your back to your team", rounds: ["descrever", "umaPalavra", "barulho"] },
+  { key: "nose", pt: "Tampando o nariz", en: "Holding your nose", rounds: ["descrever", "umaPalavra", "barulho"] },
+  { key: "whisper", pt: "Cochichando", en: "Whispering", rounds: ["descrever", "umaPalavra", "barulho"] },
+  { key: "opera", pt: "Cantando ópera", en: "Singing opera", rounds: ["descrever", "umaPalavra"] },
+  { key: "robot", pt: "Com voz de robô", en: "In a robot voice", rounds: ["descrever", "umaPalavra"] },
+  { key: "baby", pt: "Com voz de bebê", en: "In a baby voice", rounds: ["descrever", "umaPalavra"] },
+  { key: "tongue", pt: "Com a língua pra fora", en: "With your tongue out", rounds: ["descrever", "umaPalavra"] },
+  { key: "singing", pt: "Cantando", en: "Singing", rounds: ["descrever", "umaPalavra"] },
+  { key: "portugal", pt: "Com sotaque de Portugal", en: "In a British accent", rounds: ["descrever", "umaPalavra"] },
+  { key: "commentator", pt: "Como narrador de futebol", en: "Like a football commentator", rounds: ["descrever"] },
+  { key: "soap", pt: "Com drama de novela", en: "Like a soap opera", rounds: ["descrever"] },
+  { key: "secret", pt: "Como se fosse fofoca", en: "Like it's gossip", rounds: ["descrever"] },
+  { key: "oneHand", pt: "Com uma mão só", en: "With only one hand", rounds: ["mimica"] },
+  { key: "sitting", pt: "Sentado no chão", en: "Sitting on the floor", rounds: ["mimica"] },
+  { key: "dancing", pt: "Dançando sem parar", en: "Dancing non-stop", rounds: ["mimica"] },
+  { key: "serious", pt: "Sem sorrir", en: "Without smiling", rounds: ["mimica", "barulho"] },
+  { key: "mouthShut", pt: "De boca fechada", en: "With your mouth shut", rounds: ["barulho"] },
+]
+/** Maldição: with less than this on the clock, the cursed papelito waits for another turn. */
+export const CURSE_MIN_MS = 3000
 
 /** Roubo: how long the other team has to guess. */
 export const STEAL_MS = 5000
@@ -139,6 +170,8 @@ export interface Turn {
   endReason: "time" | "bowlEmpty" | null
   /** Roubo: the papelito that was open when time ran out, and whether the other team guessed it. */
   steal?: { cardId: string; endsAt: number; stolen: boolean | null } | null
+  /** Maldição: this turn's forfeit. While `open` the clock is stopped at `leftMs`. */
+  curse?: { key: string; open: boolean; leftMs: number } | null
   remainingMs: number
   /** True when this turn continues a previous turn into a new round. */
   carriedOver: boolean
@@ -199,6 +232,10 @@ export interface State {
   category?: CategoryPick | null
   /** Papelito dourado: this round's golden papelito (secret). */
   golden?: string | null
+  /** Maldição: the papelito the purple one comes out before (secret), and whether this round's already came out. */
+  curse?: { cardId: string | null; used: boolean } | null
+  /** Maldição: forfeits already seen in this game, so they don't repeat. */
+  cursesSeen?: string[]
 }
 
 // ---------- best-papelito vote ----------
@@ -357,6 +394,8 @@ export type Action =
   | { type: "skip" }
   | { type: "swap" }
   | { type: "timeUp" }
+  /** Maldição: the player read the forfeit; the clock runs again. */
+  | { type: "curseGo" }
   | { type: "toggleReview"; cardId: string }
   | { type: "confirmReview" }
   | { type: "skipMyTurn" }
@@ -548,6 +587,36 @@ function drawGolden(s: State, rng: () => number) {
   s.golden = extrasOf(s).golden && s.cards.length ? s.cards[Math.floor(rng() * s.cards.length)].id : null
 }
 
+/** Maldição: a new round puts a new purple papelito in the bowl. */
+function newCurse(s: State) {
+  s.curse = extrasOf(s).curse ? { cardId: null, used: false } : null
+}
+
+/**
+ * Maldição: hides the purple papelito in the shuffled bowl at the start of a turn. Never first (the
+ * bowl's intro is on) nor right after the golden one (the golden party would be cut short).
+ */
+function hideCurse(s: State, rng: () => number) {
+  if (!s.curse || s.curse.used) return
+  const spots = s.bowl.filter((_, i) => i > 0 && !(extrasOf(s).golden && s.bowl[i - 1] === s.golden))
+  s.curse.cardId = spots.length ? spots[Math.floor(rng() * spots.length)] : null
+}
+
+/** Maldição: if `id` was just drawn from under the purple papelito, stops the clock and draws a forfeit. */
+function openCurse(s: State, id: string | null, now: number, rng: () => number) {
+  const t = s.turn!
+  if (!id || !s.curse || s.curse.used || s.curse.cardId !== id || t.endsAt === null || t.endsAt - now < CURSE_MIN_MS) return
+  const round = s.rounds[s.roundIndex]
+  const all = CURSES.filter((c) => c.rounds.includes(round))
+  const fresh = all.filter((c) => !(s.cursesSeen ?? []).includes(c.key))
+  const pool = fresh.length ? fresh : all
+  const key = pool[Math.floor(rng() * pool.length)].key
+  s.curse.used = true
+  s.cursesSeen = [...(s.cursesSeen ?? []), key]
+  t.curse = { key, open: true, leftMs: t.endsAt - now }
+  t.endsAt = null
+}
+
 /** Category mode: draws one of the players' ideas, or a ready-made category if there are none. */
 function drawCategory(s: State, rng: () => number) {
   const lang = s.settings.lang
@@ -650,7 +719,7 @@ function sanitizeSettings(x: Settings, rng: () => number): Settings {
     lang: x.lang === "en" ? "en" : "pt",
     mode,
     letter,
-    extras: { steal: !!x.extras?.steal, golden: !!x.extras?.golden },
+    extras: { steal: !!x.extras?.steal, golden: !!x.extras?.golden, curse: !!x.extras?.curse },
   }
 }
 
@@ -806,6 +875,8 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.nextIndexByTeam = [0, 0]
       s.log = []
       drawGolden(s, rng)
+      s.cursesSeen = []
+      newCurse(s)
       const first = nextPlayerOf(s, 0)
       s.turn = newTurn(first, s.settings.secondsPerTurn * 1000)
       s.phase = "turnReady"
@@ -819,6 +890,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       t.startedAt = now + TURN_INTRO_MS
       t.endsAt = t.startedAt + t.durationMs
       shuffleForTurn(s, rng)
+      hideCurse(s, rng)
       const first = draw(s)
       if (first) t.hand = [first]
       s.phase = "turnActive"
@@ -829,6 +901,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.curse?.open) fail("curse_open")
       if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
         endTurn(s, "time", now, rng)
@@ -842,6 +915,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (t.hand.length === 0) {
         const next = draw(s)
         if (next) t.hand.push(next)
+        openCurse(s, next, now, rng)
       }
       if (t.hand.length === 0) endTurn(s, "bowlEmpty", now, rng)
       break
@@ -851,6 +925,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.curse?.open) fail("curse_open")
       if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
         endTurn(s, "time", now, rng)
@@ -861,6 +936,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (!next) fail("bowl_empty")
       t.hand = [next!, t.hand[0]]
       t.actions = (t.actions ?? 0) + 1
+      openCurse(s, next, now, rng)
       break
     }
 
@@ -868,6 +944,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       requirePhase(s, "turnActive")
       requireActive(s, actor)
       const t = s.turn!
+      if (t.curse?.open) fail("curse_open")
       if (t.startedAt !== null && now < t.startedAt - LIMITS.timeUpToleranceMs) fail("too_early")
       if (t.endsAt !== null && now > t.endsAt + LIMITS.timeUpToleranceMs) {
         endTurn(s, "time", now, rng)
@@ -876,6 +953,14 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (t.hand.length !== 2) fail("nothing_to_swap")
       t.hand = [t.hand[1], t.hand[0]]
       t.actions = (t.actions ?? 0) + 1
+      break
+    }
+
+    case "curseGo": {
+      if (s.phase !== "turnActive" || !s.turn?.curse?.open) break // idempotent: phone and TV can both send it
+      if (!isHost(s, actor)) requireActive(s, actor)
+      s.turn.curse.open = false
+      s.turn.endsAt = now + s.turn.curse.leftMs
       break
     }
 
@@ -947,6 +1032,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
         s.roundIndex += 1
         s.bowl = shuffle(s.cards.map((c) => c.id), rng)
         drawGolden(s, rng)
+        newCurse(s)
         if (t.endReason === "bowlEmpty" && t.remainingMs >= LIMITS.minCarryOverMs) {
           // Same player keeps going in the next round with the time left over.
           const player = s.players.find((p) => p.id === t.playerId)!
@@ -998,6 +1084,7 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       s.voting = null
       s.voteResult = null
       s.golden = null
+      s.curse = null
       if (s.settings.mode === "category") drawCategory(s, rng)
       s.phase = "writing"
       break
@@ -1220,6 +1307,8 @@ export interface PublicView {
     goldenGuessed: boolean
     /** Papelito dourado: its text, once it's been guessed (shown on the TV). */
     goldenText: string | null
+    /** Maldição: this turn's forfeit (a key of CURSES). While `open` the clock is stopped at `leftMs`. */
+    curse: null | { key: string; open: boolean; leftMs: number }
     /** Roubo: the other team's chance at the open papelito. The text shows once it's decided. */
     steal: null | { endsAt: number; durationMs: number; stolen: boolean | null; cardId: string | null; text: string | null; golden: boolean }
   }
@@ -1281,6 +1370,11 @@ export interface PrivateView {
   tbDontGuess: boolean
   /** Roubo: the open papelito, for the player whose time ran out (so they can judge the guesses). */
   stealCard: string | null
+  /**
+   * Maldição, active player only: the papelito the purple one comes out before, until the player has read
+   * the forfeit. The phone draws the next card by itself, so it has to know not to show this one yet.
+   */
+  cursed: string | null
 }
 
 export function publicView(s: State): PublicView {
@@ -1321,6 +1415,7 @@ export function publicView(s: State): PublicView {
           : null,
       goldenGuessed: goldenHit,
       goldenText: goldenHit ? text(s.golden!) : null,
+      curse: t.curse ?? null,
       steal: t.steal
         ? {
             endsAt: t.steal.endsAt,
@@ -1407,6 +1502,8 @@ export function privateView(s: State, playerId: string): PrivateView {
     actions: mine ? (s.turn!.actions ?? 0) : 0,
     myVote: s.phase === "voting" ? (s.voting?.votes[playerId] ?? null) : null,
     stealCard: s.phase === "steal" && s.turn?.playerId === playerId && s.turn.steal ? text(s.turn.steal.cardId) : null,
+    // Once drawn without opening (time nearly over), it is just a normal papelito.
+    cursed: mine && (s.turn!.curse?.open || (s.curse && !s.curse.used && s.bowl.includes(s.curse.cardId ?? ""))) ? (s.curse?.cardId ?? null) : null,
     ...tiebreakPrivate(s, playerId),
   }
 }
