@@ -64,9 +64,10 @@ export const PLAY_END_SOUND: Record<EndSound, (a: AudioContext, out: AudioNode, 
       tone(a, lp, { type: "sawtooth", f, at: t + d, dur: len + 0.09, hold: len - 0.02, peak: 0.14, attack: 0.02 })))
   },
   whistle(a, out, t) {
+    const lp = filt(a, out, "lowpass", 2600)
     ;[[0, 0.14], [0.24, 0.75]].forEach(([d, len]) => {
-      [[2350, 0.3], [2480, 0.16]].forEach(([f, p]) => { const o = tone(a, out, { f, at: t + d, dur: len + 0.06, hold: len - 0.02, peak: p, attack: 0.015 }); lfo(a, o.frequency, 34, 130, t + d, len + 0.1) })
-      noise(a, out, { at: t + d, dur: len, peak: 0.25, freq: 2600, q: 3 })
+      [[1850, 0.26], [1951, 0.12]].forEach(([f, p]) => { const o = tone(a, lp, { f, at: t + d, dur: len + 0.06, hold: len - 0.02, peak: p, attack: 0.03 }); lfo(a, o.frequency, 26, 83, t + d, len + 0.1) })
+      noise(a, lp, { at: t + d, dur: len, peak: 0.12, freq: 1850, q: 3 })
     })
   },
   marimba(a, out, t) {
