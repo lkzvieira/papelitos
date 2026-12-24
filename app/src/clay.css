@@ -272,3 +272,14 @@ html.app-lock .device .phone { min-height: 0; padding-top: 0; }
   100% { transform: translate(-50%, 150%) scale(.35) rotate(0); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pop-paper { animation-duration: .01s; } }
+/* Demo on a phone (also lying sideways): when a screen is taller than the space left, it scrolls instead of
+   being cut off. The phone and the TV keep their natural height; the stage below the bar scrolls. */
+@media (max-width: 900px) {
+  html.app-lock .demo-stage { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  html.app-lock .demo-phone { display: flex; min-height: 100%; }
+  html.app-lock .demo-stage.show-tv .demo-phone { display: none; }
+  html.app-lock .device { flex: none; height: auto; min-height: 100%; }
+  html.app-lock .demo-tv { min-height: 100%; }
+  html.app-lock .demo-stage.show-phone .demo-tv { display: none; }
+  html.app-lock .demo-tv .tv { flex: none; height: auto; min-height: 100%; overflow: visible; }
+}
