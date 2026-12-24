@@ -1304,8 +1304,9 @@ export interface PublicView {
     startedAt: number | null
     endsAt: number | null
     guessedCount: number
-    /** Texts guessed so far in this turn, in order (the TV pops each one out of the bowl and lists them). */
-    guessedTexts: string[]
+    /** The papelito guessed last in this turn (the TV pops it out of the bowl). Only the last one:
+     *  players must remember what's gone, so the full list is never sent. */
+    lastGuessed: string | null
     skipInUse: boolean
     endReason: Turn["endReason"]
     remainingMs: number
@@ -1414,7 +1415,7 @@ export function publicView(s: State): PublicView {
       startedAt: t.startedAt,
       endsAt: t.endsAt,
       guessedCount: t.guessed.length,
-      guessedTexts: t.guessed.map((id) => text(id)),
+      lastGuessed: t.guessed.length ? text(t.guessed[t.guessed.length - 1]) : null,
       skipInUse: t.hand.length === 2,
       endReason: t.endReason,
       remainingMs: t.remainingMs,

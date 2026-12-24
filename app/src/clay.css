@@ -272,17 +272,3 @@ html.app-lock .device .phone { min-height: 0; padding-top: 0; }
   100% { transform: translate(-50%, 150%) scale(.35) rotate(0); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .pop-paper { animation-duration: .01s; } }
-/* TV, during a turn: what's already gone this turn */
-.guessed-strip { width: 100%; max-width: 30em; display: flex; flex-direction: column; align-items: center; gap: .35em; }
-.guessed-label { font-weight: 700; font-size: 1.05em; opacity: .85; }
-.guessed-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .35em; }
-.guessed-chip { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: .1em .55em .15em;
-  font-family: "Permanent Marker", Fredoka, cursive; font-size: 1.15em; line-height: 1.15; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.guessed-chip.new { animation: chipIn .5s .9s both cubic-bezier(.3,1.4,.5,1); }
-.guessed-chip.more { font-family: inherit; font-weight: 700; }
-@keyframes chipIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.turn-tv .turn-left.with-list { gap: .8em; }
-.turn-tv .turn-left.with-list .timer.big { width: min(36vh, 14em); height: min(36vh, 14em); font-size: min(11vh, 4.3em); }
-.turn-left.with-list .up-next .avatar { width: 5.4em; height: 5.4em; }
-.guessed-strip { max-width: 34em; }
-.guessed-chip { font-size: 1.05em; }
