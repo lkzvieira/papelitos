@@ -14,7 +14,8 @@
 .home { background-color: var(--bg); }
 .phone { background-size: auto, auto, 380px auto; background-color: var(--team); }
 .tv { --bw: .13em; font-size: clamp(14px, min(1.5vw, 2.7vh), 64px); }
-.title { paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); text-shadow: 0 .1em 0 var(--ink), 0 .22em .3em rgba(27,12,46,.35); }
+/* Outlines are drawn with text-shadow, not -webkit-text-stroke: TV browsers paint the stroke over the letters. */
+.title { text-shadow: .055em 0 0 var(--ink), .048em .027em 0 var(--ink), .028em .048em 0 var(--ink), 0 .055em 0 var(--ink), -.027em .048em 0 var(--ink), -.048em .027em 0 var(--ink), -.055em 0 0 var(--ink), -.048em -.027em 0 var(--ink), -.028em -.048em 0 var(--ink), 0 -.055em 0 var(--ink), .028em -.048em 0 var(--ink), .048em -.028em 0 var(--ink), 0 .1em 0 var(--ink), 0 .2em .28em rgba(27,12,46,.35); }
 .timer { border-width: .1em; box-shadow: inset 0 0 0 .04em rgba(255,255,255,.35), 0 .16em 0 var(--ink), 0 .3em .5em rgba(27,12,46,.35); }
 .timer span { border-width: .08em; box-shadow: inset 0 .08em .1em rgba(43,29,58,.18); }
 .tv .btn { border-width: var(--bw); }
@@ -155,11 +156,11 @@
 .code-qr { background: #fff; padding: 12px; border: 3px solid var(--ink); border-radius: 14px; align-self: center; line-height: 0; }
 .code-secret { overflow-wrap: anywhere; font-weight: 700; }
 /* The player's name gets the titles' full outline, and stays in front of the clock's shadow. */
-.player-big { paint-order: stroke fill; -webkit-text-stroke: .15em var(--ink); text-shadow: 0 .08em 0 var(--ink); }
+.player-big { text-shadow: .05em 0 0 var(--ink), .043em .025em 0 var(--ink), .025em .043em 0 var(--ink), 0 .05em 0 var(--ink), -.025em .043em 0 var(--ink), -.043em .025em 0 var(--ink), -.05em 0 0 var(--ink), -.043em -.025em 0 var(--ink), -.025em -.043em 0 var(--ink), 0 -.05em 0 var(--ink), .025em -.043em 0 var(--ink), .043em -.025em 0 var(--ink), 0 .08em 0 var(--ink); }
 .up-next { position: relative; z-index: 1; }
 /* Golden papelito: the words read clearly over whatever screen is behind. */
 .golden-flash:not(.small) { background: radial-gradient(circle, rgba(222, 150, 28, .92), rgba(110, 58, 14, .94) 75%); }
-.golden-title, .golden-pts { paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); text-shadow: 0 .08em 0 var(--ink); }
+.golden-title, .golden-pts { text-shadow: .055em 0 0 var(--ink), .048em .027em 0 var(--ink), .028em .048em 0 var(--ink), 0 .055em 0 var(--ink), -.027em .048em 0 var(--ink), -.048em .027em 0 var(--ink), -.055em 0 0 var(--ink), -.048em -.027em 0 var(--ink), -.028em -.048em 0 var(--ink), 0 -.055em 0 var(--ink), .028em -.048em 0 var(--ink), .048em -.028em 0 var(--ink), 0 .08em 0 var(--ink); }
 
 /* ---------- Maldição ---------- */
 .fp-cursed { filter: drop-shadow(0 10px 8px rgba(20,5,40,.5)); }
@@ -172,7 +173,7 @@
   background: radial-gradient(circle, #6b2fc4, #2a0f52 78%); }
 .curse-reveal { gap: .8em; padding: 3vh 4vw; animation: fadeIn .25s ease-out both; }
 .curse-reveal > * { position: relative; }
-.cr-title { font-size: 4.2em; font-weight: 800; line-height: 1; color: #d9b8ff; paint-order: stroke fill; -webkit-text-stroke: .16em var(--ink); text-shadow: 0 .08em 0 var(--ink); animation: crShake .6s ease-out .15s both; }
+.cr-title { font-size: 4.2em; font-weight: 800; line-height: 1; color: #d9b8ff; text-shadow: .055em 0 0 var(--ink), .048em .027em 0 var(--ink), .028em .048em 0 var(--ink), 0 .055em 0 var(--ink), -.027em .048em 0 var(--ink), -.048em .027em 0 var(--ink), -.055em 0 0 var(--ink), -.048em -.027em 0 var(--ink), -.028em -.048em 0 var(--ink), 0 -.055em 0 var(--ink), .028em -.048em 0 var(--ink), .048em -.028em 0 var(--ink), 0 .08em 0 var(--ink); animation: crShake .6s ease-out .15s both; }
 .cr-who { text-wrap: balance; font-size: 1.8em; font-weight: 600; color: var(--paper); }
 .cr-paper { width: 100%; min-height: min(30vw, 36vh); display: grid; place-items: center; }
 .curse-reveal .fold-wrap { --w: min(90cqw, 640px, 54vh); }

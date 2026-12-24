@@ -793,7 +793,7 @@ a.btn { text-decoration: none; text-align: center; }
 .fb-hint { margin: -4px 0 0; font-size: 15px; opacity: .75; }
 .fb-stars-field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 17px; }
 .fb-stars { display: flex; gap: 6px; }
-.fb-stars button { font-size: 40px; line-height: 1; background: none; border: 0; padding: 0 2px; cursor: pointer; color: #d6d1c4; -webkit-text-stroke: 2px var(--ink); transition: transform .1s; }
+.fb-stars button { font-size: 40px; line-height: 1; background: none; border: 0; padding: 0 2px; cursor: pointer; color: #d6d1c4; text-shadow: 0 -2px 0 var(--ink), 2px 0 0 var(--ink), 0 2px 0 var(--ink), -2px 0 0 var(--ink); transition: transform .1s; }
 .fb-stars button.on { color: #ffc93c; }
 .fb-stars button:active { transform: scale(1.2); }
 .fb-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
