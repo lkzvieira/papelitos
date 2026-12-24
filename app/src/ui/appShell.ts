@@ -35,12 +35,19 @@ export function useAppLock(on: boolean) {
         ) return
       e.preventDefault()
     }
+    // Turning the phone: start again from the top-left, so nothing stays shifted sideways.
+    const turned = () => {
+      fit()
+      document.querySelectorAll<HTMLElement>("#root, .demo-stage").forEach((el) => { el.scrollLeft = 0 })
+    }
     fit()
     vv?.addEventListener("resize", fit)
+    addEventListener("orientationchange", turned)
     document.addEventListener("focusout", fit)
     document.addEventListener("touchmove", hold, { passive: false })
     return () => {
       vv?.removeEventListener("resize", fit)
+      removeEventListener("orientationchange", turned)
       document.removeEventListener("focusout", fit)
       document.removeEventListener("touchmove", hold)
       html.classList.remove("app-lock")

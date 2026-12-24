@@ -1,5 +1,5 @@
 import { rich } from "../ui/icons"
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { extrasOf, firstLetter, LIMITS, type Lang } from "../../../supabase/functions/_shared/engine"
 import { dict } from "../i18n"
 import { LocalHub } from "../net/client"
@@ -40,6 +40,9 @@ export function Demo({ lang }: { lang: Lang }) {
     () => hub.state.version
   )
   const [view, setView] = useState<string>("tv")
+  // Switching between the TV and a player starts that screen from the top (on a phone the stage scrolls).
+  const stageRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { stageRef.current?.scrollTo(0, 0) }, [view])
   const conns = useMemo(() => new Map<string, ReturnType<LocalHub["conn"]>>(), [])
   const connFor = (id: string) => {
     if (!conns.has(id)) conns.set(id, hub.conn(id))
@@ -122,7 +125,7 @@ export function Demo({ lang }: { lang: Lang }) {
         {["turnReady", "ended"].includes(s.phase) && <button className="chip" onClick={() => hub.forceTie()}>{L.forceTie}</button>}
         <a className="chip" href="#/">{L.exit}</a>
       </div>
-      <div className={`demo-stage ${view === "tv" ? "show-tv" : "show-phone"}`}>
+      <div ref={stageRef} className={`demo-stage ${view === "tv" ? "show-tv" : "show-phone"}`}>
         <div className="demo-tv">
           <TvScreen conn={connFor("tv")} joinUrl="" />
         </div>

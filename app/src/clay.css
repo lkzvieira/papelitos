@@ -283,3 +283,12 @@ html.app-lock .device .phone { min-height: 0; padding-top: 0; }
   html.app-lock .demo-stage.show-phone .demo-tv { display: none; }
   html.app-lock .demo-tv .tv { flex: none; height: auto; min-height: 100%; overflow: visible; }
 }
+/* iPhone lying sideways: the notch and the rounded corners sit on the left/right edges. Backgrounds still reach
+   the edges, but the content keeps clear of them (otherwise it looks shifted, with a gap on one side). */
+html.app-lock .demo-bar { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+html.app-lock .demo-tv .tv { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); box-sizing: border-box; }
+/* Phone: the header strip still runs edge to edge; its contents and the screen below keep clear of the notch. */
+html.app-lock .phone { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); box-sizing: border-box; }
+html.app-lock .phone-top { margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right));
+  padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+html.app-lock :is(#root, .demo-stage) { overflow-x: hidden; }
