@@ -129,27 +129,44 @@ describe("teams and turns", () => {
 })
 
 describe("skip rule", () => {
-  it("allows one parked card, swapping, and re-enables skip after a correct", () => {
+  it("allows one parked card and swapping; after a correct the next card comes from the bowl, the parked one stays parked", () => {
     const g = setup()
     const p = g.s.turn!.playerId
     g.act(p, { type: "startTurn" })
-    const first = privateView(g.s, p).hand[0].id
+    const cat = privateView(g.s, p).hand[0].id
     g.act(p, { type: "skip" })
     let hand = privateView(g.s, p).hand
+    const dog = hand[0].id
     expect(hand.length).toBe(2)
-    expect(hand[1].id).toBe(first)
+    expect(hand[1].id).toBe(cat)
     expect(publicView(g.s).turn!.skipInUse).toBe(true)
     expect(err(() => g.act(p, { type: "skip" }))).toBe("skip_used")
 
-    g.act(p, { type: "swap" })
-    expect(privateView(g.s, p).hand[0].id).toBe(first)
-
-    g.act(p, { type: "correct" }) // guesses `first`, parked one becomes current
+    // Guessing the new card (dog): the next one is a fresh card from the bowl, cat stays parked behind it.
+    const fish = g.s.bowl[0]
+    g.act(p, { type: "correct" })
     hand = privateView(g.s, p).hand
-    expect(hand.length).toBe(1)
-    expect(g.s.turn!.guessed).toEqual([first])
-    g.act(p, { type: "skip" }) // allowed again
+    expect(hand.map((c) => c.id)).toEqual([fish, cat])
+    expect(g.s.turn!.guessed).toEqual([dog])
+
+    // Swapping still brings the parked card forward.
+    g.act(p, { type: "swap" })
+    expect(privateView(g.s, p).hand[0].id).toBe(cat)
+    g.act(p, { type: "correct" }) // guesses cat
+    expect(g.s.turn!.guessed).toEqual([dog, cat])
     expect(privateView(g.s, p).hand.length).toBe(2)
+  })
+
+  it("the parked card comes back only when the bowl is empty", () => {
+    const g = setup()
+    const p = g.s.turn!.playerId
+    g.act(p, { type: "startTurn" })
+    const parked = privateView(g.s, p).hand[0].id
+    g.act(p, { type: "skip" })
+    while (g.s.bowl.length) g.act(p, { type: "correct" })
+    g.act(p, { type: "correct" }) // last card from the bowl
+    expect(privateView(g.s, p).hand.map((c) => c.id)).toEqual([parked])
+    expect(err(() => g.act(p, { type: "skip" }))).toBe("bowl_empty")
   })
 
   it("returns hand cards to the bowl when time runs out", () => {

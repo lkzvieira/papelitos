@@ -918,8 +918,16 @@ export function apply(prev: State, actor: string, action: Action, ctx: Ctx): Sta
       if (!current) fail("no_card")
       t.guessed.push(current!)
       t.actions = (t.actions ?? 0) + 1
-      // A parked card (if any) becomes the current one and the skip is available again.
-      if (t.hand.length === 0) {
+      // The next card always comes from the bowl. A parked (skipped) card stays parked behind it,
+      // so the player doesn't get the card they just skipped straight back. Only when the bowl is
+      // empty does the parked card become the current one.
+      if (t.hand.length === 1) {
+        const next = draw(s)
+        if (next) {
+          t.hand.unshift(next)
+          openCurse(s, next, now, rng)
+        }
+      } else if (t.hand.length === 0) {
         const next = draw(s)
         if (next) t.hand.push(next)
         openCurse(s, next, now, rng)
@@ -1554,7 +1562,8 @@ export function applyHand(h: LocalHand, a: HandAction): LocalHand | null {
   if (a === "correct") {
     if (!hand.length) return null
     hand.shift()
-    if (!hand.length && upcoming.length) hand.push(upcoming.shift()!)
+    // Same rule as the server: a new card from the bowl comes first, a parked card stays parked.
+    if (upcoming.length) hand.unshift(upcoming.shift()!)
     return { hand, upcoming, guessed: h.guessed + 1 }
   }
   if (a === "skip") {
