@@ -96,6 +96,33 @@ async function checkWords(s: State, action: Action) {
   if (data?.length) throw new BlockedError(data.map((r: { blocked: string }) => r.blocked))
 }
 
+/**
+ * Sends the new public view straight to every screen in the room (Realtime Broadcast, topic room-CODE).
+ * Much faster than waiting for the database-change feed, which stays as the backup.
+ */
+function broadcastPublic(code: string, pub: unknown) {
+  const send = fetch(`${URL}/realtime/v1/api/broadcast/room-${code}/events/pub`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ pub }),
+  }).then((r) => { if (!r.ok) console.error("broadcast", r.status) }).catch((e) => console.error("broadcast", e))
+  // Let the reply go out right away; the runtime keeps the function alive until the broadcast is sent.
+  ;(globalThis as any).EdgeRuntime?.waitUntil?.(send)
+}
+
+/** The user id from the request's token. The platform already checked the token's signature (verify_jwt). */
+function userFromToken(jwt: string): string | null {
+  try {
+    const part = jwt.split(".")[1]
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=")))
+    if (json.role !== "authenticated" || typeof json.sub !== "string") return null
+    if (typeof json.exp === "number" && json.exp * 1000 < Date.now()) return null
+    return json.sub
+  } catch {
+    return null
+  }
+}
+
 /** Applies the action and returns the caller's private view, so their phone doesn't wait for Realtime. */
 async function act(userId: string, code: string, action: Action | null) {
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -107,15 +134,17 @@ async function act(userId: string, code: string, action: Action | null) {
     const next = apply(prev, userId, action, ctx())
     if (attempt === 0) await checkWords(prev, action)
     if (next.version === prev.version) return privateView(prev, userId)
+    const pubNext = publicView(next)
     const { data: ok, error: e2 } = await admin.rpc("commit_room", {
       p_code: code,
       p_old_version: data.version,
       p_state: next,
-      p_public: publicView(next),
+      p_public: pubNext,
       p_privates: privates(prev, next),
     })
     if (e2) throw e2
     if (ok) {
+      broadcastPublic(code, pubNext)
       if (action.type === "startGame") await recordGame(next)
       return privateView(next, userId)
     }
@@ -128,9 +157,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
   try {
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "")
-    const { data: auth, error: authError } = await admin.auth.getUser(jwt)
-    if (authError || !auth.user) return json({ error: "auth_failed" }, 401)
-    const userId = auth.user.id
+    // No call to the sign-in server on every action (it cost a network round trip each time):
+    // the platform verifies the token before the request reaches this code (verify_jwt = true).
+    const userId = userFromToken(jwt)
+    if (!userId) return json({ error: "auth_failed" }, 401)
 
     const body = await req.json()
     if (body.create) return json({ code: await create(userId, body.create.settings) })

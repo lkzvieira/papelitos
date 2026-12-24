@@ -50,7 +50,7 @@ const PAPERS = ["#f8f0dc", "#f5ead2", "#fbf4e4", "#f3e7cc"]
  * @param winner which team won: 0 = left block, 1 = right block
  * @param count  how many papelitos
  */
-export function planFinale(oy: number, list: Surface[], winner: 0 | 1, count = 315): { pieces: Piece[]; bowl: BowlPlan } {
+export function planFinale(oy: number, list: Surface[], winner: 0 | 1, count = 150): { pieces: Piece[]; bowl: BowlPlan } {
   const floor: Surface = { l: 0, r: 1920, t: 1080 }
   const surfs = list.concat([floor])
   let seed = 13

@@ -571,8 +571,10 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
   const since = serverNow - ((t.startedAt ?? 0) - TURN_INTRO_MS)
   const live = since >= TURN_INTRO_MS
   const revealed = since >= BOWL_SCENE_MS
-  // Coming back to the screen in the middle of the intro: skip the scene, just wait for the word.
-  const [skipScene] = useState(() => since > 400)
+  // The turn usually reaches this phone a little after it started (network): the scene then starts
+  // that far in, in step with the clock. Only when it's almost over (e.g. a reload) is it skipped.
+  const [skipScene] = useState(() => since > BOWL_SCENE_MS - 300)
+  const [sceneOffset] = useState(() => Math.max(0, since))
 
   // Maldição: the next card is under the purple papelito. It stays hidden until the player reads the forfeit.
   const cursed = !!t.curse?.open || (!!priv?.cursed && shown.hand[0]?.id === priv.cursed)
@@ -597,7 +599,7 @@ function ActiveHand({ pub, priv, send, msLeft, serverNow }: { pub: PublicView; p
       <div className="round-mini clay" style={{ background: round.color }}>{round.icon} {round.name}</div>
       <CurseNote pub={pub} />
       <div className="bi-stage">
-        {!revealed && !skipScene && <BowlIntro />}
+        {!revealed && !skipScene && <BowlIntro elapsedMs={sceneOffset} />}
         {revealed && !skipScene && since < BOWL_SCENE_MS + 1300 && <BowlGo />}
         {revealed && (
           <div className="bi-card">

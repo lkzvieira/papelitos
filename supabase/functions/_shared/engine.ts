@@ -1304,6 +1304,8 @@ export interface PublicView {
     startedAt: number | null
     endsAt: number | null
     guessedCount: number
+    /** Texts guessed so far in this turn, in order (the TV pops each one out of the bowl and lists them). */
+    guessedTexts: string[]
     skipInUse: boolean
     endReason: Turn["endReason"]
     remainingMs: number
@@ -1412,6 +1414,7 @@ export function publicView(s: State): PublicView {
       startedAt: t.startedAt,
       endsAt: t.endsAt,
       guessedCount: t.guessed.length,
+      guessedTexts: t.guessed.map((id) => text(id)),
       skipInUse: t.hand.length === 2,
       endReason: t.endReason,
       remainingMs: t.remainingMs,

@@ -313,6 +313,12 @@ export async function connectOnline(code: string): Promise<GameConn> {
           live = status === "SUBSCRIBED"
           if (live) load()
         })
+      // Fast path: the server broadcasts each new public view to the room right after saving it.
+      // The database-change feed above stays as the backup (versions keep the newest).
+      const fast = client
+        .channel(`room-${code}`)
+        .on("broadcast", { event: "pub" }, ({ payload }) => payload?.pub && setPub(payload.pub as PublicView))
+        .subscribe()
       // Re-sync when the phone wakes up or the tab comes back.
       const onVisible = () => document.visibilityState === "visible" && load()
       document.addEventListener("visibilitychange", onVisible)
@@ -326,6 +332,7 @@ export async function connectOnline(code: string): Promise<GameConn> {
         removeEventListener("online", onVisible)
         clearInterval(poll)
         client.removeChannel(channel)
+        client.removeChannel(fast)
       }
     },
     send: async (action) => {

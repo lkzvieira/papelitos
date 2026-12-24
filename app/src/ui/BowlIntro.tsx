@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react"
 import { BowlBody } from "./clay"
 import { useT } from "../i18n"
 
@@ -10,10 +11,19 @@ export const BOWL_SCENE_MS = 4700
  * a papelito at the player; the papelito covers it while it fades away. Timings live in the CSS
  * (.bi-*); the papelito then opens (FoldedPaper fromBowl) with <BowlGo />.
  */
-export function BowlIntro() {
+export function BowlIntro({ elapsedMs = 0 }: { elapsedMs?: number }) {
   const L = useT()
+  // The turn reaches the phone a moment after it started (network). Jump every animation of the
+  // scene forward by that much, so it stays in step with the clock instead of being skipped.
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (elapsedMs <= 0 || !root.current?.getAnimations) return
+    for (const a of root.current.getAnimations({ subtree: true })) {
+      a.currentTime = (Number(a.currentTime) || 0) + elapsedMs
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="bi-scene" aria-hidden="true">
+    <div ref={root} className="bi-scene" aria-hidden="true">
       <div className="bi-bowl">
         <div className="bi-fade">
           <div className="bi-shake">

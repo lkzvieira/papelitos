@@ -255,3 +255,34 @@ html.app-lock .device .phone { min-height: 0; padding-top: 0; }
   html.app-lock .demo-phone { align-items: stretch; }
   html.app-lock .device { min-height: 0; overflow: visible; }
 }
+
+/* TV, each hit: the guessed papelito jumps out of the bowl, shows the word, then drops into the hit count.
+   Only transform/opacity animate (TV browsers). */
+.pop-paper { position: absolute; left: 50%; top: 30%; z-index: 3; max-width: 13em; padding: .45em .9em .5em; background: var(--paper);
+  border: 4px solid var(--ink); border-radius: 12px; box-shadow: 0 6px 0 var(--ink); color: var(--ink);
+  font-family: "Permanent Marker", Fredoka, cursive; font-size: 2.3em; line-height: 1.05; text-align: center; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; transform: translate(-50%, 0) scale(.3); opacity: 0; animation: popPaper 2.2s cubic-bezier(.25,.9,.3,1) forwards; pointer-events: none; }
+.pop-paper span { display: block; overflow: hidden; text-overflow: ellipsis; }
+@keyframes popPaper {
+  0% { transform: translate(-50%, 20%) scale(.3) rotate(-8deg); opacity: 0; }
+  12% { opacity: 1; }
+  26% { transform: translate(-50%, -62%) scale(1.08) rotate(3deg); }
+  34% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  78% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); opacity: 1; }
+  100% { transform: translate(-50%, 150%) scale(.35) rotate(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pop-paper { animation-duration: .01s; } }
+/* TV, during a turn: what's already gone this turn */
+.guessed-strip { width: 100%; max-width: 30em; display: flex; flex-direction: column; align-items: center; gap: .35em; }
+.guessed-label { font-weight: 700; font-size: 1.05em; opacity: .85; }
+.guessed-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .35em; }
+.guessed-chip { background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; padding: .1em .55em .15em;
+  font-family: "Permanent Marker", Fredoka, cursive; font-size: 1.15em; line-height: 1.15; max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guessed-chip.new { animation: chipIn .5s .9s both cubic-bezier(.3,1.4,.5,1); }
+.guessed-chip.more { font-family: inherit; font-weight: 700; }
+@keyframes chipIn { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.turn-tv .turn-left.with-list { gap: .8em; }
+.turn-tv .turn-left.with-list .timer.big { width: min(36vh, 14em); height: min(36vh, 14em); font-size: min(11vh, 4.3em); }
+.turn-left.with-list .up-next .avatar { width: 5.4em; height: 5.4em; }
+.guessed-strip { max-width: 34em; }
+.guessed-chip { font-size: 1.05em; }

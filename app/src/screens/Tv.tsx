@@ -406,7 +406,8 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
   }, [t.guessedCount])
   return (
     <div className="turn-tv">
-      <div className="turn-left">
+      {/* With the list of guessed papelitos, the clock gets a little smaller so everything fits the TV. */}
+      <div className={`turn-left ${t.guessedTexts?.length ? "with-list" : ""}`}>
       <Timer ms={msLeft} total={t.durationMs} big runKey={pub.phase === "turnActive" ? t.endsAt : null} />
       <div className="up-next">
         <span key={cheer ? t.guessedCount : 0} className={cheer ? "hop" : ""}><Avatar id={p.avatar} size={96} mood={cheer ? "h" : "n"} /></span>
@@ -418,14 +419,41 @@ function TurnActive({ pub, msLeft }: { pub: PublicView; msLeft: number }) {
         </div>
       </div>
       <CurseNote pub={pub} />
+      <GuessedStrip texts={t.guessedTexts ?? []} />
       </div>
       <div className="turn-right">
-        <div className="turn-bowl"><div key={t.guessedCount} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={cheer ? "cheer" : "happy"} /></div></div>
+        <div className="turn-bowl">
+          <div key={`bowl-${t.guessedCount}`} className={t.guessedCount ? "hop" : ""}><Bowl size={320} mood={cheer ? "cheer" : "happy"} /></div>
+          {/* Each hit: the guessed papelito jumps out of the bowl showing the word, then drops into the hit count. */}
+          {t.guessedCount > 0 && t.guessedTexts?.length ? (
+            <div key={`pop-${t.guessedCount}`} className="pop-paper" aria-live="polite">
+              <span>{t.guessedTexts[t.guessedTexts.length - 1]}</span>
+            </div>
+          ) : null}
+        </div>
         <div className="turn-counts">
           <div className="turn-count hit clay"><b>{t.guessedCount}</b> {L.hits(t.guessedCount)}</div>
           <div className="turn-count clay"><b>{pub.bowlCount}</b> {L.inBowl}</div>
         </div>
         <RoundCard pub={pub} />
+      </div>
+    </div>
+  )
+}
+
+/** TV, during a turn: the papelitos already guessed in this turn, newest first (so everyone knows what's gone). */
+function GuessedStrip({ texts }: { texts: string[] }) {
+  const L = useT()
+  if (!texts.length) return null
+  const MAX = 6
+  const shown = texts.slice(-MAX).reverse()
+  const more = texts.length - shown.length
+  return (
+    <div className="guessed-strip">
+      <div className="guessed-label">{L.guessedSoFar}</div>
+      <div className="guessed-chips">
+        {shown.map((w, i) => <span key={texts.length - i} className={`guessed-chip ${i === 0 ? "new" : ""}`}>{w}</span>)}
+        {more > 0 && <span className="guessed-chip more">+{more}</span>}
       </div>
     </div>
   )

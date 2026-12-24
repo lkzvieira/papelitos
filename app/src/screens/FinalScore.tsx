@@ -113,6 +113,33 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The papelitos' flights, spins and the suction run as Web Animations with plain numbers, so the
+  // graphics chip moves them on its own (CSS keyframes with custom properties made the browser
+  // recompute every papelito on every frame, which lagged on TVs).
+  useEffect(() => {
+    if (!plan || !stage.current) return
+    const els = stage.current.querySelectorAll<HTMLElement>(".fz-suck")
+    const anims: Animation[] = []
+    const px = (v: string | undefined) => v ?? "0px"
+    plan.pieces.forEach((p, i) => {
+      const suck = els[i]
+      const conf = suck?.firstElementChild as HTMLElement | null
+      const spin = conf?.firstElementChild as HTMLElement | null
+      if (!suck || !conf || !spin || !suck.animate) return
+      const fl: Keyframe[] = []
+      for (let k = 0; k < 16; k++) fl.push({ offset: k / 15, opacity: k === 0 ? 0 : 1, transform: `translate(${px(p.flight[`--x${k}`])}, ${px(p.flight[`--y${k}`])})` })
+      anims.push(conf.animate(fl, { duration: p.dur * 1000, delay: p.delay * 1000, easing: "linear", fill: "both" }))
+      anims.push(spin.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${p.rot})` }], { duration: p.spinDur * 1000, delay: p.delay * 1000, easing: "cubic-bezier(.2,.6,.4,1)", fill: "both" }))
+      const sk: Keyframe[] = []
+      for (let k = 0; k < 12; k++) {
+        sk.push({ offset: k === 11 ? 1 : k / 11, opacity: k === 11 ? 0 : 1, transform: `translate(${px(p.suck[`--sx${k}`])}, ${px(p.suck[`--sy${k}`])}) scale(${p.suck[`--ss${k}`] ?? 1})` })
+        if (k === 10) sk.push({ offset: 0.999, opacity: 1 })
+      }
+      anims.push(suck.animate(sk, { duration: 900, delay: p.suckDelay * 1000, easing: "linear", fill: "forwards", composite: "replace" }))
+    })
+    return () => anims.forEach((a) => a.cancel())
+  }, [plan])
+
   const curStep = step >= 0 && !done ? steps[step] : null
   const flip = step % 2 === 0
   const winSign = pub.scores[0] === pub.scores[1] ? L.tbWonBy(TEAMS[winner].name) : L.won(TEAMS[winner].name)
@@ -124,9 +151,9 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
       <div className="fz-stage" ref={stage} style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
         <div className="fz-layer">
           {plan?.pieces.map((p, i) => (
-            <div key={i} className="fz-suck" style={{ transformOrigin: p.origin, ...p.suck, animationDelay: `${s(p.zDelay)}, ${s(p.suckDelay)}` } as CSSProperties}>
-              <div className="fz-confetti" style={{ width: p.w, height: p.h, marginLeft: -p.w / 2, marginTop: -p.h / 2, animationDuration: s(p.dur), animationDelay: s(p.delay), ...p.flight } as CSSProperties}>
-                <div className="fz-spin" style={{ ["--r" as string]: p.rot, animationDuration: s(p.spinDur), animationDelay: s(p.delay) } as CSSProperties}>
+            <div key={i} className="fz-suck" style={{ transformOrigin: p.origin, animationDelay: s(p.zDelay) } as CSSProperties}>
+              <div className="fz-confetti" style={{ width: p.w, height: p.h, marginLeft: -p.w / 2, marginTop: -p.h / 2 } as CSSProperties}>
+                <div className="fz-spin">
                   <div className="fz-flap fz-paper" style={{ backgroundColor: p.color, animationIterationCount: p.flaps, animationDelay: s(p.delay) }} />
                 </div>
               </div>
@@ -139,7 +166,9 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
             <div className={`fz-bowlOut ${b.fromLeft ? "fz-fromL" : ""}`} style={{ animationDelay: s(b.outAt) }}>
               <div className={`fz-bowlIn ${b.fromLeft ? "fz-fromL" : ""}`} style={{ animationDelay: s(b.inAt) }}>
                 <div className="fz-gulp" style={{ animationDelay: s(b.suckAt), animationIterationCount: b.gulps }}>
-                  <svg viewBox="0 0 160 110" width="320" height="220" style={{ display: "block", filter: "drop-shadow(0 8px 0 rgba(43,29,58,.35))" }}>
+                  {/* No CSS filter here: a drop-shadow had to be redrawn on every frame while the bowl moved. */}
+                  <svg viewBox="0 0 160 118" width="320" height="236" style={{ display: "block", overflow: "visible" }}>
+                    <ellipse cx="80" cy="111" rx="56" ry="6.5" fill="#2b1d3a" opacity=".3" />
                     <BowlBody papers={false} />
                     <g className="fz-fHappy" style={{ animationDelay: s(b.suckAt), animationDuration: s(b.suckDur) }}>
                       <circle cx="64" cy="64" r="6" fill="#2b1d3a" /><circle cx="96" cy="64" r="6" fill="#2b1d3a" />
