@@ -292,3 +292,14 @@ html.app-lock .phone { padding-left: env(safe-area-inset-left); padding-right: e
 html.app-lock .phone-top { margin-left: calc(-1 * env(safe-area-inset-left)); margin-right: calc(-1 * env(safe-area-inset-right));
   padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
 html.app-lock :is(#root, .demo-stage) { overflow-x: hidden; }
+/* Turn buttons, bigger and easier to read (players were mixing them up). Last so they win over the size rules above. */
+.turn-actions .btn-skip, .stack.play .btn-skip { min-width: 62%; font-size: 23px; font-weight: 800; padding: 12px 26px; }
+.sw-track, .phone .sw-track { height: 92px; } .sw-knob, .phone .sw-knob { width: 86px; }
+.sw-label { font-size: min(36px, 9.5cqw); }
+.sw-hint { font-size: 17px; }
+@media (max-height: 700px) and (orientation: portrait) {
+  .phone .sw-track { height: 82px; } .phone .sw-knob { width: 76px; }
+  .turn-actions .btn-skip, .stack.play .btn-skip { font-size: 21px; padding: 10px 24px; }
+}
+.phone .turn-actions, .stack.play .turn-actions { gap: 20px; }
+@media (max-height: 700px) and (orientation: portrait) { .phone .turn-actions, .stack.play .turn-actions { gap: 16px; } }

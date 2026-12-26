@@ -59,11 +59,22 @@ export function FinalScore({ pub, winner, onDone }: { pub: PublicView; winner: T
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const fit = () => setScale(Math.min(el.clientWidth / W, el.clientHeight / H) || 1)
+    // Fit the visible screen. The box is fixed to the viewport, but some TV browsers report odd sizes,
+    // so it never goes bigger than the window and never falls back to full size when a size reads 0.
+    const fit = () => {
+      const w = Math.min(el.clientWidth || innerWidth, innerWidth || el.clientWidth)
+      const h = Math.min(el.clientHeight || innerHeight, innerHeight || el.clientHeight)
+      const s = Math.min(w / W, h / H)
+      setScale(s > 0 && isFinite(s) ? s : Math.min(innerWidth / W, innerHeight / H) || 0.5)
+    }
     fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
+    addEventListener("resize", fit)
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null
+    ro?.observe(el)
+    return () => {
+      removeEventListener("resize", fit)
+      ro?.disconnect()
+    }
   }, [])
 
   const doneRef = useRef(onDone)

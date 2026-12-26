@@ -46,6 +46,7 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       setDx(0)
     }
   }
+  const knobHalf = () => (track.current?.querySelector<HTMLElement>(".sw-knob")?.offsetWidth ?? 78) / 2
   const fillTo = (x: number) => {
     const t = track.current
     if (!t) return 0
@@ -68,7 +69,7 @@ export function SwipeButton({ label, hint, disabled, onDone }: { label: string; 
       <div className="sw-fill" style={{ transform: `scaleX(${fillTo(dx)})` }} />
       {/* Label and hint as one block, centred on the whole bar (so on the screen). */}
       {/* The knob covers the text as it passes: everything left of the knob's middle is cut away (no fading). */}
-      <span className="sw-text" style={{ clipPath: dx > 0 ? `inset(0 0 0 ${dx + 39}px)` : undefined }}>
+      <span className="sw-text" style={{ clipPath: dx > 0 ? `inset(0 0 0 ${dx + knobHalf()}px)` : undefined }}>
         <span className="sw-label">{label} <span className="sw-arrows">›››</span></span>
         <span className="sw-hint">{hint}</span>
       </span>
