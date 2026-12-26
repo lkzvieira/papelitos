@@ -303,3 +303,8 @@ html.app-lock :is(#root, .demo-stage) { overflow-x: hidden; }
 }
 .phone .turn-actions, .stack.play .turn-actions { gap: 20px; }
 @media (max-height: 700px) and (orientation: portrait) { .phone .turn-actions, .stack.play .turn-actions { gap: 16px; } }
+/* Opened as the installed app (no browser bar) the home line and rounded corners take the bottom of the screen:
+   the language buttons and the corner buttons sit above them, and the home page leaves room for them. */
+html.app-lock .lang-picker { bottom: calc(12px + env(safe-area-inset-bottom)); right: calc(12px + env(safe-area-inset-right)); }
+html.app-lock :is(.home-back, .fb-back) { bottom: calc(12px + env(safe-area-inset-bottom)); left: calc(12px + env(safe-area-inset-left)); }
+html.app-lock .home { padding-bottom: calc(52px + env(safe-area-inset-bottom)) !important; padding-top: max(20px, env(safe-area-inset-top)); }
